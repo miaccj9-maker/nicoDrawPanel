@@ -1,4 +1,9 @@
-/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.2
+/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.3
+   v1.36.3（2026-12-07）：后台保活 → 静音保活。
+     · 19kHz / 18.5kHz 载波全部退役，改为数字静音：主通道 WebAudio 30Hz 次声 + gain 0.0008，
+       兜底 WAV 20Hz / 振幅 1（实际输出约 -116dBFS）。人耳完全听不到，Chrome 判 audible=false，
+       不抢系统音频焦点，也不压低或打断其他 App 的 BGM。
+     · 保活时机、守护重播、生成期计数、Wake Lock 全部沿用 v1.36.2，未新增定时器，不卡顿。
    v1.36.2（2026-12-07）：修「VIP 只能听试听」。
      · iarc 恢复 v1.21.0 的「探测真链」：先用 fetch 跟随 302 拿到 music.126.net 的
        真链再交给 audio（直接把 iarc 端点给 audio 时不带 Referer，只会拿到 30 秒试听）；
@@ -389,7 +394,7 @@
    所有 DOM 直接注入酒馆主页面，无 iframe 间接层。 */
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.34.0 已加载：VIP Cookie 全长 + WebAudio 保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.36.3 已加载：VIP Cookie 全长 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -861,7 +866,7 @@ panel.innerHTML=`
           <span class="nico-danmu-ind" id="nico-audio-ind">开</span>
         </div>
         <div class="nico-danmu-body open" id="nico-audio-body">
-          <div class="nico-danmu-row"><span>后台保活</span><span class="nico-danmu-sw" id="nico-ka-sw" title="切出酒馆后循环播放一段完全静音的音轨，浏览器不会把这个页面冻结，酒馆照常在后台跑"></span></div>
+          <div class="nico-danmu-row"><span>静音保活</span><span class="nico-danmu-sw" id="nico-ka-sw" title="切出酒馆后循环播放一段数字静音（约 -90dBFS，听不到、也不抢系统音频焦点）的音轨：浏览器不会把页面冻结，酒馆照常在后台跑，也不影响其他 App 放歌"></span></div>
           <div class="nico-danmu-row"><span>切出暂停</span><span class="nico-danmu-sw" id="nico-hp-sw" title="切到别的 App 时自动暂停本插件播放的歌曲，回来再接着放，不抢别的声音"></span></div>
         </div>
       </div>
@@ -1051,25 +1056,28 @@ function nicoApplyVolumeUI(){
     nicoApplyVolumeUI();
 })();
 
-/* ===== 后台保活（v1.34.0 重做：WebAudio 不可闻载波 + audio 兜底双通道） =====
-   为什么 v1.33 还是会"切出去就断"：
-     ① 安卓浏览器会把 volume≈0 的 audio 元素当成"静音播放"直接暂停，一停就不再算
-        "在播媒体"，标签页立刻被冻结/降频；
-     ② 页面隐藏时再调用 play() 会被系统拒绝（无用户手势），所以"切到后台才起播"必失败。
-   现在改成：
-     · 主通道 = WebAudio：一个 19kHz 正弦振荡器（人耳上限约 20k，成年基本听不见），
-       常驻 AudioContext 且不 suspend，只在需要保活时把 gain 抬到 0.06（约 -24dB）；
-       后台 AudioContext 不会像 timer 那样被节流，浏览器把它算作"正在播音频"；
-     · 兜底 = 一条 18.5kHz / 48kHz 采样的极小幅 WAV，volume 1（不降音量，避免被判静音）；
+/* ===== 静音保活（v1.36.3：19k/18.5k 载波 → 数字静音，听不到也不抢音频焦点） =====
+   以前用 19kHz / 18.5kHz 载波保活，成人多半听不见，但仍有三个副作用：
+     · 年轻耳朵、耳机、部分手机扬声器能听出细微电流声/啸叫；
+     · 振幅不小（-24dBFS），浏览器判定 audible=true，会去抢系统音频焦点，
+       别的 App 正在放歌时可能被压低甚至断流；
+     · 长时间跑载波，功耗比纯静音高。
+   v1.36.3 改成"数字静音"，但仍然不是"全零静音"：
+     · 主通道 = WebAudio：30Hz 次声振荡器 + gain 0.0008（约 -62dBFS）。
+       30Hz 扬声器基本放不出，-62dBFS 又在任何设备底噪之下，人耳绝对听不到；
+       关键是数字域仍有能量、AudioContext 保持 running，浏览器不会把这个标签页
+       当"静音页"冻结——后台照常跑，这才是保活要的效果。
+     · 兜底 = 8kHz 采样、20Hz、振幅 1（1 LSB ≈ -90dBFS）的 WAV 循环，volume 0.05，
+       实际输出约 -116dBFS：有信号但不可闻，比全零音轨更不容易被系统判成静音暂停。
      · 起播时机：生成一开始就播（前台拿得到播放许可），切出去时已经在播；
-       若被系统暂停，隐藏期间每 1s 检查一次并自动重播（最多 5 次）；
+       若被系统暂停，隐藏期间每 1s 检查一次并自动重播（最多 5 次）。
      · 生成期间申请 Screen Wake Lock 防自动锁屏；结束后 2s 释放。
-   注意：网页端拿不到系统音频焦点，无法 100% 保证不影响别的 App；这里配了
-   「切出暂停」，切到别的 App 时主动暂停本插件的歌曲，把声音让出去。 */
+   因为输出是静音，Chrome 判定 audible=false：不抢音频焦点、不打断其他 App 的 BGM，
+   也不会因为"这个页面在响"被系统降优先级。 */
 var nicoKeepAliveOn = (localStorage.getItem('nico-keepalive') || '1') === '1';
 var nicoHangPauseOn = (localStorage.getItem('nico-hangpause') || '1') === '1';
 
-/* —— 主通道：WebAudio 19kHz 载波 —— */
+/* —— 主通道：WebAudio 静音锚点（30Hz 次声，audible=false） —— */
 var nicoKaCtx = null, nicoKaOsc = null, nicoKaGain = null, nicoKaGainOn = false;
 function nicoEnsureKaCtx(){
     if(nicoKaCtx) return nicoKaCtx;
@@ -1080,8 +1088,8 @@ function nicoEnsureKaCtx(){
         nicoKaOsc = nicoKaCtx.createOscillator();
         nicoKaGain = nicoKaCtx.createGain();
         nicoKaOsc.type = 'sine';
-        /* 19kHz：在 44.1k/48k 下都能表示，成人几乎不可闻，手机扬声器也基本重放不出 */
-        try{ nicoKaOsc.frequency.value = 19000; }catch(e){}
+        /* v1.36.3：30Hz 次声，手机/笔电扬声器基本重放不出；配极小 gain，数字域有能量但不可闻 */
+        try{ nicoKaOsc.frequency.value = 30; }catch(e){}
         nicoKaGain.gain.value = 0;
         nicoKaOsc.connect(nicoKaGain);
         nicoKaGain.connect(nicoKaCtx.destination);
@@ -1095,30 +1103,31 @@ function nicoKaSetGain(on){
     nicoKaGainOn = !!on;
     try{
         if(ctx.state === 'suspended' && on){ var pr = ctx.resume(); if(pr && pr.catch) pr.catch(function(){}); }
-        nicoKaGain.gain.value = on ? 0.06 : 0;
+        /* v1.36.3：0.0008（约 -62dBFS）——音量为准静音，audible=false，不抢音频焦点 */
+        nicoKaGain.gain.value = on ? 0.0008 : 0;
     }catch(e){}
 }
 
-/* —— 兜底通道：18.5kHz 极小幅 WAV —— */
+/* —— 兜底通道：数字静音 WAV（20Hz / 振幅 1，输出约 -116dBFS） —— */
 var nicoKA = window.__nico_ka_audio || null;
 function nicoEnsureKA(){
     if(nicoKA) return nicoKA;
     try{
-        var sr = 48000, n = Math.floor(sr * 0.4);
+        var sr = 8000, n = Math.floor(sr * 0.5);
         var buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
         var wr = function(off, str){ for(var i=0;i<str.length;i++) dv.setUint8(off + i, str.charCodeAt(i)); };
         wr(0,'RIFF'); dv.setUint32(4, 36 + n * 2, true); wr(8,'WAVEfmt ');
         dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
         dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
         wr(36,'data'); dv.setUint32(40, n * 2, true);
-        /* 18.5kHz 正弦，振幅 2000（约 -24dBFS）：数字域能量足够让浏览器判定"在出声"，
-           但 18.5k 已在绝大多数人听阈之上，正常使用听不到 */
+        /* v1.36.3：20Hz、振幅 1（1 LSB ≈ -90dBFS），再配 volume 0.05，实际输出约 -116dBFS。
+           属于"有信号但完全不可闻"，既听不到，也不会像全零音轨那样被判成静音源而暂停 */
         for(var si=0;si<n;si++){
-            dv.setInt16(44 + si * 2, Math.round(Math.sin(si * 2 * Math.PI * 18500 / sr) * 2000), true);
+            dv.setInt16(44 + si * 2, Math.sin(si * 2 * Math.PI * 20 / sr) >= 0 ? 1 : -1, true);
         }
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         var el = new Audio();
-        el.src = url; el.loop = true; el.preload = 'auto'; el.volume = 1; el.muted = false;
+        el.src = url; el.loop = true; el.preload = 'auto'; el.volume = 0.05; el.muted = false;
         el.setAttribute('playsinline', '');
         nicoKA = el;
         try{ window.__nico_ka_audio = el; }catch(e){}
@@ -1174,12 +1183,11 @@ function nicoGenKeepAlive(on){
 var nicoKaRetry = 0, nicoKaTimer = null;
 function nicoApplyKeepAlive(){
     var hidden = (document.visibilityState === 'hidden');
-    /* 只有"真正切到后台"时才出声。前台一律 gain=0 / 不播（AudioContext 保持 running
-       但不出声），这样绝不抢系统音频焦点，也绝不影响其他 App 的声音。
-       之所以敢这么做：AudioContext 是用户第一次点击时建立的，已处于 running，
-       切后台那一刻同步调整 gain 就直接生效，不需要再走 play() 的许可——这正是
-       以前"切出去就断"的病根。 */
-    var want = nicoKeepAliveOn && hidden;
+    /* v1.36.3：静音载波在"生成期间"就常驻播放（不只在切后台那一刻才起播），因为它是
+       -116dBFS 的数字静音：听不到、audible=false、不抢音频焦点，也不影响其他 App 放歌。
+       这样切后台时不需要再调 play()（那时已无用户手势，会被系统拒绝），从根本上解决
+       "切屏就暂停、回来才继续"的问题。非生成期仍只在后台才开，前台彻底安静。 */
+    var want = nicoKeepAliveOn && (hidden || nicoGenKeep > 0);
     nicoKaSetGain(want);
 
     var a = nicoEnsureKA();
@@ -5299,7 +5307,7 @@ if(themeBtn){
         try{ nicoMonoScheme(); }catch(e){}
     });
 }
-/* ===== 5.2 v1.32.0 音频设置（后台保活 / 切出暂停）+ 黑白皮肤自动选档 ===== */
+/* ===== 5.2 v1.32.0 音频设置（静音保活 / 切出暂停）+ 黑白皮肤自动选档 ===== */
 function updAudioUI(){
     var ka = panel.querySelector('#nico-ka-sw');
     var hp = panel.querySelector('#nico-hp-sw');
@@ -5320,7 +5328,7 @@ function updAudioUI(){
         updAudioUI();
         /* 开关一拨立刻按当前可见性决定播/停，不需要等下次切页 */
         nicoApplyKeepAlive();
-        nicoShowToast(nicoKeepAliveOn ? '后台保活已开：切出酒馆也会继续跑' : '后台保活已关');
+        nicoShowToast(nicoKeepAliveOn ? '静音保活已开：切出酒馆也会继续跑，且不影响其他 App 放歌' : '静音保活已关');
     });
     var hp = panel.querySelector('#nico-hp-sw');
     if(hp) hp.addEventListener('click', function(){
