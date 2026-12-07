@@ -1,4 +1,11 @@
-/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.1
+/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.2
+   v1.36.2（2026-12-07）：修「VIP 只能听试听」。
+     · iarc 恢复 v1.21.0 的「探测真链」：先用 fetch 跟随 302 拿到 music.126.net 的
+       真链再交给 audio（直接把 iarc 端点给 audio 时不带 Referer，只会拿到 30 秒试听）；
+     · 试听轨自动补全长不再跳过 iarc；新增 muIarcEndpoint 仅作最低优先级兜底；
+     · 取链顺序 iarc 真链 > NCM > gdstudio > iarc 端点；带网易云 ID 的已保存歌
+       加载失败会按 ID 自动重解析并写回。
+     · 其余与 v1.36.1 一致（搜歌/重搜/音量/弹幕同步/后台保活/X 黑白皮肤全保留）。
    v1.36.1（2026-12-06）：撤回 v1.36.0 的「网易云界面」模块（体积与渲染负担、对原有播放无增益）。
      · 本文件即 v1.35.2 原样实现，逐字未改：VIP 全长 iarc 优先 / 试听轨自动补全长 /
        弹幕歌词同步 / 音量条 / ↻ 重搜 / 切后台与锁屏保活，全部与 v1.35.2 一致。
