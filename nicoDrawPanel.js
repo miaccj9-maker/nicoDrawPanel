@@ -1,8 +1,67 @@
-/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.21.0
+/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.1
+   v1.36.1（2026-12-06）：撤回 v1.36.0 的「网易云界面」模块（体积与渲染负担、对原有播放无增益）。
+     · 本文件即 v1.35.2 原样实现，逐字未改：VIP 全长 iarc 优先 / 试听轨自动补全长 /
+       弹幕歌词同步 / 音量条 / ↻ 重搜 / 切后台与锁屏保活，全部与 v1.35.2 一致。
+   v1.35.2
+   v1.35.2（2026-12-05）：
+     · 补回"试听轨自动补全长"：播放中若发现时长 ≤35s 且带网易云 ID，后台用 iarc 端点
+       再取一次全长，更长则保留进度无缝切过去（每首一次），取不到维持原样；
+     · 其余与 v1.35.1 完全一致（保活 / 音量 / 弹幕同步 / 接口卡 / MUSIC_U / X 黑白皮肤都在）。
+   v1.35.1
    角色抽屉面板：从屏幕顶部下拉展开角色资料卡 + 音乐播放器 + 图片库 + 顶部栏横向歌词条。
    所有样式类名 / ID / 全局变量统一使用 nico 前缀（nico-* / Nico-* / __nico_*），
    与 nicoPhone 系列组件保持命名一致，避免与其他扩展的旧前缀类名冲突。
    音乐播放器支持"搜歌名/歌手搜歌"（多引擎兜底搜索，自动校验可播直链）。
+   v1.35.1 歌词不再带时间码（2026-12-03）：
+     · parseLRC 旧正则一行只剥第一个 [mm:ss.xx]，副歌复用的「[00:20.00]从出生那年…」
+       会把第二个标签当正文，于是顶栏歌词前面出现「[00:12.34]」这类时间；
+     · 现在行首标签循环全剥、每个标签各生成一条，正文里零散的时间码也一并清除；
+       顺带兼容 [mm:ss] / 单/双/三位毫秒，其余渲染、弹幕、翻译逻辑零改动。
+   v1.35.0 VIP 通道归位（2026-12-03）：
+     · 更正 v1.34.0 的判断：VIP 全长不是"必须自带 Cookie"，iarc 端点本来就是全长通道
+       （端点直接当播放地址，audio 自己跟 302 到 music.126.net，不受 CORS 限制）；
+       v1.34.0 把 NCM 排到 iarc 前面、还允许 NCM 兜底返回 outer 外链，反而拖慢并可能把
+       VIP 歌判成没源——现已改回 iarc 第一、NCM 并列第二且不再返回 outer 外链；
+     · 搜歌取链改为 iarc / NCM 两路并行（原来串行 4.8s+5.2s），命中速度约翻倍；
+     · MUSIC_U 卡降级为可选加固：只有 iarc 被网络（VPN 等）挡住或限流时才需要；
+     · 补回「接口」卡（v1.33.0 那版在后续大改里被覆盖丢了）：音乐接口 / 识曲接口
+       可填自己的 NeteaseCloudMusicApi 地址，留空=默认；带一条连通测试，
+       开 VPN / 代理导致搜索、识曲全不通时，换地址即可恢复；
+     · 网络层秒失败（断连 / DNS 被代理挡，1.2s 内 throw）自动静默补一次请求，
+       超时中止不重试（避免 8s 变 16s）；搜歌空结果时会再判一次接口可达性，
+       区分"接口连不上"与"确实没这首歌"，识曲失败同样给出 VPN 提示；
+     · Cookie 只存本地 localStorage，只发往音乐接口，不上传任何第三方；
+     · 保活重做：原来只靠一条 volume≈0 的 audio 元素，安卓会把它当"静音页"直接暂停，
+       切屏就断；现在改成 WebAudio 19kHz 不可闻载波 + audio 兜底双通道，
+       生成开始就起播、被系统暂停后 1s 内自动重播、切后台不再尝试 play()（避免被拒）；
+     · 弹幕同步：播放中用 requestAnimationFrame 逐帧对位（暂停时才退回定时器），
+       新增「歌词偏移」±2.0s 手动校准，换句提前量收紧到 0.06s；
+     · 切回前台若发现生成被打断，自动点一次"继续"并提示（只动后台期间，前台不碰）。
+   v1.33.1 VIP 音源回归（2026-11-27）：
+     · 找到"以前能听 VIP 全长、现在突然不能"的真正原因：iarc 的取链端点
+       https://v.iarc.top/?type=url&id=xxx 本身是 302 到 music.126.net，旧代码用
+       fetch 跟随跨域跳转，被 CORS 拦掉后拿到空串，于是误判 iarc 已失效、整条
+       VIP 通道被跳过；
+     · 改为直接把 iarc 端点交给 Audio：播放/探测时由它 302 到真实 mp3，音频元素
+       不受 CORS 限制，VIP 池恢复参与搜歌、按 ID 重解析和歌单换源；
+     · 直链优先级：NCM 明确取到链 → iarc 端点 → 网易公开外链，iarc 无版权的歌
+       探测自动判死并跳过，不会再拿空链顶掉其它可用源；
+     · 其余搜索排序、歌单、识曲、歌词、保活逻辑零改动。
+   v1.33.0 搜索复活 + 后台保活加固（2026-11-27）：
+     · 实测 gdstudio 主接口 503、qijieya / injahow 返回 HTML 帮助页、iarc 返回空，
+       原"多引擎"实际只剩空壳——这是"突然搜不到歌"的根因；
+     · 新增两条独立可用的网易云链路：Meting 公共实例（icodeq / i-meto，实测 0.7~1.7s）
+       负责搜索，NeteaseCloudMusicApi 公共实例（api.2leo.top）负责按歌曲 ID 取可播直链，
+       两者都开放 CORS，浏览器可直连；
+     · 直链解析改为按 ID 三级回退：exhigh → standard → 网易公开外链（免费歌可播），
+       全部失败才落到旧通道（iarc / gdstudio / Meting）——旧通道恢复后自动重新参与；
+     · 搜索结果按"同一首歌只留一条"去重（同源同 ID），并保持原唱优先排序；
+     · 引擎列表重排：网易云(新) → 网易云API → QQ → 酷狗 → 旧网易云/酷我/Joox，
+       故障引擎仍按健康度自动跳过；
+     · 后台保活：生成期间申请 Screen Wake Lock（防自动锁屏），静音音轨改为
+       "生成一开始就起播"而不是等切到后台才 play()（移动端后台起播常被拒）；
+     · 切回前台若发现生成疑似中断，弹一条带"继续"按钮的提示，手动一键续写；
+     · 搜歌 / 歌单 / 识曲 / 歌词 / 图片库 / 手势 / 配色全部逻辑零改动。
    v1.16.0 歌单中心（2026-09-26）：
      · 新增"歌单中心"：自动读取酒馆当前所有角色，为每个角色分立独立的
        角色歌单（头像命名，跟随角色列表实时刷新，当前角色带"当前"标记）；
@@ -182,6 +241,107 @@
      · 本面板移除「主页 / 存档」页签及存档页 DOM / 样式 / 逻辑，主面板改为单页铺满；
      · 心理文本(em)点击显隐原挂在存档模块 init 内，现独立保留在本面板初始化中；
      · 音乐搜歌、听歌识曲、歌单中心、弹幕歌词、图片库逻辑零改动。
+   v1.31.0 补取译文也要"原唱权威"（2026-11-08）：
+     · 补取网易云译文时，候选必须过原唱档判定（同题 + 同歌手 + 无翻唱/伴奏/现场标记），
+       不再简单取搜索结果前两条 —— 否则搜到翻唱版，拿到的是翻唱词的译文，和正在听的原文对不上；
+     · 加行数守卫：译文自带的原文行数与当前正在听的原文行数差太多（换编曲/翻唱版）直接丢弃；
+     · 同一条规则也收紧到"按歌名兜底取歌词"那条路径：优先取原唱档/同名无标记候选，
+       并且只有这类候选带的官方译文才采信（翻唱版歌词的译文会与正在听的原文错位）；
+     · 没有原唱档候选就宁可不补译文（宁可没有，也不给错位译文）；
+     · 搜索请求数：命中原唱档前两条即停（搜索仍是一次），不会因为这层校验多发请求。
+   v1.30.0 歌词翻译 + 顶栏两行（2026-11-08）：
+     · 面板新增「歌词翻译」开关（默认开）：外语歌在顶栏歌词的当前句下面多显示一行中文译文，
+       原文 + 译文两行都落在原顶栏高度内（正文按顶栏高度自动收一点，不改 --topBarBlockSize）。
+     · 译文来源只用"可信且零额外等待"的官方译文：歌词接口同一次响应里就带 tlyric（网易云官方/社区译文，
+       自带时间轴，与音频同步）；当前音源不是网易云时，按歌名+歌手去网易云补取一次（每首最多 2 个候选）。
+       两条都拿不到就只显示原文 —— 不用第三方机翻去猜，错位译文比没有译文更糟。
+     · 译文与音频同频：按 au.currentTime 找当前应显示的那条译文，只在文本真变了才写 DOM，
+       句间切换不会额外触发重排；译文变长时用 rAF 合并一次重新居中/重启跑马灯。
+     · 开关关闭时行为与 v1.29.0 完全一致（单行原文），译文节点只是隐藏，不新增任何请求。
+   v1.29.0 原唱权重提到最高，且"原唱"这个结论必须有依据（2026-11-07）：
+     · 排序第一键就是原唱档（同题 + 歌手对得上 + 无版本标记），引擎优先级 pri 只在
+       同一档内做次序，不再出现"网易云的翻唱排第一档、QQ 的原唱排最后"；
+     · 没填歌手时不再瞎猜：先从本地歌单里同名曲目取歌手当参照（零请求），
+       取不到就不冒充"原唱"，角标退回「推荐」；
+     · muPickBestMatch（导入歌单 / 无 ID 重解析 / 识曲自动播放都走它）也改成
+       "原唱档优先"，其次才退回旧的强匹配；
+     · 重搜的候选筛选在有歌手参照时一律按参照校验，歌单里没写歌手的条目也能守住原唱。
+   v1.28.0 重搜按钮按不动 / 无反馈的修复（2026-11-07）：
+     · 根因：v1.26.0 的重搜每一步 await 都没有上限，只要某一步悬住（探测池排队、
+       半开连接、引擎卡住），nicoRefreshBusy[idx] 就把锁一直占着，之后再点 ↻ 会被
+       静默 return —— 看起来就是"按钮按不了了"；
+     · 现在 ID 重解析 8s、单次探测 3.8s、搜索 10s、挑歌 8.5s 都有上限，
+       整段用 try/finally 兜底，锁一定释放；失败一定回话并打一行控制台日志；
+     · 点击立刻把按钮变成「…」+ 气泡提示，重复点击会明确说"正在重新解析，稍等"，
+       不再出现点了没反应的情况；
+     · 按钮本身的可见性与热区：默认不再完全透明（.5），hover .9，移动端 .8，
+       字号 14 / 最小 24×24 热区，避免"看不见所以点不到"。
+   v1.27.0 颜色输入不再被改写 + 歌词更跟手 + 原唱优先 + 试听片段提示（2026-11-07）：
+     · 颜色框旧版在失焦时会无条件把内容改写成「当前颜色」的规范值，输入 648ECO 这种
+       带字母 O 的值被判非法后，框里就变成另一个数字，看着像被自动换色；
+       现在解析容错（字母 O/o/全角０→0、字母 I/l→1、全角＃、全角空格），
+       648ECO → #648EC0 正常生效；真解析不出来时保留用户原文、只提示格式，绝不再改写内容；
+     · 歌词对位：时间基准仍是 au.currentTime，切句提前量 0.3s → 0.12s，
+       并在 seeked / playing 时立即补一次对位（拖动进度条、恢复播放都立刻对齐）；
+     · 搜歌结果「原唱优先」：与查询同题、歌手对得上的候选排到第一（角标显示「原唱」），
+       翻唱/伴奏/Live 等版本一律排到后面；只调整展示顺序，请求数、超时、可播校验全不变；
+     · 播放完整性：命中时记下真实时长；若某首歌只拿到 <45s 的试听片段而歌单知道它是全长曲
+       （dur>60s），提示「点这首的 ↻ 换回完整原唱」，不静默播 30 秒就结束；
+     · 其余功能零改动。
+   v1.26.0 重搜「不降级」：只要原唱（2026-11-07）：
+     · v1.24.0 的重搜在搜不到强匹配时会退而取"搜索结果第一名"（hits[0]），
+       同名翻唱 / 伴奏 / Live 版就会顶上来，歌名歌手还会被写进歌单 —— 这就是"降级"；
+       同时 VIP 歌若只解析到 30 秒试听，也会被当成可用音源；
+     · 现在重搜只接受「同一首 + 同一个原唱」：歌名同题（忽略括号版本说明）、
+       歌手必须对得上（不再用"歌手名出现在标题里"这种宽松命中）、
+       候选带翻唱/伴奏/Live/Remix 等标记而原条目没有 → 直接判降级丢弃；
+     · 加上时长守卫：候选探测 <20s 判片段、比原曲已知时长（歌单里存的 dur /
+       正在播时的播放器时长）短 30% 以上判试听或剪辑版，一律丢弃；同一首都通过时取最长那条；
+     · 同源 / 同歌曲 ID 的候选优先，保持原来那首原唱的身份；
+     · 歌名、歌手一律不再被重搜覆盖（只换播放地址，不把歌单改成别的版本）；
+     · 全部候选都不合格 → 保留原音源、只提示"没找到原唱音源（不降级替换）"，不动任何数据；
+     · 其余（搜歌 / 听歌识曲 / 歌单 / 图片库 / 手势 / 歌词 / 顶栏 / 颜色 / 生成期降载）零改动。
+   v1.25.0 恢复 VIP 歌曲播放（2026-11-07）：
+     · 撤销 v1.23.0「在 play() 之前强设 preload='auto'」：元素已经在缓冲/选源时改 preload
+       会让浏览器重新做一次资源选择（多打一次请求），VIP 这类限时签名直链第二次请求常被
+       CDN 拒掉，表现就是"第一版能听、现在听不了"。现在播放路径与 v1.21.0 完全一致，
+       不再多发任何请求；
+     · 补播收紧：只在 AbortError（加载被抢跑 / 停了又点）时补播一次；NotSupportedError
+       等真实失败不再重复播放（重复请求会让单次签名直链彻底作废），改为提示可点 ↻ 重搜；
+     · 播放失败时在控制台留一行原因（错误名 + 直链前 120 字），方便下次直接定位；
+     · 其余（搜歌 / 听歌识曲 / 歌单 / 图片库 / 手势 / 歌词 / 顶栏 / 颜色 / 生成期降载）零改动。
+   v1.24.0 单曲音源一键重搜（2026-11-06）：
+     · 歌单里每首歌行尾新增「↻ 重搜」按钮：点它就对这一首重新解析音源并就地更新，
+       不必删歌重加，也不用重建整个歌单；
+     · 顺序：先按原始歌曲 ID 精确重解析（最快最准，不会配到翻唱）→ 拿不到再走
+       一次「歌名+歌手」全新多引擎搜索，并先清掉这首歌的旧缓存（避免又命中同一条死链）；
+     · 成功后写回 url / sid / src 并持久化；若重搜的正是当前曲目且正在播放，
+       自动换源续播（不用手动再点播放）；失败只提示，不改动任何已有数据；
+     · 只复用既有搜索链路（同一套打分 / 门槛 / 探针），不新增任何常驻轮询或监听；
+     · 其余（搜歌 / 听歌识曲 / 歌单中心 / 图片库 / 手势 / 歌词 / 播放器）零改动。
+   v1.23.0 生成期降载 + 播放抗中断（2026-11-06）：
+     · AI 正在生成回复时（GENERATION_STARTED / ENDED 等事件），本扩展把歌词条的
+       持续跑马灯动画停掉、900ms 轮询降到 2600ms 并整段跳过 DOM 查询与布局读取，
+       不去抢酒馆最忙那一刻的主线程；生成一结束立刻补一次对位并恢复原节奏。
+       事件名取不到时自动跳过，不影响任何既有功能；
+     · 歌词轮询改为 setTimeout 自适应（后台标签页直接不干活），句柄仍挂在
+       window.__nicoLyrTick，外部 clearInterval 照常有效；
+     · 播放器 preload 提到 auto（尽量多缓冲，网络抖动时不至于中途断掉），
+       au.play() 被中途打断（AbortError）时 700ms 后自动补播一次；
+     · 顶部栏图标查询收窄到顶栏内部（不再每次全文档 scan）；
+     · 搜歌 / 听歌识曲 / 歌单 / 图片库 / 手势 / 颜色 / 歌词拉取 零改动。
+   v1.22.0 歌词颜色修复（2026-11-06）：
+     · 颜色 HEX 输入框不再"改了没反应"：兼容 #RRGGBB / RRGGBB / #RGB（中文全角＃也认），
+       边输入边生效（120ms 去抖），合法后自动补成规范的大写 #RRGGBB；
+       以前少打一个 # 会被当成非法值直接复原，这是"颜色改不了"的主因；
+     · 用户选的颜色一律生效：v1.21.0 及以前只要和顶栏底色对比度不足 2.45 就会被
+       静默换成黑/白（浅色顶栏下所有浅色、白字都被吃掉），现在改为用反色描边
+       (text-shadow) 把字勾出来，颜色本身原样保留；只有"没手动选过色"的默认白字
+       才继续按底色自动取黑/白，保持旧观感；
+     · 描边与颜色在 applyLyricStyle 里一次性算好写入 CSS 变量，不新增每帧计算；
+       颜色/字号/不透明度/彩虹四个输入的样式应用改为 rAF 合并，拖动滑杆不再每像素
+       触发一次重排，也不会给酒馆增加卡顿；
+     · 其余（搜歌 / 听歌识曲 / 歌单 / 图片库 / 手势 / 歌词拉取 / 顶栏高度 / 图标点击）零改动。
    v1.21.0 歌词常驻时隐藏顶栏图标（2026-11-06）：
      · 有歌词在放、且没在跟顶栏图标互动时，顶栏 9 个图标整体淡隐（0.22s），
        顶栏那一行只留歌词；只是把透明度归零，热区与点击一律保留
@@ -222,13 +382,13 @@
    所有 DOM 直接注入酒馆主页面，无 iframe 间接层。 */
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.21.0 已加载：顶部栏横向歌词（不改顶栏高度，有歌词时图标淡隐、点图标歌词让位）','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.34.0 已加载：VIP Cookie 全长 + WebAudio 保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
 /* ============ CSS (scoped to panel, 已移除阅读器相关样式) ============ */
 var CSS = `
-#Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;}
+#Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:100vw;}
 #Nico-Draw-Panel.is-open{transform:translate3d(-50%,0,0);}
 @media(max-width:768px){#Nico-Draw-Panel{max-width:100%;left:0;box-shadow:none;transform:translate3d(0,-100%,0);}#Nico-Draw-Panel.is-open{transform:translate3d(0,0,0);}}
 .nico-p-in{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;scrollbar-color:transparent transparent;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
@@ -284,7 +444,7 @@ var CSS = `
 .nico-m-res-add:active{transform:scale(0.92);background:var(--SmartThemeBodyColor,#111);color:var(--SmartThemeBlurTintColor,#fff);}
 .nico-m-res-add.added{background:var(--SmartThemeBodyColor,#111);color:var(--SmartThemeBlurTintColor,#fff);border-color:var(--SmartThemeBodyColor,#111);pointer-events:none;}
 /* v1.12.1：搜索结果"推荐"徽标（全局相关度第一） */
-.nico-m-res-badge{display:inline-block;margin-left:6px;font-size:9px;line-height:1.4;color:#fff;background:#EF4444;border-radius:4px;padding:1px 5px;vertical-align:middle;flex-shrink:0;}
+.nico-m-res-badge{display:inline-block;margin-left:6px;font-size:9px;line-height:1.4;color:#fff;background:var(--nico-ink);border-radius:4px;padding:1px 5px;vertical-align:middle;flex-shrink:0;}
 .nico-m-tit{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;color:var(--SmartThemeBodyColor,#111);}
 .nico-m-tmr{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--SmartThemeBodyColor,#000);font-weight:500;}
 .nico-m-tmr input[type="number"]::-webkit-inner-spin-button,
@@ -294,7 +454,7 @@ var CSS = `
 .nico-m-tmr input:focus{background:var(--SmartThemeChatTintColor,#e8e8eb);box-shadow:inset 0 0 0 1px var(--SmartThemeBorderColor,rgba(0,0,0,0.1));}
 .nico-m-tmr button{background:var(--SmartThemeBodyColor,#111);color:var(--SmartThemeBlurTintColor,#fff);border:none;border-radius:12px;padding:4px 12px;font-size:10px;font-weight:700;letter-spacing:0.5px;cursor:pointer;transition:all .2s cubic-bezier(0.25,0.8,0.25,1);}
 .nico-m-tmr button:active{transform:scale(0.92);}
-.nico-m-tmr button.on{background:#EF4444;box-shadow:0 2px 8px rgba(239,68,68,0.3);}
+.nico-m-tmr button.on{background:var(--nico-ink);box-shadow:0 2px 8px rgba(239,68,68,0.3);}
 .nico-m-ctr{display:flex;justify-content:space-around;align-items:center;}
 .nico-m-ctr svg{width:20px;height:20px;fill:var(--SmartThemeBodyColor,#222);cursor:pointer;transition:opacity .2s;}
 .nico-m-ctr svg:active{opacity:0.5;}
@@ -307,8 +467,15 @@ var CSS = `
 .nico-s-it .nico-s-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .nico-s-del{flex-shrink:0;font-size:13px;line-height:1;color:var(--SmartThemeBodyColor,#000);cursor:pointer;padding:2px 5px;border-radius:4px;opacity:0;transition:opacity .2s,color .2s;background:none;border:none;}
 .nico-s-it:hover .nico-s-del{opacity:1;}
-.nico-s-del:active{color:#EF4444;opacity:1;}
+.nico-s-del:active{color:var(--nico-ink);opacity:1;}
 @media(hover:none){.nico-s-del{opacity:.4;}}
+/* v1.24.0：单曲「↻ 重搜」按钮（和 × 同一排，平时淡显，悬停变清晰，重搜中自转） */
+.nico-s-rf{flex-shrink:0;font-size:14px;line-height:1;color:var(--SmartThemeBodyColor,#000);cursor:pointer;padding:4px 7px;min-width:24px;min-height:24px;box-sizing:border-box;border-radius:4px;opacity:.5;transition:opacity .2s,color .2s;background:none;border:none;position:relative;z-index:1;touch-action:manipulation;}
+.nico-s-it:hover .nico-s-rf{opacity:.9;}
+.nico-s-rf:active{color:var(--nico-ink);opacity:1;}
+.nico-s-rf.on{opacity:1;color:var(--nico-ink);animation:nico-srf-spin .9s linear infinite;}
+@keyframes nico-srf-spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@media(hover:none){.nico-s-rf{opacity:.8;}}
 .nico-grd{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;scrollbar-color:transparent transparent;-webkit-overflow-scrolling:touch;transform:translateZ(0);background:var(--SmartThemeChatTintColor,#fafafa);}
 .nico-grd::-webkit-scrollbar{display:none;}
 .nico-g-rt{flex:0 0 100%;width:100%;position:relative;scroll-snap-align:center;background:var(--SmartThemeChatTintColor,#fafafa);overflow:hidden;}
@@ -322,25 +489,35 @@ var CSS = `
 .nico-gr-item{flex:0 0 100%;width:100%;scroll-snap-align:center;background:var(--SmartThemeChatTintColor,#fafafa);display:flex;flex-direction:column;align-items:center;}
 .nico-gr-item img{width:100%;height:auto;display:block;margin:0 auto;}
 .nico-gr-del{background:none;border:none;color:var(--SmartThemeBodyColor,#000);opacity:.5;font-size:11px;letter-spacing:3px;cursor:pointer;padding:10px 16px 14px;display:flex;align-items:center;gap:5px;transition:color .2s,transform .2s,opacity .2s;}
-.nico-gr-del:hover{color:#EF4444;opacity:1;}
+.nico-gr-del:hover{color:var(--nico-ink);opacity:1;}
 .nico-gr-del:active{transform:scale(0.94);}
 .nico-gallery-empty{width:100%;font-size:12px;color:var(--SmartThemeBodyColor,#000);opacity:.55;text-align:center;padding:16px 0;border:1px dashed var(--SmartThemeBorderColor,rgba(0,0,0,0.14));border-radius:10px;scroll-snap-align:center;}
 .nico-ed{cursor:pointer;border-bottom:1px dashed transparent;transition:border-color .2s;}
 .nico-ed:hover{border-color:var(--SmartThemeBorderColor,rgba(0,0,0,0.25));}
 .nico-ed[contenteditable="true"]{outline:none;caret-color:var(--SmartThemeBodyColor,#111);border-color:transparent;white-space:nowrap;max-width:96%;}
 .nico-av-bx[data-edit]{cursor:pointer;}
-.nico-toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(8px);background:var(--SmartThemeBlurTintColor,rgba(0,0,0,0.78));color:var(--SmartThemeBodyColor,#fff);font-size:12px;padding:7px 16px;border-radius:18px;z-index:100000;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;}
+.nico-toast{position:fixed;left:50%;bottom:80px;max-width:calc(100vw - 28px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%) translateY(8px);background:var(--SmartThemeBlurTintColor,rgba(0,0,0,0.78));color:var(--SmartThemeBodyColor,#fff);font-size:12px;padding:7px 16px;border-radius:18px;z-index:100000;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;}
 .nico-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.nico-toast-act{margin-left:10px;font-weight:700;text-decoration:underline;white-space:nowrap;}
 /* 顶部栏歌词条（v1.20.0）：不改顶栏高度，歌词以单行横向滚动叠在顶栏里，位于图标下层；
    歌词条 pointer-events:none（顶部栏图标照常可见、可点），点图标时歌词临时淡出（.suspend）。 */
-.nico-lyr-tb{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden;display:flex;align-items:center;box-sizing:border-box;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .22s ease;}
+.nico-lyr-tb{position:absolute;left:0;top:0;width:100%;max-width:100%;height:100%;max-height:100%;z-index:0;pointer-events:none;overflow:hidden;contain:layout paint;box-sizing:border-box;display:flex;align-items:center;box-sizing:border-box;background:transparent;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .22s ease;}
 .nico-lyr-tb.suspend{opacity:0!important;}
+/* v1.23.0：AI 生成期间给歌词条加 .quiet —— 过渡动画全关，只保留静态这一句，不占主线程 */
+.nico-lyr-tb.quiet .nico-lyr-tb-list,
+.nico-lyr-tb.quiet .nico-lyr-tb-line{transition:none!important;}
 .nico-lyr-tb.is-float{position:fixed;top:0;left:0;width:100%;height:auto;min-height:44px;background:var(--SmartThemeBlurTintColor,#fff);border-bottom:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,.08));box-shadow:0 2px 14px rgba(0,0,0,.06);}
 .nico-lyr-tb-vp{position:relative;width:100%;height:100%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,#000 5%,#000 95%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0%,#000 5%,#000 95%,rgba(0,0,0,0) 100%);}
 .nico-lyr-tb-list{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;white-space:nowrap;will-change:transform;transform:translate3d(0,0,0);transition:transform .5s cubic-bezier(.22,.61,.36,1);}
 .nico-lyr-tb-line{display:flex;align-items:center;height:100%;margin:0 13px;white-space:nowrap;color:var(--SmartThemeBodyColor,#111);font-size:calc(var(--nico-lyr-size,20px) * .62);opacity:.26;letter-spacing:.4px;transition:opacity .3s cubic-bezier(.22,.61,.36,1);}
-.nico-lyr-tb-line.on{font-size:var(--nico-lyr-size,20px);font-weight:600;opacity:var(--nico-lyr-op,1);color:var(--nico-lyr-color,#fff);text-shadow:0 1px 2px rgba(0,0,0,.15);}
+.nico-lyr-tb-line.on{font-size:var(--nico-lyr-size,20px);font-weight:600;opacity:var(--nico-lyr-op,1);color:var(--nico-lyr-color,#fff);text-shadow:var(--nico-lyr-shadow,0 1px 2px rgba(0,0,0,.15));}
 .nico-lyr-tb-line.on.gradient{background:linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#ff9ff3);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-shadow:none;}
+/* v1.30.0 歌词翻译：当前句 = 原文 + 译文两行；其它句仍是单行，顶栏高度一个像素都不改 */
+.nico-lyr-tb-tx{display:block;white-space:nowrap;}
+.nico-lyr-tb-tr{display:none;white-space:nowrap;}
+.nico-lyr-tb-line.on.two{height:auto;flex-direction:column;justify-content:center;align-items:center;line-height:1.1;gap:1px;}
+.nico-lyr-tb-line.on.two .nico-lyr-tb-tr{display:block;font-size:calc(var(--nico-lyr-size,20px) * .58);font-weight:400;letter-spacing:.2px;opacity:.82;line-height:1.2;color:var(--nico-lyr-color,#fff);-webkit-text-fill-color:var(--nico-lyr-color,#fff);text-shadow:var(--nico-lyr-shadow,0 1px 2px rgba(0,0,0,.15));}
+.nico-lyr-tb-line.on.two.gradient .nico-lyr-tb-tr{-webkit-text-fill-color:transparent;background:linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb,#ff9ff3);-webkit-background-clip:text;background-clip:text;background-clip:text;}
 /* 歌词显示时把顶部栏图标抬到歌词之上：图标始终清晰可见，点击永远落在图标上 */
 #top-settings-holder.nico-lyr-tb-on > .drawer > .drawer-toggle,
 #top-settings-holder.nico-lyr-tb-on > .drawer > .drawer-toggle > .drawer-icon,
@@ -352,14 +529,14 @@ var CSS = `
 /* 弹幕设置面板（组件面板内） */
 .nico-danmu-set{margin:0 16px 16px;border:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.08));border-radius:12px;background:var(--SmartThemeChatTintColor,#fefefe);flex-shrink:0;overflow:hidden;}
 .nico-danmu-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;font-size:13px;font-weight:600;color:var(--SmartThemeBodyColor,#111);}
-.nico-danmu-ind{font-size:11px;color:#07c160;font-weight:700;letter-spacing:1px;}
+.nico-danmu-ind{font-size:11px;color:var(--nico-ink);font-weight:700;letter-spacing:1px;}
 .nico-danmu-ind.off{color:var(--SmartThemeBodyColor,#000);opacity:.5;}
 .nico-danmu-body{display:none;padding:12px 14px;border-top:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.06));}
 .nico-danmu-body.open{display:block;}
 .nico-danmu-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--SmartThemeBodyColor,#333);}
 .nico-danmu-row>span:first-child{min-width:56px;}
 .nico-danmu-sw{width:36px;height:20px;border-radius:10px;background:var(--SmartThemeBorderColor,#ccc);cursor:pointer;position:relative;flex-shrink:0;transition:background .2s;}
-.nico-danmu-sw.on{background:#07c160;}
+.nico-danmu-sw.on{background:var(--nico-ink);}
 .nico-danmu-sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--SmartThemeBlurTintColor,#fff);transition:left .15s;}
 .nico-danmu-sw.on::after{left:18px;}
 .nico-danmu-color{flex:1;padding:5px 8px;border:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.15));border-radius:6px;font-size:12px;outline:none;min-width:0;background:var(--SmartThemeChatTintColor,transparent);color:var(--SmartThemeBodyColor,#333);}
@@ -403,7 +580,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-theme-reset .nico-s-it:hover{background:rgba(0,0,0,0.03);}
 #Nico-Draw-Panel.nico-theme-reset .nico-s-it.on{color:#000000;background:rgba(0,0,0,0.04);}
 #Nico-Draw-Panel.nico-theme-reset .nico-s-del{color:#000000;}
-#Nico-Draw-Panel.nico-theme-reset .nico-s-del:active{color:#EF4444;}
+#Nico-Draw-Panel.nico-theme-reset .nico-s-del:active{color:var(--nico-ink);}
+#Nico-Draw-Panel.nico-theme-reset .nico-s-rf{color:#000000;}
 #Nico-Draw-Panel.nico-theme-reset .nico-grd{background:#fafafa;}
 #Nico-Draw-Panel.nico-theme-reset .nico-g-rt{background:#fafafa;}
 #Nico-Draw-Panel.nico-theme-reset .nico-gallery-tit{color:#111111;}
@@ -411,7 +589,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-theme-reset .nico-gallery-roll{background:transparent;}
 #Nico-Draw-Panel.nico-theme-reset .nico-gr-item{background:#fafafa;}
 #Nico-Draw-Panel.nico-theme-reset .nico-gr-del{color:#000000;opacity:.5;}
-#Nico-Draw-Panel.nico-theme-reset .nico-gr-del:hover{color:#EF4444;opacity:1;}
+#Nico-Draw-Panel.nico-theme-reset .nico-gr-del:hover{color:var(--nico-ink);opacity:1;}
 #Nico-Draw-Panel.nico-theme-reset .nico-gallery-empty{color:#000000;opacity:.55;border-color:#d8d8d8;}
 #Nico-Draw-Panel.nico-theme-reset .nico-ed:hover{border-color:rgba(0,0,0,0.25);}
 #Nico-Draw-Panel.nico-theme-reset .nico-ed[contenteditable="true"]{caret-color:#111111;}
@@ -462,7 +640,7 @@ var CSS = `
 .nico-pl-meta{flex:1;min-width:0;}
 .nico-pl-nm{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .nico-pl-sub{display:block;font-size:11px;opacity:.5;margin-top:2px;}
-.nico-pl-cur{font-style:normal;font-size:9px;background:#EF4444;color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;font-weight:700;}
+.nico-pl-cur{font-style:normal;font-size:9px;background:var(--nico-ink);color:var(--nico-soft);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;font-weight:700;}
 .nico-pl-menu{flex-shrink:0;width:28px;height:28px;border:none;background:transparent;font-size:17px;line-height:1;opacity:.45;cursor:pointer;border-radius:8px;color:var(--SmartThemeBodyColor,#111);padding:0;}
 .nico-pl-menu:hover{opacity:1;background:rgba(0,0,0,.06);}
 .nico-pl-empty{font-size:12px;opacity:.5;padding:14px 8px;border:1px dashed var(--SmartThemeBorderColor,rgba(0,0,0,.15));border-radius:12px;text-align:center;margin-bottom:8px;}
@@ -473,7 +651,7 @@ var CSS = `
 .nico-pl-song-i{width:22px;font-size:11px;opacity:.45;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;}
 .nico-pl-song-m{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .nico-pl-song-x{flex-shrink:0;border:none;background:transparent;color:var(--SmartThemeBodyColor,#111);font-size:15px;line-height:1;opacity:.4;cursor:pointer;padding:2px 8px;border-radius:8px;}
-.nico-pl-song-x:hover{color:#EF4444;opacity:1;}
+.nico-pl-song-x:hover{color:var(--nico-ink);opacity:1;}
 /* 添加到歌单 bottom sheet */
 .nico-pl-pick{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.32);display:none;align-items:flex-end;justify-content:center;}
 .nico-pl-pick.show{display:flex;animation:nicoPlFade .2s ease;}
@@ -497,15 +675,15 @@ var CSS = `
 .nico-pl-modal-in{margin:10px 16px 14px;width:calc(100% - 32px);box-sizing:border-box;border:none;background:var(--SmartThemeChatTintColor,rgba(0,0,0,.04));border-radius:10px;padding:10px 12px;font-size:13px;outline:none;color:var(--SmartThemeBodyColor,#111);}
 .nico-pl-modal-acts{display:flex;border-top:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,.08));}
 .nico-pl-modal-acts button{flex:1;border:none;background:transparent;padding:12px 0;font-size:13px;cursor:pointer;color:var(--SmartThemeBodyColor,#111);}
-.nico-pl-modal-acts button.primary{font-weight:700;color:#2563eb;}
+.nico-pl-modal-acts button.primary{font-weight:700;color:var(--nico-ink);}
 .nico-pl-modal-sep{width:1px;background:var(--SmartThemeBorderColor,rgba(0,0,0,.08));}
 .nico-pl-modal-list button{display:block;width:100%;text-align:left;border:none;background:transparent;padding:13px 18px;font-size:13px;cursor:pointer;color:var(--SmartThemeBodyColor,#111);border-bottom:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,.06));}
-.nico-pl-modal-list button.danger{color:#EF4444;}
+.nico-pl-modal-list button.danger{color:var(--nico-ink);}
 .nico-pl-modal-list button:active{background:rgba(0,0,0,.04);}
 /* 队列行“＋加入歌单” */
 .nico-s-pl{flex-shrink:0;font-size:15px;line-height:1;color:var(--SmartThemeBodyColor,#000);cursor:pointer;padding:2px 6px;border-radius:4px;opacity:.35;transition:opacity .2s,color .15s;background:none;border:none;}
 .nico-s-it:hover .nico-s-pl{opacity:1;}
-.nico-s-pl:active{color:#2563eb;}
+.nico-s-pl:active{color:var(--nico-ink);}
 @media(hover:none){.nico-s-pl,.nico-s-del{opacity:.5;}}
 /* 搜索结果行“＋加入歌单” */
 .nico-m-res-pick{background:none;border:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,.18));border-radius:50%;width:25px;height:25px;font-size:15px;line-height:1;color:var(--SmartThemeBodyColor,#111);cursor:pointer;flex-shrink:0;padding:0;transition:transform .15s,background .15s,color .15s;}
@@ -515,6 +693,53 @@ var CSS = `
 #Nico-Draw-Panel.nico-theme-reset .nico-pl-row{background:#fefefe;}
 #Nico-Draw-Panel.nico-theme-reset .nico-pl-pick-card,#Nico-Draw-Panel.nico-theme-reset .nico-pl-modal-card{background:#ffffff;}
 #Nico-Draw-Panel.nico-theme-reset .nico-pl-pick-in,#Nico-Draw-Panel.nico-theme-reset .nico-pl-modal-in{background:#f0f0f2;color:#222222;}
+/* ===== v1.32.0 X / 黑白视觉皮肤（全部收敛为黑、白、灰，不再出现绿红蓝强调色） ===== */
+#Nico-Draw-Panel{--nico-ink:#0f1419;--nico-ink2:#536471;--nico-line:#eff3f4;--nico-hair:#cfd9de;--nico-soft:#f7f9f9;}
+#Nico-Draw-Panel.nico-mono-dark{--nico-ink:#e7e9ea;--nico-ink2:#8b98a5;--nico-line:#2f3b47;--nico-hair:#3a4652;--nico-soft:#1e2a35;}
+#Nico-Draw-Panel .nico-danmu-sw{width:38px;height:20px;border-radius:999px;background:var(--nico-hair);}
+#Nico-Draw-Panel .nico-danmu-sw.on{background:var(--nico-ink);}
+#Nico-Draw-Panel .nico-danmu-sw::after{background:#ffffff;}
+#Nico-Draw-Panel .nico-danmu-sw.on::after{background:var(--nico-soft);}
+#Nico-Draw-Panel .nico-danmu-ind{color:var(--nico-ink2);font-weight:700;letter-spacing:.5px;}
+.nico-danmu-ind.off{color:var(--nico-ink2);opacity:.55;}
+.nico-m-tmr button.on{background:var(--nico-ink);color:var(--nico-soft);box-shadow:none;}
+.nico-m-res-badge{background:var(--nico-soft);color:var(--nico-ink);border:1px solid var(--nico-hair);}
+.nico-s-rf:active,.nico-s-pl:active{color:var(--nico-ink);}
+.nico-s-del:active,.nico-gr-del:hover{color:var(--nico-ink);}
+.nico-m-src button,.nico-m-id button,.nico-gallery-add,.nico-pl-add,.nico-pl-hd-btn{background:var(--nico-ink);color:var(--nico-soft);border-radius:999px;}
+.nico-m-src button:active,.nico-m-id button:active,.nico-gallery-add:active{transform:scale(.96);opacity:.85;}
+.nico-m-res-add{border-radius:999px;border-color:var(--nico-hair);}
+.nico-danmu-reset{border-radius:999px;border-color:var(--nico-hair);background:transparent;}
+.nico-nav{border-bottom-color:var(--nico-line);font-weight:800;letter-spacing:-.2px;}
+.nico-hlt{border-bottom-color:var(--nico-line);}
+.nico-st-l,.nico-s-rl,.nico-m-pt,.nico-m-id-status,.nico-m-res-name,.nico-danmu-v{color:var(--nico-ink2);opacity:1;}
+.nico-m-box,.nico-danmu-set{border-color:var(--nico-line);border-radius:16px;background:transparent;}
+.nico-danmu-body,.nico-m-lst{border-top-color:var(--nico-line);}
+.nico-m-src input,.nico-m-tmr input{border-radius:999px;background:var(--nico-soft);}
+.nico-m-fill,.nico-m-knob{background:var(--nico-ink);box-shadow:none;}
+.nico-danmu-color{border-radius:999px;border-color:var(--nico-hair);}
+.nico-drg{border-top-color:var(--nico-line);background:transparent;}
+.nico-d-br{background:var(--nico-hair);}
+.nico-s-it.on{background:var(--nico-soft);}
+/* X 风格排版细节：标签小字上移、行标题灰、头像圈细线 */
+#Nico-Draw-Panel .nico-st-l,#Nico-Draw-Panel .nico-s-rl{text-transform:uppercase;letter-spacing:.7px;font-size:10px;}
+#Nico-Draw-Panel .nico-danmu-row>span:first-child{color:var(--nico-ink2);font-weight:600;letter-spacing:.2px;}
+#Nico-Draw-Panel .nico-danmu-hd{font-weight:700;letter-spacing:-.1px;}
+#Nico-Draw-Panel .nico-nav-txt{font-weight:800;letter-spacing:-.3px;}
+#Nico-Draw-Panel .nico-s-rng{border-color:var(--nico-line);}
+#Nico-Draw-Panel .nico-av-bx{background:var(--nico-line);}
+#Nico-Draw-Panel .nico-m-vol svg{fill:none;stroke:var(--nico-ink);}
+/* 网易云 Cookie 卡（v1.34.0） */
+#Nico-Draw-Panel .nico-danmu-tip{font-size:11px;line-height:1.55;color:var(--nico-ink2);margin-top:2px;}
+#Nico-Draw-Panel .nico-danmu-test{border:1px solid var(--nico-hair);border-radius:999px;background:transparent;color:var(--nico-ink);font-size:11px;font-weight:700;padding:5px 14px;cursor:pointer;flex-shrink:0;}
+#Nico-Draw-Panel .nico-danmu-test:active{background:var(--nico-ink);color:var(--nico-soft);}
+#Nico-Draw-Panel #nico-ncm-st{min-width:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* 播放器音量条（v1.32.0） */
+.nico-m-vol{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-shrink:0;}
+.nico-m-vol svg{width:15px;height:15px;fill:var(--nico-ink);opacity:.5;flex-shrink:0;}
+.nico-m-vol input[type="range"]{flex:1;min-width:0;height:18px;accent-color:var(--nico-ink);margin:0;}
+.nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
+.nico-m-vol.mute svg{opacity:.22;}
 `;
 
 /* ===== 1. 强力清除旧版注入与幽灵事件（扩展重载/对话多轮不叠加） ===== */
@@ -578,6 +803,11 @@ panel.innerHTML=`
           <div class="nico-m-bar" id="nico-mu-bar"><div class="nico-m-fill" id="nico-mu-fill"></div><div class="nico-m-knob" id="nico-mu-knob"></div></div>
           <span class="nico-m-pt" id="nico-mu-dur">0:00</span>
         </div>
+        <div class="nico-m-vol" id="nico-mu-vol-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.2v11.4l-4-3.2H4z"/><path d="M15.6 8.9a4.6 4.6 0 0 1 0 6.2"/><path d="M18.2 6.4a8.2 8.2 0 0 1 0 11.2"/></svg>
+          <input type="range" id="nico-mu-vol" min="0" max="100" value="100" step="1" aria-label="歌曲音量">
+          <span class="nico-m-vol-v" id="nico-mu-vol-v">100%</span>
+        </div>
         <div class="nico-m-src">
           <input type="text" id="nico-mu-search-in" placeholder="歌名" autocomplete="off" />
           <input type="text" id="nico-mu-artist-in" class="nico-m-artist" placeholder="歌手" autocomplete="off" />
@@ -609,11 +839,46 @@ panel.innerHTML=`
         </div>
         <div class="nico-danmu-body" id="nico-danmu-body">
           <div class="nico-danmu-row"><span>弹幕开关</span><span class="nico-danmu-sw" id="nico-danmu-sw"></span></div>
+          <div class="nico-danmu-row"><span>歌词翻译</span><span class="nico-danmu-sw" id="nico-danmu-tr" title="外语歌在当前句下面多显示一行中文译文（用官方译词，不影响播放）"></span></div>
           <div class="nico-danmu-row"><span>彩虹渐变</span><span class="nico-danmu-sw" id="nico-danmu-rb"></span></div>
           <div class="nico-danmu-row"><span>颜色HEX</span><input class="nico-danmu-color" id="nico-danmu-color" type="text" value="#ffffff" placeholder="#RRGGBB"></div>
-          <div class="nico-danmu-row"><span>字号</span><input class="nico-danmu-range" id="nico-danmu-size" type="range" min="14" max="40" value="20"><span class="nico-danmu-v" id="nico-danmu-size-v">20</span></div>
+          <div class="nico-danmu-row"><span>字号</span><input class="nico-danmu-range" id="nico-danmu-size" type="range" min="10" max="40" value="20"><span class="nico-danmu-v" id="nico-danmu-size-v">20</span></div>
           <div class="nico-danmu-row"><span>不透明</span><input class="nico-danmu-range" id="nico-danmu-op" type="range" min="20" max="100" value="100"><span class="nico-danmu-v" id="nico-danmu-op-v">100%</span></div>
+          <div class="nico-danmu-row"><span>歌词偏移</span><input class="nico-danmu-range" id="nico-danmu-off" type="range" min="-20" max="20" step="1" value="0"><span class="nico-danmu-v" id="nico-danmu-off-v">0.0s</span></div>
           <button class="nico-danmu-reset" id="nico-danmu-reset" type="button">恢复默认</button>
+        </div>
+      </div>
+      <div class="nico-danmu-set" id="nico-audio-set">
+        <div class="nico-danmu-hd" id="nico-audio-toggle">
+          <span>音频</span>
+          <span class="nico-danmu-ind" id="nico-audio-ind">开</span>
+        </div>
+        <div class="nico-danmu-body open" id="nico-audio-body">
+          <div class="nico-danmu-row"><span>后台保活</span><span class="nico-danmu-sw" id="nico-ka-sw" title="切出酒馆后循环播放一段完全静音的音轨，浏览器不会把这个页面冻结，酒馆照常在后台跑"></span></div>
+          <div class="nico-danmu-row"><span>切出暂停</span><span class="nico-danmu-sw" id="nico-hp-sw" title="切到别的 App 时自动暂停本插件播放的歌曲，回来再接着放，不抢别的声音"></span></div>
+        </div>
+      </div>
+      <div class="nico-danmu-set" id="nico-ncm-set">
+        <div class="nico-danmu-hd" id="nico-ncm-toggle">
+          <span>网易云会员</span>
+          <span class="nico-danmu-ind" id="nico-ncm-ind">未填</span>
+        </div>
+        <div class="nico-danmu-body" id="nico-ncm-body">
+          <div class="nico-danmu-row"><span>MUSIC_U</span><input class="nico-danmu-color" id="nico-ncm-cookie-in" type="text" placeholder="粘贴 MUSIC_U=… 或只粘值" autocomplete="off" spellcheck="false"></div>
+          <div class="nico-danmu-row"><span>生效</span><button class="nico-danmu-test" id="nico-ncm-save" type="button">保存</button><button class="nico-danmu-test" id="nico-ncm-clear" type="button">清除</button><span class="nico-danmu-v" id="nico-ncm-st"></span></div>
+          <div class="nico-danmu-tip">这一栏是可选的加固项，不填也能听 VIP：正片走 iarc 全长通道（v1.33.1 起已恢复），VIP/版权歌同样出全长。只有当 iarc 端点被你的网络（如 VPN）挡住、或它临时限流时，填上自己的 MUSIC_U 才会多一条「以你账号身份取链」的备路。获取：电脑浏览器登录 music.163.com → F12 → Application → Cookies → 复制 MUSIC_U 的值。Cookie 只存在本机、只发给音乐接口。</div>
+        </div>
+      </div>
+      <div class="nico-danmu-set" id="nico-api-set">
+        <div class="nico-danmu-hd" id="nico-api-toggle">
+          <span>接口</span>
+          <span class="nico-danmu-ind" id="nico-api-ind">默认</span>
+        </div>
+        <div class="nico-danmu-body" id="nico-api-body">
+          <div class="nico-danmu-row"><span>音乐接口</span><input class="nico-danmu-color" id="nico-api-music-in" type="text" placeholder="留空=默认公共实例" autocomplete="off" spellcheck="false"></div>
+          <div class="nico-danmu-row"><span>识曲接口</span><input class="nico-danmu-color" id="nico-api-id-in" type="text" placeholder="留空=跟随音乐接口" autocomplete="off" spellcheck="false"></div>
+          <div class="nico-danmu-row"><span>生效</span><button class="nico-danmu-test" id="nico-api-save" type="button">保存</button><button class="nico-danmu-test" id="nico-api-test" type="button">测试</button><span class="nico-danmu-v" id="nico-api-st"></span></div>
+          <div class="nico-danmu-tip">填的是 NeteaseCloudMusicApi 实例地址（例如 http://你的域名:3000），负责「搜歌结果按 ID 取直链」和「听歌识曲」；开 VPN / 代理后公共实例被挡、搜歌和识曲都报连不上时，换成你自己的实例即可恢复。留空就用默认公共实例；地址只存本机。</div>
         </div>
       </div>
       <div class="nico-gallery">
@@ -662,6 +927,14 @@ panel.innerHTML=`
     <div class="nico-drg" id="Nico-Draw-Close"><div class="nico-d-br"></div></div>
 `;
 document.body.appendChild(panel);
+/* v1.31.1：布局自检（错开首次渲染，只在两次定时 + 转屏时跑，不进任何逐帧路径） */
+try{
+    setTimeout(function(){ nicoPinBand(); nicoPageGuard(); }, 700);
+    setTimeout(function(){ nicoPinBand(); nicoPageGuard(); nicoAuditOnce(); }, 2600);
+    window.addEventListener('orientationchange', function(){
+        setTimeout(function(){ applyLyricStyle(); nicoPageGuard(); }, 350);
+    });
+}catch(e){}
 
 /* ===== 心理文本(em)眼睛点击显隐（原随存档模块 init，迁出后独立保留） ===== */
         /* 心理文本(em)眼睛点击显隐：document 级一次性事件委托，不遍历消息、不加 observer/定时器，零加载开销 */
@@ -740,6 +1013,285 @@ if(!window.__nico_sys_audio) window.__nico_sys_audio = new window.Audio();
 var au = window.__nico_sys_audio;
 au.loop = false;
 
+/* ===== v1.32.0 音量：只作用于本插件这唯一一个播放器实例，不改系统音量 =====
+   整个插件全流程只有 window.__nico_sys_audio 这一条音频通道（换歌只换 src，不新建 Audio），
+   所以音量设一次就跟着所有歌曲走；持久化在 localStorage，重开酒馆仍是这个音量。 */
+var nicoVolume = parseInt(localStorage.getItem('nico-volume') || '100', 10);
+if(isNaN(nicoVolume)) nicoVolume = 100;
+nicoVolume = Math.max(0, Math.min(100, nicoVolume));
+au.volume = nicoVolume / 100;
+function nicoApplyVolumeUI(){
+    var r = document.getElementById('nico-mu-vol'), v = document.getElementById('nico-mu-vol-v'), row = document.getElementById('nico-mu-vol-row');
+    if(r) r.value = String(nicoVolume);
+    if(v) v.textContent = nicoVolume + '%';
+    if(row){ if(nicoVolume === 0) row.classList.add('mute'); else row.classList.remove('mute'); }
+}
+(function(){
+    var r = document.getElementById('nico-mu-vol');
+    if(!r) return;
+    /* 拖动只改内存 + 元素音量，不做任何写盘与重排，保证拖动不掉帧 */
+    r.addEventListener('input', function(){
+        nicoVolume = Math.max(0, Math.min(100, parseInt(r.value, 10) || 0));
+        try{ au.volume = nicoVolume / 100; }catch(e){}
+        var v = document.getElementById('nico-mu-vol-v'); if(v) v.textContent = nicoVolume + '%';
+        var row = document.getElementById('nico-mu-vol-row');
+        if(row){ if(nicoVolume === 0) row.classList.add('mute'); else row.classList.remove('mute'); }
+    });
+    /* 松手才落盘一次 */
+    r.addEventListener('change', function(){
+        try{ localStorage.setItem('nico-volume', String(nicoVolume)); }catch(e){}
+    });
+    nicoApplyVolumeUI();
+})();
+
+/* ===== 后台保活（v1.34.0 重做：WebAudio 不可闻载波 + audio 兜底双通道） =====
+   为什么 v1.33 还是会"切出去就断"：
+     ① 安卓浏览器会把 volume≈0 的 audio 元素当成"静音播放"直接暂停，一停就不再算
+        "在播媒体"，标签页立刻被冻结/降频；
+     ② 页面隐藏时再调用 play() 会被系统拒绝（无用户手势），所以"切到后台才起播"必失败。
+   现在改成：
+     · 主通道 = WebAudio：一个 19kHz 正弦振荡器（人耳上限约 20k，成年基本听不见），
+       常驻 AudioContext 且不 suspend，只在需要保活时把 gain 抬到 0.06（约 -24dB）；
+       后台 AudioContext 不会像 timer 那样被节流，浏览器把它算作"正在播音频"；
+     · 兜底 = 一条 18.5kHz / 48kHz 采样的极小幅 WAV，volume 1（不降音量，避免被判静音）；
+     · 起播时机：生成一开始就播（前台拿得到播放许可），切出去时已经在播；
+       若被系统暂停，隐藏期间每 1s 检查一次并自动重播（最多 5 次）；
+     · 生成期间申请 Screen Wake Lock 防自动锁屏；结束后 2s 释放。
+   注意：网页端拿不到系统音频焦点，无法 100% 保证不影响别的 App；这里配了
+   「切出暂停」，切到别的 App 时主动暂停本插件的歌曲，把声音让出去。 */
+var nicoKeepAliveOn = (localStorage.getItem('nico-keepalive') || '1') === '1';
+var nicoHangPauseOn = (localStorage.getItem('nico-hangpause') || '1') === '1';
+
+/* —— 主通道：WebAudio 19kHz 载波 —— */
+var nicoKaCtx = null, nicoKaOsc = null, nicoKaGain = null, nicoKaGainOn = false;
+function nicoEnsureKaCtx(){
+    if(nicoKaCtx) return nicoKaCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{
+        nicoKaCtx = new AC();
+        nicoKaOsc = nicoKaCtx.createOscillator();
+        nicoKaGain = nicoKaCtx.createGain();
+        nicoKaOsc.type = 'sine';
+        /* 19kHz：在 44.1k/48k 下都能表示，成人几乎不可闻，手机扬声器也基本重放不出 */
+        try{ nicoKaOsc.frequency.value = 19000; }catch(e){}
+        nicoKaGain.gain.value = 0;
+        nicoKaOsc.connect(nicoKaGain);
+        nicoKaGain.connect(nicoKaCtx.destination);
+        nicoKaOsc.start();
+    }catch(e){ nicoKaCtx = null; nicoKaOsc = null; nicoKaGain = null; }
+    return nicoKaCtx;
+}
+function nicoKaSetGain(on){
+    var ctx = nicoEnsureKaCtx();
+    if(!ctx || !nicoKaGain) return;
+    nicoKaGainOn = !!on;
+    try{
+        if(ctx.state === 'suspended' && on){ var pr = ctx.resume(); if(pr && pr.catch) pr.catch(function(){}); }
+        nicoKaGain.gain.value = on ? 0.06 : 0;
+    }catch(e){}
+}
+
+/* —— 兜底通道：18.5kHz 极小幅 WAV —— */
+var nicoKA = window.__nico_ka_audio || null;
+function nicoEnsureKA(){
+    if(nicoKA) return nicoKA;
+    try{
+        var sr = 48000, n = Math.floor(sr * 0.4);
+        var buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+        var wr = function(off, str){ for(var i=0;i<str.length;i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+        wr(0,'RIFF'); dv.setUint32(4, 36 + n * 2, true); wr(8,'WAVEfmt ');
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        wr(36,'data'); dv.setUint32(40, n * 2, true);
+        /* 18.5kHz 正弦，振幅 2000（约 -24dBFS）：数字域能量足够让浏览器判定"在出声"，
+           但 18.5k 已在绝大多数人听阈之上，正常使用听不到 */
+        for(var si=0;si<n;si++){
+            dv.setInt16(44 + si * 2, Math.round(Math.sin(si * 2 * Math.PI * 18500 / sr) * 2000), true);
+        }
+        var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+        var el = new Audio();
+        el.src = url; el.loop = true; el.preload = 'auto'; el.volume = 1; el.muted = false;
+        el.setAttribute('playsinline', '');
+        nicoKA = el;
+        try{ window.__nico_ka_audio = el; }catch(e){}
+    }catch(e){ nicoKA = null; }
+    return nicoKA;
+}
+
+/* —— 唤醒锁（防自动锁屏） —— */
+var nicoWakeLock = null, nicoWakeBusy = false;
+function nicoWakeAcquire(){
+    if(!nicoKeepAliveOn) return;
+    if(!(navigator.wakeLock && navigator.wakeLock.request)) return;
+    if(nicoWakeLock || nicoWakeBusy) return;
+    if(document.visibilityState === 'hidden') return;
+    nicoWakeBusy = true;
+    try{
+        navigator.wakeLock.request('screen').then(function(lock){
+            nicoWakeBusy = false;
+            nicoWakeLock = lock;
+            try{ lock.addEventListener('release', function(){ nicoWakeLock = null; }); }catch(e){}
+        }).catch(function(){ nicoWakeBusy = false; });
+    }catch(e){ nicoWakeBusy = false; }
+}
+function nicoWakeRelease(){
+    if(nicoWakeLock){ try{ nicoWakeLock.release(); }catch(e){} nicoWakeLock = null; }
+    nicoWakeBusy = false;
+}
+
+/* —— 生成期保活计数：生成开始就起播，结束后 2s 收尾 —— */
+var nicoGenKeep = 0, nicoGenKeepTimer = 0;
+function nicoGenKeepAlive(on){
+    if(on){
+        nicoGenKeep++;
+        if(nicoGenKeepTimer){ clearTimeout(nicoGenKeepTimer); nicoGenKeepTimer = 0; }
+        if(nicoKeepAliveOn){
+            nicoWakeAcquire();
+            nicoApplyKeepAlive();
+        }
+    }else{
+        nicoGenKeep = Math.max(0, nicoGenKeep - 1);
+        if(!nicoGenKeep){
+            if(nicoGenKeepTimer) clearTimeout(nicoGenKeepTimer);
+            nicoGenKeepTimer = setTimeout(function(){
+                nicoGenKeepTimer = 0;
+                nicoWakeRelease();
+                nicoApplyKeepAlive();
+            }, 2000);
+        }
+    }
+}
+
+/* —— 核心：按需开关两条通道 —— */
+var nicoKaRetry = 0, nicoKaTimer = null;
+function nicoApplyKeepAlive(){
+    var hidden = (document.visibilityState === 'hidden');
+    /* 只有"真正切到后台"时才出声。前台一律 gain=0 / 不播（AudioContext 保持 running
+       但不出声），这样绝不抢系统音频焦点，也绝不影响其他 App 的声音。
+       之所以敢这么做：AudioContext 是用户第一次点击时建立的，已处于 running，
+       切后台那一刻同步调整 gain 就直接生效，不需要再走 play() 的许可——这正是
+       以前"切出去就断"的病根。 */
+    var want = nicoKeepAliveOn && hidden;
+    nicoKaSetGain(want);
+
+    var a = nicoEnsureKA();
+    if(!a) return;
+    if(want){
+        if(a.paused){
+            try{
+                var pr = a.play();
+                if(pr && pr.catch) pr.catch(function(){});
+            }catch(e){}
+        }
+    }else{
+        try{ if(!a.paused) a.pause(); }catch(e){}
+    }
+    /* 后台被系统暂停后的守护：只在隐藏且需要保活时跑，1s 一次，最多 5 次 */
+    if(nicoKaTimer){ clearTimeout(nicoKaTimer); nicoKaTimer = null; }
+    if(nicoKeepAliveOn && hidden){
+        nicoKaRetry = 0;
+        nicoKaTimer = setTimeout(nicoKaGuard, 1000);
+    }
+}
+function nicoKaGuard(){
+    nicoKaTimer = null;
+    if(!nicoKeepAliveOn) return;
+    if(document.visibilityState !== 'hidden'){ nicoApplyKeepAlive(); return; }
+    nicoKaSetGain(true);
+    var a = nicoKA;
+    var ctx = nicoKaCtx;
+    var okA = !!(a && !a.paused);
+    var okC = !!(ctx && ctx.state === 'running' && nicoKaGainOn);
+    if(!okA && a){
+        try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+    }
+    if(!okC){
+        try{ if(ctx && ctx.state === 'suspended'){ var r2 = ctx.resume(); if(r2 && r2.catch) r2.catch(function(){}); } }catch(e){}
+    }
+    nicoKaRetry++;
+    if(nicoKaRetry < 6) nicoKaTimer = setTimeout(nicoKaGuard, 1000);
+}
+
+var nicoBgWantResume = false;
+function nicoApplyHangPause(){
+    if(document.visibilityState === 'hidden'){
+        if(nicoHangPauseOn && !au.paused){
+            nicoBgWantResume = true;
+            try{ au.pause(); }catch(e){}
+            try{ if(typeof uIcon === 'function') uIcon(false); }catch(e){}
+        }
+    }else if(nicoBgWantResume){
+        nicoBgWantResume = false;
+        try{ if(typeof pPlay === 'function') pPlay(); }catch(e){}
+    }
+}
+/* 切后台记下"最后一条消息长度 + 时间"；切回来若文本没长、停止按钮也没了，
+   判定后台把流掐断 → 自动点一次"继续"（只对后台期间生效，前台永不触发）。 */
+var nicoGenHideAt = 0, nicoGenHideLen = -1;
+function nicoLastMsgLen(){
+    try{
+        var els = document.querySelectorAll('#chat .mes .mes_text');
+        if(!els.length) return 0;
+        return (els[els.length - 1].innerText || '').length;
+    }catch(e){ return 0; }
+}
+function nicoGenRecoverCheck(){
+    if(!nicoGenHideAt) return;
+    var away = Date.now() - nicoGenHideAt, before = nicoGenHideLen;
+    nicoGenHideAt = 0; nicoGenHideLen = -1;
+    if(away < 15000) return;
+    setTimeout(function(){
+        if(!nicoGenBusy) return;
+        try{ if(document.querySelector('#mes_stop, .mes_stop')) return; }catch(e){}
+        if(nicoLastMsgLen() !== before) return;   // 文本有增长：流没断，什么都不做
+        var btn = document.querySelector('.mes_continue') || document.getElementById('option_continue');
+        if(btn){
+            try{
+                btn.click();
+                nicoShowToast('切后台时输出被打断，已自动点「继续」续写');
+                return;
+            }catch(e){}
+        }
+        nicoShowToast('切到后台时输出可能被打断', '继续', function(){
+            var b2 = document.querySelector('.mes_continue') || document.getElementById('option_continue');
+            if(b2){ try{ b2.click(); nicoShowToast('已尝试继续生成'); }catch(e){} }
+            else nicoShowToast('请手动点酒馆里的「继续」');
+        }, 7000);
+    }, 2200);
+}
+function nicoOnVisibility(){
+    nicoApplyHangPause();
+    nicoApplyKeepAlive();
+    if(document.visibilityState === 'hidden'){
+        if(nicoGenBusy){ nicoGenHideAt = Date.now(); nicoGenHideLen = nicoLastMsgLen(); }
+    }else{
+        if(nicoGenKeep > 0) nicoWakeAcquire();   // 切回前台重新拿锁（系统在隐藏时会自动释放）
+        nicoGenRecoverCheck();
+    }
+}
+try{
+    if(document._nicoVisHandler) document.removeEventListener('visibilitychange', document._nicoVisHandler);
+    document._nicoVisHandler = nicoOnVisibility;
+}catch(e){}
+document.addEventListener('visibilitychange', nicoOnVisibility);
+/* 首次触摸/点击时静默预热：WebAudio 必须由用户手势建立才能 running（后台也不会被挂起），
+   同时把兜底 audio 拿一次播放许可。两件事只做一次，之后切出页面就能自动续着跑。 */
+document.addEventListener('pointerdown', function nicoKaWarm(){
+    document.removeEventListener('pointerdown', nicoKaWarm, true);
+    var ctx = nicoEnsureKaCtx();
+    if(ctx){
+        try{ if(ctx.state === 'suspended'){ var r = ctx.resume(); if(r && r.catch) r.catch(function(){}); } }catch(e){}
+    }
+    var a = nicoEnsureKA(); if(!a) return;
+    try{
+        var pr = a.play();
+        if(pr && pr.then) pr.then(function(){
+            if(document.visibilityState !== 'hidden' && !nicoGenKeep && !nicoKeepAliveOn){ try{ a.pause(); }catch(e){} }
+        }).catch(function(){});
+    }catch(e){}
+}, true);
+
 /* 播放模式：loop(单曲循环) / order(顺序播放) / random(随机播放)，三合一按钮循环切换 */
 var playMode = 'loop';
 var MODE_SVG = {
@@ -770,13 +1322,13 @@ var savedPl = null;
 try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.parse(_raw); }catch(e){ savedPl = null; }
 var playlist = [];
 if(savedPl && savedPl.length){
-    for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || ''}); }
+    for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || '', dur: savedPl[_si].dur || 0}); }
 } else {
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
 function nicoSavePlaylist(){
     try{
-        localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||''}; })));
+        localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0}; })));
     }catch(e){}
 }
 function removeTrack(idx){
@@ -819,6 +1371,12 @@ function buildList(){
             });
         })(s);
         d.appendChild(pladd);
+        /* v1.24.0：单曲音源一键重搜（直链/缓存失效时点这个 ↻ 就行，不用删歌重加） */
+        var rf = document.createElement('button'); rf.type = 'button';
+        rf.className = 'nico-s-rf'; rf.textContent = '↻';
+        rf.title = '重新搜索这首歌的原唱音源（失效时一键更新，不换翻唱/试听版）';
+        (function(idx){ rf.addEventListener('click', function(e){ e.stopPropagation(); nicoRefreshTrack(idx, rf); }); })(i);
+        d.appendChild(rf);
         var del = document.createElement('button'); del.type = 'button';
         del.className = 'nico-s-del'; del.textContent = '×'; del.title = '移除这首歌';
         (function(idx){
@@ -829,6 +1387,177 @@ function buildList(){
         lDom.appendChild(d);
     }
 }
+/* ===== v1.24.0 单曲音源一键重搜 =====
+   公共音源的直链是限时签名 URL，歌单里存一阵就会失效（点它放不出声）。
+   这里只对"这一首"重来一遍：
+     1) 先按原始歌曲 ID 精确重解析 —— 最快最准，不会把原唱换成翻唱；
+     2) ID 拿不到（无 ID / 源变了）→ 清掉这首歌的搜索缓存，再用「歌名+歌手」
+        走一次完整的多引擎搜索，按既有打分 + 门槛 + 探针挑最优；
+   全程复用既有搜索链路，不新增轮询/监听；失败只提示，不动已有数据。 */
+/* ===== v1.26.0 重搜「不降级」：只要原唱，不换翻唱、不换试听片段 ===== */
+function nicoNormTitle(x){
+    return String(x == null ? '' : x).toLowerCase()
+        .replace(/[（(][^）)]*[）)]/g, '')                 // 去掉括号里的版本说明：晴天(周杰伦) → 晴天
+        .replace(/[\s\u3000·•\-—_.,，、!！?？'"“”‘’]/g, '');
+}
+function nicoHasCoverMark(x){
+    var t = String(x == null ? '' : x).toLowerCase();
+    return /翻唱|翻自|cover|伴奏|纯音乐|instrumental|karaoke|remix|remaster|live|现场|试听|片段|剪辑|加速|降调|铃声|盗版|ai翻/.test(t);
+}
+function nicoSameTitle(a, b){
+    var na = nicoNormTitle(a), nb = nicoNormTitle(b);
+    if(!na || !nb) return false;
+    return na === nb || na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0;
+}
+function nicoSameArtist(a, b){
+    var na = nicoNormTitle(a), nb = nicoNormTitle(b);
+    if(!na || !nb) return false;
+    return na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0;
+}
+function nicoHitArtist(h){ return (h && Array.isArray(h.artist)) ? h.artist.join(' / ') : ((h && h.artist) || ''); }
+// 已知原曲时长：优先歌单里存过的，其次"这首正在播放"时的播放器时长（用来识别试听片段）
+function nicoKnownDur(s){
+    if(s && s.dur && isFinite(s.dur) && s.dur > 20) return s.dur;
+    try{
+        if(s && playlist[cIdx] === s && au && isFinite(au.duration) && au.duration > 20) return au.duration;
+    }catch(e){}
+    return 0;
+}
+/* 从搜索结果里挑"同一首、同一个原唱"：
+   ① 歌名必须同题；② 原条目有歌手 → 候选歌手必须对得上（不用"歌手名出现在标题里"的宽松命中）；
+   ③ 候选带翻唱/伴奏/Live/Remix 标记而原条目没有 → 判降级，丢掉；
+   ④ 探测时长（最多 3 个，并行）：<20s 判片段、比原曲短 30% 以上判试听/剪辑版，都丢掉；
+   ⑤ 都合格时取时长最长的（同一首里最长那条基本就是全长原版）。 */
+async function nicoPickOriginal(hits, s, base, expArt){
+    var cands = [], seen = {}, i, h, art;
+    for(i = 0; i < hits.length && cands.length < 6; i++){
+        h = hits[i];
+        if(!h || !h.url || seen[h.url]) continue;
+        seen[h.url] = 1;
+        art = nicoHitArtist(h);
+        if(!nicoSameTitle(h.name, s.name)) continue;
+        var refArt = (expArt === undefined) ? (s.artist || '') : (expArt || '');
+        if(refArt){ if(!nicoSameArtist(art, refArt)) continue; }
+        if(nicoHasCoverMark(h.name) && !nicoHasCoverMark(s.name)) continue;
+        if(nicoHasCoverMark(art) && !nicoHasCoverMark(s.artist || '')) continue;
+        cands.push(h);
+    }
+    if(!cands.length) return null;
+    cands.sort(function(a, b){   // 同源、同歌曲 ID 优先，保持原来那首原唱的身份
+        var sa = (s.src && a.source === s.src) ? 0 : 1, sb = (s.src && b.source === s.src) ? 0 : 1;
+        if(sa !== sb) return sa - sb;
+        var ia = (s.sid && a.id && a.id === s.sid) ? 0 : 1, ib = (s.sid && b.id && b.id === s.sid) ? 0 : 1;
+        if(ia !== ib) return ia - ib;
+        return (a.pri || 0) - (b.pri || 0);
+    });
+    var probe = cands.slice(0, 3);
+    var durs = await Promise.all(probe.map(function(c){
+        return muCheckUrlDur(c.url, 5000).catch(function(){ return null; });
+    }));
+    var best = null, bestScore = -1, bestDur = 0, bestPass = -1, j, d, pass;
+    // 两轮：第一轮要求"像全长"（有基准就按原曲时长，没有基准就 ≥45s）；一个都没有才放宽到 ≥20s
+    for(pass = 0; pass < 2 && !best; pass++){
+        for(j = 0; j < probe.length; j++){
+            d = durs[j];
+            if(d === null || d === undefined) continue;                 // 不可播
+            if(isFinite(d) && d < (pass === 0 ? 20 : 20)) continue;     // 片段（<20s）始终丢掉
+            if(pass === 0){
+                if(base > 20){ if(isFinite(d) && d < base * 0.7) continue; }      // 比原曲短太多 → 试听/剪辑
+                else if(isFinite(d) && d < 45) continue;                          // 基准未知：先排除 30s 试听
+            }
+            var score = isFinite(d) ? d : 1e6;                          // 流式源（Infinity）按最长算
+            if(score > bestScore){ bestScore = score; best = probe[j]; bestDur = (isFinite(d) ? d : 0); bestPass = pass; }
+        }
+    }
+    if(!best) return null;
+    // bestPass===1 说明只找到了偏短的那条（其它候选都不可播/更短）→ 标记 short，界面上如实提示
+    return { url: best.url, sid: best.id || s.sid || '', src: best.source || s.src || '', dur: bestDur, short: (bestPass === 1) };
+}
+var nicoRefreshBusy = {};
+/* v1.28.0：重搜加硬超时 + finally 释放锁
+   旧版所有 await 都没有上限，一旦某一步意外悬住（探测池排队 / 半开连接），
+   nicoRefreshBusy[idx] 就一直占着锁，之后再点 ↻ 会被静默 return ——
+   表现就是"按钮按不了了"。现在每一步都有超时，锁一定释放，失败也一定回话。 */
+function nicoWait(p, ms, fallback){
+    return new Promise(function(res){
+        var done = false;
+        var tm = setTimeout(function(){ if(!done){ done = true; res(fallback === undefined ? null : fallback); } }, ms);
+        Promise.resolve(p).then(function(v){ if(!done){ done = true; try{ clearTimeout(tm); }catch(e){} res(v); } },
+                                function(){ if(!done){ done = true; try{ clearTimeout(tm); }catch(e){} res(fallback === undefined ? null : fallback); } });
+    });
+}
+async function nicoRefreshTrack(idx, btn){
+    var s = playlist[idx];
+    if(!s) return;
+    if(nicoRefreshBusy[idx]){ nicoShowToast('这首正在重新解析，稍等一下再点'); return; }   // 重复点击给出明确反馈，不再静默
+    nicoRefreshBusy[idx] = 1;
+    var t0 = Date.now(), oldTxt = (btn && btn.textContent && btn.textContent !== '…') ? btn.textContent : '↻';
+    if(btn){ btn.textContent = '…'; btn.classList.add('on'); btn.style.cursor = 'progress'; }
+    nicoShowToast('正在重新解析「' + (s.name || '') + '」的原唱音源…');
+    var base = 0, fixed = null, shortFix = null;
+    try{
+        base = nicoKnownDur(s);      // 原曲时长基准：用来识别 30s 试听 / 剪辑版
+        // ① 先按原歌曲 ID 精确重解析（整体 8s 上限）：原唱身份不变，最快最准
+        try{
+            var idr = await nicoWait(nicoReResolve(s), 8000, null);
+            if(idr && idr.url){
+                var did = await nicoWait(muCheckUrlDur(idr.url, 3500), 3800, null);
+                if(did !== null && did !== undefined && (!isFinite(did) || did >= 20)){
+                    var rec = { url: idr.url, sid: idr.sid || s.sid || '', src: idr.src || s.src || '', dur: (isFinite(did) ? did : 0) };
+                    // 有基准：短于原曲 30% 判试听；无基准：<45s 先当可疑，留作搜索无果时的兜底
+                    if(!(base > 20) || !isFinite(did) || did >= base * 0.7){
+                        if(!((base > 20) === false && isFinite(did) && did < 45)) fixed = rec;
+                        else { rec.short = true; shortFix = rec; }
+                    }else{ rec.short = true; shortFix = rec; }
+                }
+            }
+        }catch(e){}
+        // ② 拿不到，或拿到的是试听片段 → 全新搜索（整体 10s 上限），只接受"同一首 + 同一个原唱"
+        if(!fixed && s.name){
+            try{
+                var cq = muCleanQuery(s.name) || s.name;
+                var wantArt = (s.artist || '').trim() || nicoArtistFromPlaylist(s.name, s);   // v1.29.0：歌单里没写歌手就用同名条目的歌手
+                muCacheDel((cq + '|' + wantArt).toLowerCase());   // 先清旧缓存，否则可能又拿到同一条死链
+                var hits = await nicoWait(muResolveMultiFresh(cq, wantArt), 10000, null);
+                if(hits && hits.length) fixed = await nicoWait(nicoPickOriginal(hits, s, base, wantArt), 8500, null);
+            }catch(e){ fixed = null; }
+        }
+        if(!fixed && shortFix) fixed = shortFix;   // 实在没有更长的原唱音源，才退回可疑的短链（总比放不出强）
+    }catch(e){
+        fixed = null;
+        try{ console.log('[Nico-Draw-Panel] 重搜异常：' + ((e && e.message) || e)); }catch(_e){}
+    }finally{
+        delete nicoRefreshBusy[idx];   // 无论如何都释放锁，按钮不会"按不动"
+    }
+    if(!fixed || !fixed.url){
+        if(btn){ btn.textContent = '↻'; btn.classList.remove('on'); btn.style.cursor = ''; }
+        try{ console.log('[Nico-Draw-Panel] 重搜未命中原唱：' + (s.name || '')); }catch(_e){}
+        nicoShowToast('没找到「' + (s.name || '') + '」的原唱音源，原音源已保留（不降级替换）');
+        return;
+    }
+    var wasCur = (idx === cIdx), wasPlaying = wasCur && !au.paused;
+    // 换源成功后清掉死链重试记录，让下次真的失效时仍能自动救一次
+    try{ delete muPlayRetried[(s.name || '') + '|' + (s.url || '')]; }catch(e){}
+    s.url = fixed.url;
+    /* v1.26.0：歌名 / 歌手一律不再被重搜覆盖 —— 重搜只换播放地址，
+       绝不把歌单里的原唱改成别的版本名（旧版就是在这里把翻唱名写进来的） */
+    if(fixed.sid) s.sid = fixed.sid;
+    if(fixed.src) s.src = fixed.src;
+    if(fixed.dur && isFinite(fixed.dur) && fixed.dur > 20) s.dur = Math.round(fixed.dur);  // 记下原曲时长，下次重搜可识别试听片段
+    try{ delete muPlayRetried[(s.name || '') + '|' + (s.url || '')]; }catch(e){}
+    nicoSavePlaylist();
+    buildList();                 // 行已重建，旧按钮随手消失，无需恢复文案
+    if(wasCur){
+        loadP();
+        if(wasPlaying){ try{ pPlay(); }catch(e){} }
+    }
+    if(fixed.short){
+        nicoShowToast('原唱只解析到约 ' + Math.round(fixed.dur || 0) + 's 的试听片段，已先保证能播放；稍后可再点 ↻ 或换一首源');
+    }else{
+        nicoShowToast('原唱音源已更新（' + Math.round((Date.now() - t0) / 100) / 10 + 's）');
+    }
+}
+
 function loadP(){
     var s = playlist[cIdx];
     if(!s) return;
@@ -842,10 +1571,33 @@ function uIcon(isP){
     iPause.style.display = isP ? 'block':'none';
 }
 var muPlayIntent = false; // v1.11.0：用户主动播放过才触发死链自动换源
+var nicoPlayRetryT = null;
 function pPlay(){
     muPlayIntent = true;
+    /* v1.25.0：播放路径回到 v1.21.0 —— 绝不在 play() 之前动 preload。
+       v1.23.0 曾在这里把 preload 切成 'auto'：元素已经在缓冲/选源时再改 preload，
+       浏览器会重新走一次"选资源"（多打一个请求），VIP / 限时签名直链的第二个请求
+       常被 CDN 直接拒掉 → 表现就是"第一版能听、装了新版听不了"。去掉这一行即恢复原行为。 */
     var p = au.play();
-    if(p !== undefined) p.then(function(){ uIcon(true); }).catch(function(){ uIcon(false); });
+    if(p !== undefined) p.then(function(){ uIcon(true); }).catch(function(err){
+        uIcon(false);
+        var nm = '';
+        try{ nm = (err && err.name) ? String(err.name) : ''; }catch(e){}
+        try{ console.log('[Nico-Draw-Panel] play 失败：' + (nm || 'unknown') + ' | src=' + (au && au.src ? String(au.src).slice(0, 120) : '')); }catch(e){}
+        /* v1.25.0：只在"被中途打断"(AbortError) 时补播一次；
+           其它真实失败（NotSupportedError / 直链被拒）再播一次只会让单次签名链接彻底作废，
+           所以不重试，直接提示用户可以点歌单里的 ↻ 重搜音源 */
+        if(nm && nm !== 'AbortError'){
+            try{ nicoShowToast('这首播放失败（' + nm + '），可以点这首的 ↻ 重搜音源'); }catch(e){}
+            return;
+        }
+        if(nicoPlayRetryT) return;
+        nicoPlayRetryT = setTimeout(function(){
+            nicoPlayRetryT = null;
+            if(!muPlayIntent || !au.paused || !au.src) return;
+            try{ var p2 = au.play(); if(p2 !== undefined) p2.then(function(){ uIcon(true); }).catch(function(){}); }catch(e){}
+        }, 700);
+    });
 }
 buildList();
 loadP();
@@ -876,10 +1628,51 @@ function muGotoNext(){
     if(playlist.length <= 1){ try{ au.currentTime = 0; }catch(e){} return; }
     cIdx = (cIdx + 1) % playlist.length; loadP(); pPlay();
 }
+/* ===== v1.35.2 试听轨自动补全长（与 v1.21.1 同一套逻辑）=====
+   第三方音源对 VIP 歌有时只给 30 秒试听。播放中一旦发现时长明显偏短、且这首歌带
+   网易云 ID，就后台用 iarc 端点再取一次全长：更长则保留进度无缝切过去（每首只试一次），
+   取不到维持原样，不打断、不换歌、不弹错误。 */
+var nicoFullTried = {}, nicoFullSwitch = false;
+function nicoTryFullTrack(){
+    if(nicoFullSwitch) return;
+    var s = playlist[cIdx];
+    if(!s || !s.sid) return;
+    var d = au.duration;
+    if(!isFinite(d) || d <= 0 || d > 35) return;      // 只对明显的短试听动手
+    var k = String(s.sid) + '|' + (s.url || '');
+    if(nicoFullTried[k]) return;
+    nicoFullTried[k] = 1;
+    var t0 = au.currentTime || 0, playing = !au.paused;
+    muIarcUrl(s.sid).then(function(u){
+        if(!u) return null;
+        return muCheckUrlDur(u, 2600).then(function(nd){ return (nd && nd > d + 5) ? u : null; });
+    }).then(function(u){
+        if(!u) return;
+        if(playlist[cIdx] !== s){ s.url = u; nicoSavePlaylist(); return; }
+        nicoFullSwitch = true;
+        s.url = u;
+        var done = false;
+        function afterLoad(){
+            if(done) return; done = true;
+            try{ au.removeEventListener('loadedmetadata', afterLoad); }catch(e){}
+            try{ if(t0 > 0 && isFinite(au.duration) && t0 < au.duration) au.currentTime = t0; }catch(e){}
+            if(playing){ try{ pPlay(); }catch(e){} }
+            nicoFullSwitch = false;
+            nicoShowToast('VIP 歌已切到完整音源');
+            nicoSavePlaylist(); buildList();
+        }
+        au.addEventListener('loadedmetadata', afterLoad);
+        setTimeout(afterLoad, 3000);          // 元数据迟迟不来的兜底
+        try{ au.src = u; au.load(); }catch(e){ nicoFullSwitch = false; }
+    }).catch(function(){ nicoFullSwitch = false; });
+}
+au.addEventListener('loadedmetadata', nicoTryFullTrack);
+au.addEventListener('durationchange', nicoTryFullTrack);
 au.addEventListener('error', function(){
+    if(nicoFullSwitch) return;                        // 补链切源期间的瞬时 error 不算死链
     var s = playlist[cIdx];
     if(!s) return;
-    if(!muPlayIntent) return;                    // 未主动播放（页面加载/预载）不触发重搜
+    if(!muPlayIntent && !(s.sid && s.src === 'netease')) return;   // v1.36.2：有网易云 ID 的已保存歌允许自愈（重启后短效链失效可自动修好）
     if(au.error && au.error.code === 1) return;  // MEDIA_ERR_ABORTED：用户主动中断
     if(/(placeholder|track\s?\d{2})/i.test(s.name||'')) return; // 默认占位曲不重搜
     var k = (s.name||'') + '|' + (s.url||'');
@@ -942,7 +1735,18 @@ function updProg(){
     updLyric && updLyric();
 }
 au.addEventListener('timeupdate', updProg);
+au.addEventListener('seeked', function(){ if(danmuEnabled) updLyric(); });   // v1.27.0：拖进度条立刻对位
+au.addEventListener('playing', function(){ if(danmuEnabled) updLyric(); });  // v1.27.0：恢复播放立刻对位
 au.addEventListener('loadedmetadata', updProg);
+/* v1.27.0：播放完整性 —— 记下真实时长（供重搜作基准），只拿到试听片段时如实提示 */
+au.addEventListener('loadedmetadata', function(){
+    try{
+        var s = playlist[cIdx], d = au.duration;
+        if(!s || !isFinite(d) || d <= 0) return;
+        if(d >= 60 && (!s.dur || Math.abs(s.dur - d) > 2)){ s.dur = Math.round(d); nicoSavePlaylist(); }
+        if(d < 45 && s.dur > 60) nicoShowToast('「' + (s.name || '') + '」只解析到约 ' + Math.round(d) + 's 的试听片段，点这首的 ↻ 可换回完整原唱');
+    }catch(e){}
+});
 au.addEventListener('play', updProg);
 var barDragging = false;
 // 拖动/点击进度条：计算并预览 UI（填充条/时间），不直接 seek 音频
@@ -980,6 +1784,55 @@ document.addEventListener('touchend', function(e){
 
 /* ===== 4.5 搜歌功能：输入歌名/歌手搜索并播放（多引擎兜底，移植自 nicoPhone） ===== */
 var MUSIC_API='https://music-api.gdstudio.xyz/api.php';
+/* v1.33.0：第三方音源大面积失效后的新链路（集中在这里，失效时只改常量）
+   ① NICO_NCM_API：NeteaseCloudMusicApi 公共实例，负责 /search 与 /song/url 直链
+      （与听歌识曲 /audio/match 同一台，开放 CORS）；
+   ② NICO_METING_APIS：Meting 公共实例，负责 /search（返回网易云 ID，直链由 ① 解析）。
+      两个实例并行、互为兜底，单个抽风不影响搜索。 */
+var NICO_NCM_API='https://api.2leo.top/';
+/* v1.34.0：网易云登录 Cookie（只要 MUSIC_U 这一段就够）。填了之后
+   /song/url/v1 会返回 VIP 全长直链；不填则公共实例是未登录态，
+   VIP / 版权歌一律 code:404 → url:null（这就是"以前能听、现在只有试听"的真因）。 */
+var nicoNcmCookie = '';
+try{ nicoNcmCookie = localStorage.getItem('nico-ncm-cookie') || ''; }catch(e){}
+/* 只取 MUSIC_U=xxx 片段，容忍用户整段粘贴（含 NMTID / __csrf / os / appver 等多余字段） */
+function nicoCleanCookie(v){
+    var t = String(v == null ? '' : v).trim();
+    if(!t) return '';
+    if(!/MUSIC_U=/i.test(t)){
+        /* 用户只粘了 MUSIC_U 的值（不带键名）→ 自动补键名 */
+        if(/^[0-9a-fA-F]{20,}$/.test(t)) return 'MUSIC_U=' + t;
+    }
+    var m = t.match(/MUSIC_U=[^;\s]+/i);
+    return m ? m[0] : '';
+}
+/* 保存后用一首确定的 VIP 歌（《晴天》id=186016）实测一次：
+   能拿到非外链的直链 = 这个 Cookie 真的被接口采纳、能出 VIP 全长；
+   拿不到就提示"接口没接受"，避免用户以为填了就一定生效。 */
+function nicoNcmVerify(cb){
+    var done = false;
+    function fin(ok, txt){
+        if(done) return;
+        done = true;
+        try{ cb(ok, txt); }catch(e){}
+    }
+    var t = setTimeout(function(){ fin(false, '接口超时，稍后重试'); }, 8000);
+    try{
+        muNcmJson('song/url/v1?id=186016&level=exhigh', 6500).then(function(j){
+            clearTimeout(t);
+            var d = j && j.data, u = (Array.isArray(d) && d[0] && d[0].url) || '';
+            if(u && !/song\/media\/outer/.test(u)) fin(true, '已验证：VIP 可出全长');
+            else fin(false, j && j.code === 200 ? '接口未给直链（Cookie 可能过期）' : '接口返回异常');
+        }).catch(function(){ clearTimeout(t); fin(false, '接口连不上'); });
+    }catch(e){ clearTimeout(t); fin(false, '接口异常'); }
+}
+function nicoCookieQuery(){
+    return nicoNcmCookie ? ('&cookie=' + encodeURIComponent(nicoNcmCookie)) : '';
+}
+var NICO_METING_APIS=[
+    'https://meting.icodeq.com/api',
+    'https://api.i-meto.com/meting/api'
+];
 /* 在途请求注册表：新搜索发起 / 结算完成时中止上一轮全部 fetch，
    避免"连点搜索排队、慢引擎拖死会话"（v1.11.0）。
    muSearchGen：搜索代数，中止/换代后不再把旧引擎的失败记入健康分 */
@@ -987,9 +1840,23 @@ var muActive=new Set();
 var muSearchGen=0;
 function muAbortAll(){ muSearchGen++; muActive.forEach(function(c){ try{c.abort();}catch(e){} }); muActive.clear(); muProbeAbortAll(); }
 function muFetch(url,timeout){
-    var c=new AbortController();var tm=setTimeout(function(){c.abort();},timeout||8000);
-    muActive.add(c);
-    return fetch(url,{signal:c.signal}).then(function(r){clearTimeout(tm);muActive.delete(c);return r;}).catch(function(e){clearTimeout(tm);muActive.delete(c);throw e;});
+    /* v1.35.0：网络层秒失败（断连 / DNS 被代理挡住，通常 1.2s 内就 throw）静默补一次；
+       超时中止（AbortError）不重试——否则 8s 会变 16s，反而让用户等更久。 */
+    function once(left){
+        var c=new AbortController();var tm=setTimeout(function(){c.abort();},timeout||8000);
+        muActive.add(c);
+        var t0=Date.now();
+        return fetch(url,{signal:c.signal}).then(function(r){
+            clearTimeout(tm);muActive.delete(c);return r;
+        },function(e){
+            clearTimeout(tm);muActive.delete(c);
+            if(left>0 && e && e.name!=='AbortError' && (Date.now()-t0)<1200){
+                return once(left-1);
+            }
+            throw e;
+        });
+    }
+    return once(1);
 }
 // JSONP 请求（script 标签注入，绕过 CORS 限制；带超时与全局回调清理）
 function muJSONP(url, cbParam, timeout){
@@ -1087,16 +1954,27 @@ function muCheckUrlFast(url,timeout){
 function nicoUpHttps(u){ if(u&&u.indexOf('http://')===0)u=u.replace('http://','https://'); return u; }
 // 网易云直链解析（v.iarc.top，版权/VIP覆盖强，实测验证过的 VIP 全长通道）
 function muIarcUrl(id){
-    return new Promise(function(res){
-        muFetch('https://v.iarc.top/?type=url&id='+id,5200).then(function(rr){
-            if(!rr||!rr.ok)return res('');
-            var ct=rr.headers.get('content-type')||'';
-            if(rr.url&&rr.url.indexOf('iarc.top')<0&&!ct.includes('json')&&!ct.includes('html'))return res(nicoUpHttps(rr.url));
-            rr.json().then(function(jr){
-                res(nicoUpHttps((Array.isArray(jr)&&jr[0])?(jr[0].url||''):(jr&&(jr.url||(jr.data&&jr.data.url))||'')));
-            }).catch(function(){res('');});
-        }).catch(function(){res('');});
-    });
+    if(!id) return Promise.resolve('');
+    /* v1.36.2：恢复 v1.21.0 的「探测真链」实现 —— 直接把 iarc 端点交给 audio 时，
+       浏览器请求不带 Referer/Origin，iarc 会 302 到 30 秒试听片段，表现就是
+       「任何 VIP 歌都只能听试听」。这里先用 fetch 跟随 302 拿到 music.126.net 的
+       真实直链再交给 audio，实测才是全长；探测被 CORS 挡掉时返回空，让 NCM/gdstudio
+       的全长候选兜底（端点另有 iarc-ep 最低优先级兜底）。 */
+    var ep = 'https://v.iarc.top/?type=url&id=' + encodeURIComponent(String(id)) + nicoCookieQuery();
+    return muFetch(ep, 5200).then(function(rr){
+        if(!rr || !rr.ok) return '';
+        var ct = (rr.headers.get('content-type') || '').toLowerCase();
+        if(rr.url && rr.url.indexOf('iarc.top') < 0 && ct.indexOf('json') < 0 && ct.indexOf('html') < 0)
+            return nicoUpHttps(rr.url);
+        return rr.json().then(function(j){
+            var u = Array.isArray(j) ? ((j[0] && j[0].url) || '') : ((j && (j.url || (j.data && j.data.url))) || '');
+            return nicoUpHttps(u);
+        }).catch(function(){ return ''; });
+    }).catch(function(){ return ''; });
+}
+/* 取链端点本身：探测被 CORS 挡住时 audio 仍可跟随 302 出声，只作最低优先级兜底 */
+function muIarcEndpoint(id){
+    return id ? ('https://v.iarc.top/?type=url&id=' + encodeURIComponent(String(id)) + nicoCookieQuery()) : '';
 }
 // 多个直链Promise并行竞速：谁先返回非空用谁
 function muFirstUrl(promises){
@@ -1110,14 +1988,14 @@ function muFirstUrl(promises){
 async function muGdItemUrl(source,item){
     var finalUrl='';
     if(source==='netease'){
-        // iarc 与 gdstudio 并行发起，iarc 结果优先——
-        // 避免 gdstudio 直链偶尔返回同名错轨导致"显示对、声音错"
+        // v1.33.1：NCM 直达优先；iarc 端点直通音频，对 VIP 池仍有覆盖；gdstudio 兜底
+        var nuP=muNcmUrlById(item.id,4200,true);
         var gdP=muFetch(MUSIC_API+'?types=url&source=netease&id='+item.id+'&br=320',5200)
             .then(function(r){return r.json();})
             .then(function(j){ return (j&&j.url)||muFetch(MUSIC_API+'?types=url&source=netease&id='+item.id+'&br=128',4200).then(function(r2){return r2.json();}).then(function(j2){return (j2&&j2.url)||'';}).catch(function(){return '';}); })
             .catch(function(){return '';});
-        var iu=await muIarcUrl(item.id), gu=await gdP;
-        finalUrl=iu||gu;
+        var iu=await muIarcUrl(item.id), gu=await gdP, nu=await nuP;
+        finalUrl=iu||nu||gu||muIarcEndpoint(item.id);   // v1.36.2：iarc 真链优先，NCM 次之（NCM 常给 30 秒）
     }else{
         try{
             var ur=await muFetch(MUSIC_API+'?types=url&source='+source+'&id='+item.id+'&br=320',5600).then(function(r){return r.json();});
@@ -1316,6 +2194,11 @@ function muResolveBest(entries, timeout){
             Promise.resolve().then(c.get).then(function(u){
                 if(!u){ left--; settle(); return; }
                 if(u.indexOf('http://') === 0) u = u.replace('http://','https://');
+                if(c.name === 'iarc-ep'){   // 端点不探测：audio 自己跟 302，dur 记 0 只排最后，也不拖慢结算
+                    results[idx] = {name:c.name, pri:c.pri, url:u, dur:0};
+                    left--; settle();
+                    return;
+                }
                 return muCheckUrlDur(u, timeout).then(function(d){
                     results[idx] = d ? {name:c.name, pri:c.pri, url:u, dur:d} : null;
                     left--; settle();
@@ -1373,9 +2256,9 @@ function muTimedEngine(name,fn){
 // 快速路径全军覆没后的慢速复核：用更长校验超时重试主力源，抗移动网络抖动
 function muConfirmSlow(cleanQ,artist){
     return new Promise(function(res){
-        var fns=[function(){return muSearchGD('netease',cleanQ,artist,5000);},
-                 function(){return muSearchGD('kuwo',cleanQ,artist,5000);},
-                 function(){return muSearchQijieya(cleanQ,artist);}];
+        var fns=[function(){return muSearchNeteaseV2(cleanQ,artist,'meting');},
+                 function(){return muSearchNeteaseV2(cleanQ,artist,'ncm');},
+                 function(){return muSearchGD('netease',cleanQ,artist,5000);}];
         var got=null,done=0;
         fns.forEach(function(f){
             f().then(function(h){ if(h&&h.url&&!got)got=h; }).catch(function(){})
@@ -1422,12 +2305,16 @@ function muResolveMultiFresh(cleanQ,wantArt,onProgress){
     // base 越小优先级越高（网易云优先策略），结果按 pri 排序展示；
     // v1.11.0：带 key 的引擎参与健康度自适应，故障引擎直接跳过
     var enginesBase=[
-        {name:'网易云',key:'gd-netease',base:0,fn:function(){return muSearchGD('netease',cleanQ,wantArt);}},
-        {name:'QQ音乐',key:'qq',base:1,fn:function(){return muSearchQQFull(cleanQ,wantArt);}},
-        {name:'酷狗',key:'kugou',base:2,fn:function(){return muSearchKugou2(cleanQ,wantArt);}},
-        {name:'酷我',key:'gd-kuwo',base:3,fn:function(){return muSearchGD('kuwo',cleanQ,wantArt);}},
-        {name:'Meting',key:'qijieya',base:4,fn:function(){return muSearchQijieya(cleanQ,wantArt);}},
-        {name:'Joox',key:'gd-joox',base:5,fn:function(){return muSearchGD('joox',cleanQ,wantArt);}}
+        /* v1.33.0：新链路排最前——Meting 搜索（快，两个公共实例并行）→ NCM 按 ID 取直链 */
+        {name:'网易云',key:'ncm-meting',base:0,fn:function(){return muSearchNeteaseV2(cleanQ,wantArt,'meting');}},
+        {name:'网易云直连',key:'ncm-api',base:1,fn:function(){return muSearchNeteaseV2(cleanQ,wantArt,'ncm');}},
+        {name:'QQ音乐',key:'qq',base:2,fn:function(){return muSearchQQFull(cleanQ,wantArt);}},
+        {name:'酷狗',key:'kugou',base:3,fn:function(){return muSearchKugou2(cleanQ,wantArt);}},
+        /* 以下为旧通道：当前实测已失效，保留作"恢复即用"兜底；连续失败会被健康度自动跳过 */
+        {name:'网易云旧',key:'gd-netease',base:4,fn:function(){return muSearchGD('netease',cleanQ,wantArt);}},
+        {name:'酷我',key:'gd-kuwo',base:5,fn:function(){return muSearchGD('kuwo',cleanQ,wantArt);}},
+        {name:'Meting旧',key:'qijieya',base:6,fn:function(){return muSearchQijieya(cleanQ,wantArt);}},
+        {name:'Joox',key:'gd-joox',base:7,fn:function(){return muSearchGD('joox',cleanQ,wantArt);}}
     ];
     var engines=[];
     enginesBase.forEach(function(e){ if(!muHealthIsBad(e.key)) engines.push({name:e.name,base:e.base,fn:muTimedEngine(e.key,e.fn)}); });
@@ -1477,8 +2364,12 @@ function muResolveMultiFresh(cleanQ,wantArt,onProgress){
             });
         }
         function pushHit(eng,hit){
-            if(hit&&hit.url&&!seen[hit.url]){
+            /* v1.33.0：同一首歌只留一条——新链路两个引擎（Meting 搜索 / NCM 搜索）
+               常常命中同一个网易云 ID，按"源+ID"去重，避免结果列表重复占位 */
+            var idKey = hit && hit.id ? ((hit.source || '') + '|' + hit.id) : '';
+            if(hit && hit.url && !seen[hit.url] && !(idKey && seen['k:' + idKey])){
                 seen[hit.url]=1;
+                if(idKey) seen['k:' + idKey]=1;
                 if(hit.pri===undefined)hit.pri=0;
                 hit.pri=eng.base*100+(hit.pri||0); // 全局相关度：引擎优先级 × 引擎内排名
                 results.push(hit);
@@ -1529,17 +2420,55 @@ function appendSearchResult(hit){
         catch(e){ muHitsRAF = 0; muRenderHits(); }
     }
 }
+/* v1.29.0：分档函数支持显式传入查询（未传则用本次搜索的 muLastQuery）
+   0 = 原唱档（同题 + 歌手对得上 + 无版本标记）
+   1 = 同题、但歌手不是参照歌手（或没有参照可对）
+   2 = 翻唱 / 伴奏 / 现场 / Remix / 不同题
+   排序永远以本档为第一键，引擎优先级 pri 只在同一档内做次序。 */
+function muHitRank(h, qName, qArtist){
+    var qn = qName || (muLastQuery && muLastQuery.name) || '';
+    var qa = (qArtist === undefined || qArtist === null) ? ((muLastQuery && muLastQuery.artist) || '') : (qArtist || '');
+    if(!qn || !h) return 0;
+    var art = nicoHitArtist(h);
+    var sameT = nicoSameTitle(h.name, qn);
+    var artOk = qa ? nicoSameArtist(art, qa) : true;
+    var marked = nicoHasCoverMark(h.name) || nicoHasCoverMark(art);
+    if(sameT && artOk && !marked) return 0;
+    if(sameT && !marked) return 1;
+    return 2;
+}
+/* v1.29.0：从本地歌单里找同名曲目的歌手当"原唱参照"——纯内存读，零网络请求 */
+function nicoArtistFromPlaylist(name, skip){
+    if(!name) return '';
+    var n = nicoNormTitle(name);
+    if(!n) return '';
+    try{
+        for(var i = 0; i < playlist.length; i++){
+            var p = playlist[i];
+            if(!p || p === skip || !p.artist) continue;
+            if(nicoNormTitle(p.name) === n) return p.artist;
+        }
+    }catch(e){}
+    return '';
+}
 function muRenderHits(){
     muHitsRAF = 0;
     if(muHitsTicket !== muSearchTicket) return;
-    var sorted = muHits.slice().sort(function(a,b){ return (a.pri||0)-(b.pri||0); }).slice(0, MU_RES_MAX);
+    /* v1.27.0：展示层「原唱优先」——只重排已有数组，不新增任何请求，也不改可播校验结果 */
+    var expArt = (muLastQuery && muLastQuery.artist) || nicoArtistFromPlaylist(muLastQuery && muLastQuery.name);   // v1.29.0
+    var artistKnown = !!expArt;
+    var ranked = muHits.map(function(h){ return { h: h, r: muHitRank(h, muLastQuery && muLastQuery.name, expArt) }; });
+    ranked.sort(function(a,b){ return (a.r - b.r) || ((a.h.pri||0)-(b.h.pri||0)); });   // 原唱档 > 引擎优先级
+    var sorted = ranked.slice(0, MU_RES_MAX).map(function(x){ return x.h; });
+    var topRank = ranked.length ? ranked[0].r : 3;
     muHitsRendered = sorted;
     var h = '';
     for(var i=0;i<sorted.length;i++){
         var song = muSongFromHit(sorted[i]);
         var label = song.name + (song.artist ? ' - '+song.artist : '');
         var isAdded = muHitsAdded[song.url] ? ' added' : '';
-        var badge = i===0 ? '<span class="nico-m-res-badge" title="全局相关度最高的版本">推荐</span>' : '';
+        var isOrig = (topRank === 0 && artistKnown);
+        var badge = i===0 ? '<span class="nico-m-res-badge" title="' + (isOrig ? '与原唱同名且歌手一致' : '全局相关度最高的版本') + '">' + (isOrig ? '原唱' : '推荐') + '</span>' : '';
         h += '<div class="nico-m-res-it" data-i="'+i+'">'
            + '<span class="nico-m-res-name" title="'+muEsc(label)+'">'+muEsc(label)+badge+'</span>'
            + '<button class="nico-m-res-pick" type="button" title="把这首歌加入歌单">＋</button>'
@@ -1618,6 +2547,163 @@ async function muSearchGD(source,query,artist,checkTimeout){
         if(!got.length)return null;
         return await muRaceCheck(got,function(g){return {url:g.url,name:g.item.name,artist:g.item.artist||g.item.author||'',source:source,id:g.item.id,pri:g.pri};},checkTimeout);
     }catch(e){}return null;
+}
+/* ===== v1.33.0：新的网易云链路（Meting 搜索 + NCM 直链），替换已失效的 gdstudio/qijieya/iarc ===== */
+function muNcmJson(path, timeout){
+    /* v1.34.0：带登录 Cookie 才能拿到 VIP / 版权歌的全长直链 */
+    var q = path + nicoCookieQuery();
+    return muFetch(NICO_NCM_API + q, timeout || 5500).then(function(r){
+        if(!r || !r.ok) throw new Error('ncm ' + (r && r.status));
+        return r.json();
+    });
+}
+/* 网易云歌曲 ID → 可播直链。三级回退：
+   ① /song/url/v1 exhigh ② standard ③ /song/url br=320000；
+   仍拿不到（常见于 VIP / 下架）→ 公开外链 outer/url（免费歌 302 到 CDN，
+   VIP/下架会 302 到 404，由音频探针判死）。noOuter=true 时只返回 API 结果。 */
+var muNcmUrlMemo = {};
+function muNcmUrlById(id, timeout, noOuter){
+    if(!id) return Promise.resolve('');
+    /* v1.33.0：Meting / 直连两个引擎会并行命中同一批候选，这里对 40s 内的
+       成功直链做一次去重，少打一半请求、也降低公共实例限流概率。
+       失败/外链兜底不缓存，避免一次抖动把后面 40s 都锁死。 */
+    var mk = String(id) + '|' + (noOuter ? '1' : '0');
+    var memo = muNcmUrlMemo[mk];
+    if(memo && (Date.now() - memo.t) < 40000) return memo.p;
+    var p = muNcmUrlByIdReal(id, timeout, noOuter).then(function(u){
+        try{
+            if(u && !/song\/media\/outer/.test(u)) muNcmUrlMemo[mk] = { t: Date.now(), p: Promise.resolve(u) };
+            else delete muNcmUrlMemo[mk];
+        }catch(e){}
+        return u;
+    }, function(e){
+        try{ delete muNcmUrlMemo[mk]; }catch(e2){}
+        throw e;
+    });
+    muNcmUrlMemo[mk] = { t: Date.now(), p: p };
+    try{
+        var ks = Object.keys(muNcmUrlMemo);
+        if(ks.length > 120){
+            for(var ki=0; ki<ks.length-80; ki++) delete muNcmUrlMemo[ks[ki]];
+        }
+    }catch(e){}
+    return p;
+}
+function muNcmUrlByIdReal(id, timeout, noOuter){
+    if(!id) return Promise.resolve('');
+    var idv = encodeURIComponent(String(id));
+    function pick(j){
+        try{
+            var d = j && j.data;
+            if(Array.isArray(d) && d.length && d[0] && d[0].url) return d[0].url;
+        }catch(e){}
+        return '';
+    }
+    var steps = [
+        function(){ return muNcmJson('song/url/v1?id=' + idv + '&level=exhigh', timeout || 5200).then(pick); },
+        /* v1.33.0：第二级只是"换一个取链端点"，同权限下通常同时失败，超时压到 2.6s，
+           避免 VIP 歌曲把候选池拖到 10s 以上 */
+        function(){ return muNcmJson('song/url?id=' + idv + '&br=320000', Math.min(timeout || 4200, 2600)).then(pick); }
+    ];
+    function next(i){
+        if(i >= steps.length){
+            if(noOuter) return '';
+            return 'https://music.163.com/song/media/outer/url?id=' + idv + '.mp3';
+        }
+        return steps[i]().then(function(u){ return u ? nicoUpHttps(u) : next(i + 1); })
+                          .catch(function(){ return next(i + 1); });
+    }
+    return Promise.resolve(next(0));
+}
+/* NCM 实例 /search：返回 [{name,artist,id,...}]，与旧引擎的 item 结构对齐 */
+function muNcmSearchList(keyword, timeout){
+    return muNcmJson('search?keywords=' + encodeURIComponent(keyword) + '&limit=12&type=1', timeout || 6000)
+        .then(function(j){
+            var songs = (j && j.result && j.result.songs) || [], out = [];
+            for(var i=0;i<songs.length;i++){
+                var s = songs[i], arts = (s && (s.artists || s.ar)) || [];
+                var an = arts.map(function(a){ return (a && a.name) || ''; }).filter(Boolean).join(' / ');
+                if(s && s.name && s.id) out.push({name:s.name, artist:an, id:s.id, source:'netease'});
+            }
+            return out;
+        });
+}
+/* Meting 公共实例 /search：两个实例并行，各自失败独立降级；从返回 url 里取网易云 ID */
+function muMetingSearchList(keyword, timeout){
+    var jobs = NICO_METING_APIS.map(function(base){
+        return muFetch(base + '?server=netease&type=search&id=' + encodeURIComponent(keyword), timeout || 4200)
+            .then(function(r){ return r.json(); })
+            .then(function(arr){
+                if(!Array.isArray(arr)) return [];
+                var out = [];
+                for(var i=0;i<arr.length;i++){
+                    var x = arr[i] || {}, u = String(x.url || ''), m = u.match(/[?&]id=(\d+)/);
+                    if(x.title && m) out.push({name:x.title, artist:x.author || '', id:m[1], source:'netease'});
+                }
+                return out;
+            })
+            .catch(function(){ return []; });
+    });
+    return Promise.all(jobs).then(function(lists){
+        var out = [], seen = {};
+        (lists || []).forEach(function(l){
+            (l || []).forEach(function(x){ if(!seen[x.id]){ seen[x.id] = 1; out.push(x); } });
+        });
+        return out;
+    });
+}
+/* NCM 实例 /lyric：返回 {lyric,tl}（tl 为官方/社区译文，自带时间轴） */
+function nicoNcmLyricById(id, timeout){
+    if(!id) return Promise.resolve(null);
+    return muNcmJson('lyric?id=' + encodeURIComponent(String(id)), timeout || 5200)
+        .then(function(j){
+            return { lyric: (j && j.lrc && j.lrc.lyric) || '', tl: (j && j.tlyric && j.tlyric.lyric) || '' };
+        })
+        .catch(function(){ return null; });
+}
+/* v1.33.0 网易云引擎：mode='meting' 走 Meting 搜索（快，0.7~1.7s），
+   mode='ncm' 走 NCM /search（直连网易云，慢一点但字段最全）。
+   两者都只产出"同一个源 + 同一个 ID"的结果，界面层会按 ID 去重，不会重复占位。 */
+async function muSearchNeteaseV2(query, artist, mode){
+    try{
+        var fullQ = artist ? query + ' ' + artist : query;
+        var raw = (mode === 'meting')
+            ? await muMetingSearchList(fullQ, 4200)
+            : await muNcmSearchList(fullQ, 6000);
+        if(!raw || !raw.length) return null;
+        var ranked = muRank(raw, fullQ, artist).filter(function(it){ return muGateOk(it, query, artist); });
+        if(!ranked.length) return null;
+        var pool = ranked.slice(0, 4);
+        /* v1.35.0：每首歌同时挂 iarc / NCM 两条候选，iarc 排在前面。
+           iarc 是实测能出 VIP 全长的通道（端点直接当播放地址，audio 自己跟 302），
+           NCM 只是有 Cookie 时的第二条备路；两路并行取链，不再串行等 4.8s+5.2s。 */
+        var cands = [];
+        pool.forEach(function(it, i){
+            cands.push({id:it.id, item:it, kind:'iarc', pri:i * 2 + 1});
+            cands.push({id:it.id, item:it, kind:'ncm',  pri:i * 2 + 2});
+        });
+        var got = (await Promise.all(cands.map(function(c){
+            var p = (c.kind === 'iarc')
+                ? muIarcUrl(c.id)
+                : muNcmUrlById(c.id, 4800, true).catch(function(){ return ''; });
+            return Promise.resolve(p).then(function(u){
+                return u ? {url:u, item:c.item, pri:c.pri} : null;
+            }).catch(function(){ return null; });
+        }))).filter(Boolean);
+        if(!got.length) return null;
+        var hit = await muRaceCheck(got, function(g){
+            return {url:g.url, name:g.item.name, artist:g.item.artist, source:'netease', id:g.item.id, pri:g.pri};
+        }, 4500);
+        if(hit) return hit;
+        /* 正式通道全灭才退到公开外链（免费歌可播；VIP 会被 302→空响应，探测判死后跳过） */
+        for(var qi = 0; qi < pool.length; qi++){
+            var ou = 'https://music.163.com/song/media/outer/url?id=' + encodeURIComponent(String(pool[qi].id)) + '.mp3';
+            if(await muCheckUrlDur(ou, 4000)){
+                return {url:ou, name:pool[qi].name, artist:pool[qi].artist, source:'netease', id:pool[qi].id, pri:99};
+            }
+        }
+        return null;
+    }catch(e){ return null; }
 }
 /* 引擎：Qijieya Meting API（netease 直链通道，搜索结果自带可播 url）。
    与 gdstudio 完全独立的音源管道，稳定性关键来源之一；
@@ -1716,8 +2802,10 @@ function muGateOk(it, query, artist){
     if(artist){
         var ha0 = String(it.artist||it.author||'');
         if(muNormKey(ha0)){
-            // v1.18.0：歌手字段/歌名命中均支持外文别名身份（周杰伦=Jay 等），不再误杀正版
-            if(!(muArtFieldHit(ha0, artist) || muArtNameHit(it.name||'', artist))) return false;
+            /* v1.33.0：歌手字段有值时只认字段命中（含外文/别名归一）；
+               不再用"歌名里提到歌手"放行——"周杰伦《夜曲》remix"这类二创
+               会靠歌名蹭过门槛，实际是别人的翻唱/beat。字段为空时仍允许歌名命中。 */
+            if(!muArtFieldHit(ha0, artist)) return false;
         }
     }
     return true;
@@ -1726,6 +2814,15 @@ function muGateOk(it, query, artist){
 function muPickBestMatch(hits, name, artist){
     if(!hits || !hits.length) return null;
     var sorted = hits.slice().sort(function(a,b){ return (a.pri||0) - (b.pri||0); });
+    var expArt = (artist || '').trim() || nicoArtistFromPlaylist(name);   // v1.29.0：没给歌手就查本地歌单
+    if(expArt){
+        // 原唱档优先：同题 + 歌手对得上 + 无翻唱/伴奏/现场标记
+        var orig = sorted.slice().sort(function(a,b){
+            var ra = muHitRank(a, name, expArt), rb = muHitRank(b, name, expArt);
+            return (ra - rb) || ((a.pri||0)-(b.pri||0));
+        });
+        for(var k=0;k<orig.length;k++){ if(muHitRank(orig[k], name, expArt) === 0) return orig[k]; }
+    }
     for(var i=0;i<sorted.length;i++){
         if(muStrongMatch(sorted[i], name, artist)) return sorted[i];
     }
@@ -1806,11 +2903,13 @@ var sBtn = panel.querySelector('#nico-mu-search-btn');
 var resDom = document.getElementById('nico-mu-res');
 // 搜索只列出结果（每条带"添加"键），点击添加才进歌单，不按不进、不自动播放
 var muSearchTicket = 0; // v1.11.0：搜索票据，过期轮次的回调不再改动界面
+var muLastQuery = { name: '', artist: '' }; // v1.27.0：本次查询，用于结果「原唱优先」排序
 function doSearch(){
     var q = (sIn.value||'').trim();
     if(!q) return;
     var art = (aIn ? aIn.value : '') || '';
     art = art.trim();
+    muLastQuery = { name: q, artist: art };
     muAbortAll(); // v1.11.0：新搜索立即中止上一轮在途请求，连点不排队
     var myTicket = ++muSearchTicket;
     sBtn.disabled = true; sBtn.textContent = '…';
@@ -1842,6 +2941,14 @@ function doSearch(){
             empty.innerHTML = '<span class="nico-m-res-name">未找到可播音源</span>';
             resDom.appendChild(empty); resDom.classList.add('show');
             setTimeout(function(){ loadP(); }, 1500);
+            /* v1.35.0：结果为空时再判一次"接口到底通不通"——VPN / 代理下公共实例被挡，
+               与"确实没这首歌"是两回事，说清楚才不会让人反复搜。 */
+            nicoApiProbe('music', function(ok, txt){
+                if(myTicket !== muSearchTicket || ok) return;
+                titD.textContent = '接口连不上';
+                empty.innerHTML = '<span class="nico-m-res-name">接口连不上（' + (txt || '网络错误') + '）</span>'
+                    + '<span class="nico-m-res-name" style="font-weight:400;opacity:.62;font-size:11px;line-height:1.45">多半是 VPN / 代理挡住了公共接口：先关掉 VPN 重试；仍不行就在「接口」卡填自己的 NeteaseCloudMusicApi 地址</span>';
+            });
         }
     });
 }
@@ -1857,7 +2964,50 @@ if(aIn) aIn.addEventListener('keydown', function(e){ if(e.key==='Enter'){ doSear
    说明：网易官方识别 API 无 CORS 头（官方 demo 亦需 CORS 代理），本实现走
    NeteaseCloudMusicApi 公共实例（api.2leo.top，开放 CORS）；如实例不可用，
    可在 NICO_ID_API 常量处替换为自建 NeteaseCloudMusicApi 地址。 */
-var NICO_ID_API='https://api.2leo.top/';
+var NICO_ID_API=NICO_NCM_API;   // v1.33.0：与搜歌直链共用同一台 NCM 实例，改地址只需改上面的常量
+/* ===== v1.35.0 接口地址自定义（面板「接口」卡） =====
+   开 VPN / 代理时公共 NCM 实例常被挡，搜歌取链与识曲一起失灵。
+   这里允许把兜底地址换成用户自建的 NeteaseCloudMusicApi 实例：
+     nico-api-music → 覆盖 NICO_NCM_API（搜歌搜索 + 按 ID 取直链 + 识曲默认跟随）
+     nico-api-id    → 单独覆盖 NICO_ID_API（识曲走另一台时用）
+   只改内存里的地址常量（var，所有调用点实时读），不动其它任何逻辑。 */
+var NICO_NCM_API_DEFAULT = NICO_NCM_API;
+var NICO_ID_API_DEFAULT  = NICO_ID_API;
+function nicoApiNorm(u){
+    u = String(u || '').trim();
+    if(!u) return '';
+    if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    if(u.charAt(u.length - 1) !== '/') u += '/';
+    return u;
+}
+function nicoApiSaved(k){ try{ return nicoApiNorm(localStorage.getItem(k) || ''); }catch(e){ return ''; } }
+function nicoApiApply(){
+    var m = nicoApiSaved('nico-api-music');
+    var i = nicoApiSaved('nico-api-id');
+    NICO_NCM_API = m || NICO_NCM_API_DEFAULT;
+    NICO_ID_API  = i || (m || NICO_ID_API_DEFAULT);
+    try{ muNcmUrlMemo = {}; }catch(e){}   /* 换地址后旧直链缓存立即作废 */
+}
+nicoApiApply();
+/* 连通测试：音乐接口打一次 /search，识曲接口打一次 OPTIONS(不耗配额) */
+function nicoApiProbe(kind, cb){
+    var base = (kind === 'id') ? NICO_ID_API : NICO_NCM_API;
+    var url = (kind === 'id') ? (base + NICO_ID_MATCH_API) : (base + 'search?keywords=nico&limit=1&type=1');
+    var ac = new AbortController();
+    var tm = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 6500);
+    var opt = (kind === 'id') ? {method:'OPTIONS', signal:ac.signal} : {signal:ac.signal};
+    fetch(url, opt).then(function(r){
+        clearTimeout(tm);
+        if(kind === 'id') return cb(r.ok || r.status === 405 || r.status === 204, '识曲接口 ' + (r.ok ? '可连' : 'HTTP ' + r.status));
+        if(!r.ok) return cb(false, '音乐接口 HTTP ' + r.status);
+        return r.json().then(function(j){
+            cb(true, (j && (j.code === 200 || j.result)) ? '音乐接口可连' : '音乐接口有响应');
+        }).catch(function(){ cb(true, '音乐接口有响应（非 JSON）'); });
+    }).catch(function(e){
+        clearTimeout(tm);
+        cb(false, '接口连不上（' + ((e && e.name) || '网络错误') + '）');
+    });
+}
 var NICO_ID_SECS=12;                 // 录音时长（秒）：12s 兼顾速度与识别率（前奏安静时换窗口重试）
 var NICO_ID_MATCH_API='audio/match'; // NeteaseCloudMusicApi 听歌识曲端点
 var nicoIdBusy=false, nicoIdMode='player';
@@ -2173,7 +3323,9 @@ function nicoIdRun(){
         var why=(e && e.name==='NotAllowedError') ? '麦克风权限被拒绝'
             : (e && e.name) ? (e.name + (e.message ? ': '+e.message : ''))
             : '请检查网络后重试';
-        nicoIdStatus('识别失败：' + why);
+        var netHint = (e && (e.name === 'TypeError' || /fetch|network|failed/i.test(String((e && e.message) || '')))
+            ? '（多半是 VPN / 代理挡住了识别接口：关掉 VPN 或到「接口」卡换成自己的地址）' : '');
+        nicoIdStatus('识别失败：' + why + netHint);
         nicoShowToast('听歌识曲失败');
     }).finally(function(){ nicoIdCleanup(); });
 }
@@ -2245,8 +3397,13 @@ function nicoNormTrack(t){
     if(!sid && t.url){ var m2 = String(t.url).match(/[?&]id=(\d+)/); if(m2) sid = m2[1]; }
     return { name: name, artist: artist, sid: sid, url: t.url || '' };
 }
-// 歌单读取：gdstudio 主通道 + Meting playlist 兜底
+// 歌单读取：NCM 实例主通道（v1.33.0）+ gdstudio / Meting playlist 兜底
 async function nicoFetchPlaylistData(pid){
+    try{
+        var songs = await muNcmJson('playlist/track/all?id=' + encodeURIComponent(pid) + '&limit=500&offset=0', 12000)
+            .then(function(j){ return (j && j.songs) || []; });
+        if(songs && songs.length) return songs.map(nicoNormTrack);
+    }catch(e){}
     try{
         var res = await muFetch(MUSIC_API + '?types=playlist&source=netease&id=' + encodeURIComponent(pid), 12000).then(function(r){ return r.json(); });
         var tr = nicoPickTracks(res);
@@ -2276,10 +3433,15 @@ async function nicoResolveByNeteaseId(id){
     var enc = encodeURIComponent(id);
     function batch(){
         return muResolveBest([
+            /* v1.35.0：iarc 回到第一位（VIP 全长通道，muResolveBest 里也是它可播即用），
+               NCM 并列第二且不再返回 outer 外链——外链对 VIP 是 302→404，
+               拿它当"可播"会把本该走 iarc 的歌判成没源。 */
             {name:'iarc',    pri:0, get:function(){ return muIarcUrl(id); }},
-            {name:'injahow', pri:1, get:function(){ return Promise.resolve('https://api.injahow.cn/meting/?server=netease&type=url&id=' + enc); }},
-            {name:'qijieya', pri:2, get:function(){ return Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + enc); }},
-            {name:'gdstudio',pri:3, get:function(){ return muFetch(MUSIC_API + '?types=url&source=netease&id=' + enc + '&br=320', 6000).then(function(r){ return r.json(); }).then(function(j){ return (j && j.url) || ''; }).catch(function(){ return ''; }); }}
+            {name:'ncm',     pri:1, get:function(){ return muNcmUrlById(id, 5200, true); }},
+            {name:'injahow', pri:2, get:function(){ return Promise.resolve('https://api.injahow.cn/meting/?server=netease&type=url&id=' + enc); }},
+            {name:'qijieya', pri:3, get:function(){ return Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + enc); }},
+            {name:'gdstudio',pri:4, get:function(){ return muFetch(MUSIC_API + '?types=url&source=netease&id=' + enc + '&br=320', 6000).then(function(r){ return r.json(); }).then(function(j){ return (j && j.url) || ''; }).catch(function(){ return ''; }); }},
+            {name:'iarc-ep', pri:9, get:function(){ return Promise.resolve(muIarcEndpoint(id)); }}
         ], 3000);
     }
     var hit = await batch();
@@ -2332,7 +3494,9 @@ async function nicoResolveTrack(t){
     }
     if(!t.name) return null;
     try{
-        var got = await muSearchGD('netease', t.name, t.artist);
+        /* v1.33.0：先用新链路，再退回旧 gdstudio（旧通道恢复时仍可用） */
+        var got = await muSearchNeteaseV2(t.name, t.artist, 'meting');
+        if(!got) got = await muSearchGD('netease', t.name, t.artist);
         // v1.13.0：按歌名+歌手搜索的兜底结果必须强匹配，配到翻唱/错版本宁可判失败，
         // 不再把"晴天(深情版)"之类的错歌混进导入的歌单
         if(got && muStrongMatch(got, t.name, t.artist)) return { name: got.name, artist: got.artist || t.artist, url: got.url, sid: got.id || '', src: got.source || 'netease' };
@@ -2450,7 +3614,14 @@ var danmuSettings = {
     colorB: parseInt(localStorage.getItem('nico-danmu-b') || '255', 10),
     size: parseInt(localStorage.getItem('nico-danmu-size') || '20', 10),
     opacity: parseFloat(localStorage.getItem('nico-danmu-op') || '1'),
-    rainbow: (localStorage.getItem('nico-danmu-rb') || '0') === '1'
+    rainbow: (localStorage.getItem('nico-danmu-rb') || '0') === '1',
+    tr: (localStorage.getItem('nico-danmu-tr') || '1') === '1',   // v1.30.0 歌词翻译
+    off: parseFloat(localStorage.getItem('nico-danmu-off') || '0'),   // v1.34.0 歌词偏移（±1s，手动校音画误差）
+    // 手动选过色（或存着非默认色）→ 颜色一律照用，不再被对比度规则替换
+    manualColor: (localStorage.getItem('nico-danmu-color-manual') || '0') === '1'
+        || parseInt(localStorage.getItem('nico-danmu-r') || '255', 10) !== 255
+        || parseInt(localStorage.getItem('nico-danmu-g') || '255', 10) !== 255
+        || parseInt(localStorage.getItem('nico-danmu-b') || '255', 10) !== 255
 };
 var nicoLyrics = [], nicoLyricKey = '';
 /* 顶部栏歌词条状态（v1.20.0：单行横向滚动、不改顶栏高度、点图标时临时让位） */
@@ -2459,21 +3630,157 @@ function parseLRC(lrcText){
     if(!lrcText) return [];
     var res = [];
     var lines = String(lrcText).split('\n');
+    /* v1.35.1：一行里挂多个时间标签（副歌复用同一句）时，旧正则只剥第一个，
+       剩下的「[00:20.00]」会被当成正文显示在顶栏歌词前面。现在把所有行首标签
+       全部剥干净、每个标签各生成一条；正文里零散的规范时间码也一并清掉。 */
+    var TAG = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
     for(var i=0;i<lines.length;i++){
-        var m = lines[i].match(/\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/);
-        if(m){
-            var t = parseInt(m[1],10)*60 + parseInt(m[2],10) + parseInt(m[3].padEnd(3,'0'),10)/1000;
-            var c = m[4].trim();
-            if(c) res.push({time:t, text:c});
+        var s = String(lines[i]).replace(/\r/g, '');
+        var tags = [], m;
+        while((m = s.match(TAG))){
+            var ms = m[3] ? parseInt(m[3].length === 1 ? m[3] + '00' : (m[3].length === 2 ? m[3] + '0' : m[3]), 10) : 0;
+            tags.push(parseInt(m[1],10)*60 + parseInt(m[2],10) + ms/1000);
+            s = s.slice(m[0].length);
         }
+        if(!tags.length) continue;
+        var c = s.replace(/\[[0-9]{1,3}:[0-9]{1,2}(?:[.:][0-9]{1,3})?\]/g, '').trim();
+        if(!c) continue;
+        for(var k=0;k<tags.length;k++) res.push({time:tags[k], text:c});
     }
     return res.sort(function(a,b){ return a.time - b.time; });
+}
+/* ===== v1.30.0 歌词翻译 =====
+   译文只取"官方/社区译文"（歌词接口的 tlyric）：跟原文同一次响应、自带时间轴、与音频天然同步。
+   同源不是网易云时，按歌名+歌手去网易云补取一次（每首最多 2 个候选）。
+   都拿不到就只显示原文 —— 不用第三方机翻猜，错位译文比没有译文更糟。 */
+var nicoTl = [], nicoTlKey = '', nicoTrBusy = 0, nicoTrCache = {}, nicoTrTried = {};
+var nicoLsSong = '', nicoLsArtist = '';
+/* 这首歌像不像外语（中文歌不翻，省一次请求）：有假名判日文，拉丁字母明显多于中文判外语 */
+function nicoLooksForeign(){
+    var s = '', n = Math.min(nicoLyrics.length, 14);
+    for(var i=0;i<n;i++){
+        var t = nicoLyrics[i].text || '';
+        if(t.length < 20 && /作词|作曲|编曲|制作|监制|出品|混音|录音/.test(t)) continue;   // 跳过制作人员表
+        s += t + ' ';
+    }
+    if(!s) return false;
+    var kana = (s.match(/[\u3040-\u30ff]/g) || []).length;
+    var cjk  = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
+    var latin = (s.match(/[A-Za-z\u00c0-\u024f]/g) || []).length;
+    if(kana >= 4) return true;                 // 日文
+    if(latin > cjk * 2 + 6) return true;       // 拉丁字母明显多于中文
+    return false;
+}
+/* v1.34.0：统一的"对齐提前量"。原 0.12 偏大，人耳能感到慢半拍；收紧到 0.06，
+   叠加用户手动偏移（+ 表示歌词提前，- 表示歌词延后）。 */
+function nicoLyrLead(){ return 0.06 + (isNaN(danmuSettings.off) ? 0 : danmuSettings.off); }
+/* 当前时刻该显示的译文：官方译文是独立时间轴，所以按播放时间取"最后一条已到的" */
+function nicoCurTrText(){
+    if(!danmuSettings.tr || !nicoTl.length) return '';
+    var ct = (au && au.currentTime) || 0, best = '';
+    for(var i=0;i<nicoTl.length;i++){
+        if(nicoTl[i].time <= ct + nicoLyrLead()) best = nicoTl[i].text;
+        else break;
+    }
+    return best;
+}
+/* 把译文写进当前句（只有文本真变了才动 DOM）；noKick=true 时由调用方自己重新对位 */
+function nicoApplyTr(i, noKick){
+    if(!LBl.els.length) return false;
+    i = Math.min(Math.max(i || 0, 0), LBl.els.length - 1);
+    var el = LBl.els[i];
+    if(!el) return false;
+    var trEl = el.querySelector('.nico-lyr-tb-tr');
+    if(!trEl) return false;
+    var tr = nicoCurTrText();
+    var was = LBl.trText || '';
+    var hadTwo = el.classList.contains('two');
+    if(tr === was && hadTwo === !!tr) return false;
+    LBl.trText = tr;
+    if(tr){ trEl.textContent = tr; el.classList.add('two'); }
+    else { trEl.textContent = ''; el.classList.remove('two'); }
+    /* 只有"两行 ↔ 单行"这种会改变高度/宽度的切换才重新对位；
+       同一句里译文换下一行时只更新文字，避免把正在跑的跑马灯反复重置 */
+    if(!noKick && (hadTwo !== !!tr)) nicoKickScroll();
+    return true;
+}
+/* 译文出现/消失会改变当前句宽度 → 重新居中（rAF 合并，句间切换只算一次） */
+var nicoKickRaf = 0;
+function nicoKickScroll(){
+    if(nicoKickRaf) return;
+    nicoKickRaf = window.requestAnimationFrame(function(){
+        nicoKickRaf = 0;
+        try{ scrollToLine(LBl.idx); }catch(e){}
+    });
+}
+/* 补取译文（每首最多一次，失败也不再重试，绝不拖慢播放） */
+function nicoEnsureTr(){
+    if(!danmuSettings.tr || nicoTl.length || nicoTrBusy) return;
+    if(!nicoLyrics.length || !nicoLooksForeign()) return;
+    var key = nicoLyricKey;
+    if(nicoTrCache[key]){
+        nicoTl = nicoTrCache[key]; LBl.trText = null;
+        try{ nicoQueueStyle(); }catch(e){}
+        try{ nicoApplyTr(LBl.idx, true); scrollToLine(LBl.idx); }catch(e){}
+        return;
+    }
+    if(!nicoLsSong || nicoTrTried[key]) return;
+    nicoTrTried[key] = 1;
+    nicoTrBusy = 1;
+    var q = nicoLsSong + (nicoLsArtist ? ' ' + nicoLsArtist : '');
+    var srcCount = nicoLyrics.length;   // 当前原文行数快照（用来校验译文是不是同一版歌词）
+    muFetch(DANMU_API + '?types=search&count=4&source=netease&name=' + encodeURIComponent(q), 6000)
+    .then(function(r){ return r.json(); })
+    .then(function(sr){
+        if(!sr || sr.length === 0) return [];
+        /* v1.31.0：补取译文也必须"原唱权威"——
+           只接受与当前这首「同题 + 同歌手 + 无翻唱/伴奏标记」的原唱档候选，
+           否则拿到的会是翻唱版歌词的译文，与正在听的原文完全对不上。
+           没有原唱档候选就宁可不补（宁可没有译文，也不给错位译文）。 */
+        var expArt = (nicoLsArtist || '').trim() || nicoArtistFromPlaylist(nicoLsSong);
+        var ids = [];
+        for(var i=0;i<sr.length && ids.length<2;i++){
+            var h = sr[i];
+            if(!h || !h.id) continue;
+            if(expArt && muHitRank(h, nicoLsSong, expArt) !== 0) continue;   // 非原唱档：跳过
+            ids.push(h.id);
+        }
+        if(!ids.length) return [];
+        return Promise.all(ids.map(function(id){
+            return muFetch(DANMU_API + '?types=lyric&id=' + id + '&source=netease', 6000)
+            .then(function(r){ return r.json(); })
+            .then(function(lr){
+                if(!lr || !lr.tlyric) return [];
+                var tl = parseLRC(lr.tlyric);
+                if(!tl.length) return [];
+                /* 行数守卫：翻译歌词与它自己的原文行数应当接近；再和"当前正在听的原文"行数比，
+                   差太多说明不是同一版歌词（换个编曲/翻唱版），译文必然错位 → 丢弃 */
+                var own = parseLRC(lr.lyric || '').length;
+                if(own && Math.abs(own - srcCount) > Math.max(5, Math.round(srcCount * 0.35))) return [];
+                return tl;
+            })
+            .catch(function(){ return []; });
+        }));
+    })
+    .then(function(rs){
+        var got = [];
+        for(var j=0;j<(rs||[]).length;j++){ if(rs[j] && rs[j].length){ got = rs[j]; break; } }
+        nicoTrBusy = 0;
+        if(!got.length) return;
+        if(nicoLyricKey !== key) return;      // 已经换歌，结果丢弃
+        nicoTl = got; nicoTlKey = key; nicoTrCache[key] = got;
+        LBl.trText = null;
+        try{ nicoQueueStyle(); }catch(e){}    // 两行要重算字号，否则大字会顶出顶栏
+        try{ nicoApplyTr(LBl.idx, true); scrollToLine(LBl.idx); }catch(e){}
+    })
+    .catch(function(){ nicoTrBusy = 0; });
 }
 function fetchDanmuLyrics(song, artist, sid, src){
     if(!song) return;
     var key = song + '_' + (artist||'') + '_' + (sid||'');
     if(key === nicoLyricKey && nicoLyrics.length) return;
     nicoLyricKey = key; nicoLyrics = [];
+    nicoTl = []; nicoTlKey = ''; nicoLsSong = song; nicoLsArtist = artist || '';   // v1.30.0
     var q = song + (artist ? ' ' + artist : '');
     var found = false;
     // v1.12.1：优先按歌曲 ID 精确拉歌词，
@@ -2481,11 +3788,15 @@ function fetchDanmuLyrics(song, artist, sid, src){
     function tryBySid(sidVal, srcVal){
         if(!sidVal) return Promise.resolve(false);
         var srcForGd = (srcVal === 'qijieya' || srcVal === 'netease') ? 'netease' : (srcVal || 'netease');
+        var tlHere = [];   // v1.30.0：这条响应里带的官方译文
         var jobs = [
             // 通道1：gdstudio lyric 按 ID 直拉
             muFetch(DANMU_API + '?types=lyric&id=' + encodeURIComponent(sidVal) + '&source=' + srcForGd, 6000)
             .then(function(r){ return r.json(); })
-            .then(function(lr){ return (lr && lr.lyric) ? lr.lyric : ''; })
+            .then(function(lr){
+                if(lr && lr.tlyric){ try{ tlHere = parseLRC(lr.tlyric); }catch(e){ tlHere = []; } }
+                return (lr && lr.lyric) ? lr.lyric : '';
+            })
             .catch(function(){ return ''; }),
             // 通道2：qijieya meting lrc 按 ID 直拉
             muFetch('https://api.qijieya.cn/meting/?server=netease&type=lrc&id=' + encodeURIComponent(sidVal), 6000)
@@ -2495,7 +3806,11 @@ function fetchDanmuLyrics(song, artist, sid, src){
         ];
         return Promise.all(jobs).then(function(rs){
             for(var i=0; i<rs.length; i++){
-                if(rs[i] && !found){ found = true; nicoLyrics = parseLRC(rs[i]); return true; }
+                if(rs[i] && !found){
+                    found = true; nicoLyrics = parseLRC(rs[i]);
+                    if(i === 0 && tlHere.length){ nicoTl = tlHere; nicoTlKey = key; }   // v1.30.0
+                    return true;
+                }
             }
             return false;
         });
@@ -2507,16 +3822,65 @@ function fetchDanmuLyrics(song, artist, sid, src){
             muFetch(DANMU_API + '?types=search&count=3&source=' + src2 + '&name=' + encodeURIComponent(q), 6000)
             .then(function(r){ return r.json(); })
             .then(function(sr){
+                /* 网易云这条已经按歌名搜过了：无论有没有原唱档，都记下"已尝试"，
+                   避免补取译文时再发一次同样的搜索（v1.31.0，省一次请求） */
+                if(src2 === 'netease'){ try{ nicoTrTried[key] = 1; }catch(e){} }
                 if(found || !sr || !sr.length) return;
-                var item = sr[0];
+                /* v1.31.0：按歌名兜底取歌词时也不再"无脑取第一条"——
+                   优先取与这首歌「同题、且歌手对得上、无翻唱标记」的原唱档候选，
+                   其次任意同名候选；全部不对题才沿用旧行为（不然会拉到别的歌的歌词）。
+                   只有"原唱档/同名无标记档"的候选，才采信它带的官方译文（翻唱版的译文会错位）。 */
+                var item = null, origOk = false;
+                for(var ci=0; ci<sr.length; ci++){
+                    if(muHitRank(sr[ci], song, artist || '') === 0){ item = sr[ci]; origOk = true; break; }
+                }
+                if(!item){
+                    for(var cj=0; cj<sr.length; cj++){
+                        if(muHitRank(sr[cj], song, artist || '') <= 1){ item = sr[cj]; origOk = true; break; }
+                    }
+                }
+                if(!item) item = sr[0];
+                if(!item) return;
                 return muFetch(DANMU_API + '?types=lyric&id=' + item.id + '&source=' + src2, 6000)
                 .then(function(r){ return r.json(); })
                 .then(function(lr){
-                    if(!found && lr && lr.lyric){ found = true; nicoLyrics = parseLRC(lr.lyric); }
+                    if(!found && lr && lr.lyric){
+                        found = true; nicoLyrics = parseLRC(lr.lyric);
+                        if(origOk && lr.tlyric && !nicoTl.length){ try{ nicoTl = parseLRC(lr.tlyric); nicoTlKey = key; }catch(e){} }
+                    }
                 });
             }).catch(function(){});
         });
     });
+    /* v1.33.0：旧歌词通道（gdstudio / qijieya）实测 503/HTML，2.5s 内没命中就
+       改走 NeteaseCloudMusicApi（/lyric 按 ID + /search 兜底）。只填补空窗：
+       原有通道恢复后仍会先返回，这里看到 found / 已有歌词就直接放弃。 */
+    setTimeout(function(){
+        if(found || nicoLyrics.length || nicoLyricKey !== key) return;
+        function applyNcm(lr, origOk){
+            if(!lr || !lr.lyric || found || nicoLyricKey !== key) return false;
+            var lines = parseLRC(lr.lyric);
+            if(!lines.length) return false;
+            found = true; nicoLyrics = lines;
+            if(origOk && lr.tl && !nicoTl.length){ try{ nicoTl = parseLRC(lr.tl); nicoTlKey = key; }catch(e){} }
+            return true;
+        }
+        function pickFrom(list){
+            var pick = null;
+            for(var i=0;i<list.length;i++){ if(muHitRank(list[i], song, artist||'') === 0){ pick = list[i]; break; } }
+            if(!pick){ for(var j=0;j<list.length;j++){ if(muHitRank(list[j], song, artist||'') <= 1){ pick = list[j]; break; } } }
+            return pick || list[0] || null;
+        }
+        function bySearch(){
+            return muNcmSearchList(q, 5000).then(function(list){
+                var pick = (list && list.length) ? pickFrom(list) : null;
+                if(!pick) return false;
+                return nicoNcmLyricById(pick.id, 5000).then(function(lr){ return applyNcm(lr, true); });
+            }).catch(function(){ return false; });
+        }
+        var first = sid ? nicoNcmLyricById(sid, 5000).then(function(lr){ return applyNcm(lr, true); }) : Promise.resolve(false);
+        first.then(function(ok){ if(!ok) return bySearch(); }).catch(function(){});
+    }, 2500);
     // 8 秒没找到歌词则降级只显示歌曲名
     setTimeout(function(){
         if(nicoLyrics.length === 0 && !found){
@@ -2533,9 +3897,108 @@ function nicoTbHolder(){
 /* 字号 → 实际字号（受顶栏高度限制，绝不撑破顶栏；字号仍由面板滑杆控制） */
 function nicoLyricMetrics(){
     var barH = (LBl.holder && LBl.holder.clientHeight) ? LBl.holder.clientHeight : 44;
-    var size = Math.max(12, Math.min(40, parseInt(danmuSettings.size, 10) || 20));
-    size = Math.min(size, Math.max(12, barH - 6));
+    var size = Math.max(10, Math.min(40, parseInt(danmuSettings.size, 10) || 20));  // v1.32.0：下限 10px
+    /* v1.30.0：当前句要放"原文 + 译文"两行时，正文再收一点，保证两行都在顶栏高度内
+       （顶栏本身高度一个像素都不改，只是两行排得更紧凑） */
+    var two = !!(danmuSettings.tr && nicoTl.length);
+    /* 两行总高 ≈ 1.796*size + 1（正文 1.1 行高 + 译文 0.58字号×1.2），反解出能装下的最大字号 */
+    size = Math.min(size, Math.max(10, two ? Math.floor((barH - 2) / 1.8) : (barH - 6)));
     return { size:size, barH:barH };
+}
+/* v1.31.1：把歌词条高度"钉死"成顶栏的像素高度。
+   高度写死成 px 而不是 100%，是为了不依赖顶栏容器是否 position:relative——
+   一旦它落到别的包含块上，100% 会解成整屏高度，把文档滚动区撑出一截，
+   手机端就表现为「整页可以上下滑动、界面溢出屏幕」。 */
+function nicoPinBand(){
+    if(!LBl.band || LBl.float) return;
+    var h = (LBl.holder && LBl.holder.clientHeight) || 0;
+    if(!h) return;
+    try{
+        LBl.band.style.height = h + 'px';
+        LBl.band.style.maxHeight = h + 'px';
+    }catch(e){}
+}
+/* v1.31.1：页面级溢出兜底。
+   酒馆骨架是「顶栏 fixed + 聊天区自己滚动」，文档本身不该能上下滑。
+   只有在聊天区确实自带滚动（overflow-y:auto/scroll）时，才把文档级的那点溢出收掉；
+   条件不满足就什么都不做，绝不干扰酒馆自己的滚动。 */
+function nicoPageGuard(){
+    try{
+        var chat = document.getElementById('chat') || document.getElementById('sheld');
+        var oy = chat ? getComputedStyle(chat).overflowY : '';
+        if(!(oy === 'auto' || oy === 'scroll')) return;
+        var de = document.documentElement, bd = document.body;
+        var ih = window.innerHeight || 0;
+        var over = Math.max(de.scrollHeight, bd.scrollHeight) - ih;
+        if(over > 1){
+            de.style.overflowY = 'hidden';
+            bd.style.overflowY = 'hidden';
+            bd.style.overscrollBehaviorY = 'none';
+            window.__nicoPageClamp = true;
+        }else if(window.__nicoPageClamp){
+            de.style.removeProperty('overflow-y');
+            bd.style.removeProperty('overflow-y');
+            bd.style.removeProperty('overscroll-behavior-y');
+            window.__nicoPageClamp = false;
+        }
+    }catch(e){}
+}
+/* v1.31.2 溢出自检：把"谁把页面撑宽/撑高"数出来（只读，不改酒馆布局）。
+   结果同时进 console 和页面提示条，手机上不用开 DevTools 也能看到是谁。 */
+function nicoOverflowAudit(){
+    var res = { x:0, y:0, who:'' };
+    try{
+        var iw = window.innerWidth || 0, ih = window.innerHeight || 0;
+        var de = document.documentElement, bd = document.body;
+        res.x = Math.max(de.scrollWidth, bd.scrollWidth) - iw;
+        res.y = Math.max(de.scrollHeight, bd.scrollHeight) - ih;
+        if(res.x <= 1 && res.y <= 1) return res;
+        /* 只看 body 直接子元素：页面级滚动区只会被这一层撑出来 */
+        var kids = bd.children, worst = null, worstArea = 0;
+        for(var i = 0; i < kids.length; i++){
+            var el = kids[i];
+            if(!el || !el.getBoundingClientRect) continue;
+            if(el.id === PANEL_ID) continue;              /* 面板 overflow:hidden，越界不影响页面 */
+            var r = el.getBoundingClientRect();
+            if(r.width <= 0 && r.height <= 0) continue;
+            var ox = Math.max(0, r.right - iw, -r.left);
+            var oy = Math.max(0, r.bottom - ih, -r.top);
+            if(ox <= 1 && oy <= 1) continue;
+            var area = ox * (r.height || 1) + oy * (r.width || 1);
+            if(area > worstArea){ worstArea = area; worst = el; }
+        }
+        if(!worst){
+            /* 没有 body 级越界 → 横向多半是内部容器可横滚（如聊天里的长链接） */
+            var chat = document.getElementById('chat');
+            if(chat && chat.scrollWidth > chat.clientWidth + 1){
+                res.who = '聊天区内容可横滚（长链接/长英文），不是扩展';
+            }
+            return res;
+        }
+        var tag = worst.tagName ? worst.tagName.toLowerCase() : '?';
+        var id = worst.id ? ('#' + worst.id) : '';
+        var cls = (typeof worst.className === 'string' && worst.className)
+            ? ('.' + worst.className.trim().split(/\s+/).slice(0, 2).join('.')) : '';
+        res.who = tag + id + cls;
+    }catch(e){}
+    return res;
+}
+function nicoAuditOnce(){
+    var r = nicoOverflowAudit();
+    if(r.x <= 1 && r.y <= 1){ return; }
+    try{
+        console.warn('[Nico-Draw-Panel] 页面溢出：宽 +' + Math.round(r.x) + 'px / 高 +' + Math.round(r.y) + 'px' + (r.who ? '，最大越界：' + r.who : ''));
+    }catch(e){}
+    if(!sessionStorage.getItem('nico-ovf')) {
+        sessionStorage.setItem('nico-ovf', '1');
+        try{ nicoShowToast('页面溢出：宽+' + Math.round(r.x) + ' 高+' + Math.round(r.y) + (r.who ? ' · ' + r.who : '')); }catch(e){}
+    }
+}
+try{ window.__nicoLayoutAudit = nicoOverflowAudit; }catch(e){}
+var nicoGuardT = 0;
+function nicoQueueGuard(){
+    if(nicoGuardT) return;
+    nicoGuardT = setTimeout(function(){ nicoGuardT = 0; nicoPageGuard(); }, 150);
 }
 /* —— 颜色可读性：歌词颜色若与顶部栏底色太接近（如白字落在浅色顶栏），
    自动换成与底色对比度更高的黑白，保证任何主题下都看得清 —— */
@@ -2576,13 +4039,29 @@ function nicoBandBgLum(){
         return nicoRelLum(res.r, res.g, res.b);
     }catch(e){ return 1; }
 }
-function nicoLyricColor(){
-    var rgb = [danmuSettings.colorR || 0, danmuSettings.colorG || 0, danmuSettings.colorB || 0];
+/* 颜色 + 描边（v1.22.0）：
+   手动选过色 → 颜色原样生效，只在对比度不足时加反色描边把字勾出来；
+   没手动选过色 → 默认白字继续按顶栏底色自动取黑/白（保持旧观感）。
+   整个计算只在 applyLyricStyle 触发时跑一次，不进任何逐帧路径。 */
+function nicoLyricPaint(){
+    var r = danmuSettings.colorR || 0, g = danmuSettings.colorG || 0, b = danmuSettings.colorB || 0;
     var bg = nicoBandBgLum();
-    var user = nicoRelLum(rgb[0], rgb[1], rgb[2]);
-    if(nicoContrast(user, bg) >= 2.45) return 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
-    var dk = nicoRelLum(17, 17, 17), lt = nicoRelLum(250, 250, 250);
-    return nicoContrast(dk, bg) >= nicoContrast(lt, bg) ? 'rgb(17,17,17)' : 'rgb(250,250,250)';
+    var lum = nicoRelLum(r, g, b);
+    var color = 'rgb(' + r + ',' + g + ',' + b + ')';
+    var halo = '0 1px 2px rgba(0,0,0,.15)';
+    if(nicoContrast(lum, bg) < 2.45){
+        if(danmuSettings.manualColor){
+            // 描边取"底色的反色"：底色浅→加深描边，底色深→加浅描边（四向 1px 实描边 + 一圈柔光）
+            halo = (bg > 0.5)
+                ? '0 0 1px rgba(0,0,0,.8),0 1px 0 rgba(0,0,0,.6),0 -1px 0 rgba(0,0,0,.6),1px 0 0 rgba(0,0,0,.6),-1px 0 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.38)'
+                : '0 0 1px rgba(255,255,255,.9),0 1px 0 rgba(255,255,255,.85),0 -1px 0 rgba(255,255,255,.85),1px 0 0 rgba(255,255,255,.85),-1px 0 0 rgba(255,255,255,.85),0 0 6px rgba(255,255,255,.5)';
+        }else{
+            var dk = nicoRelLum(17, 17, 17), lt = nicoRelLum(250, 250, 250);
+            color = (nicoContrast(dk, bg) >= nicoContrast(lt, bg)) ? 'rgb(17,17,17)' : 'rgb(250,250,250)';
+            halo = (color === 'rgb(17,17,17)') ? '0 1px 2px rgba(255,255,255,.35)' : '0 1px 2px rgba(0,0,0,.2)';
+        }
+    }
+    return { color: color, shadow: halo };
 }
 /* 字号/颜色/不透明度/彩虹 → 歌词条样式；字号按顶栏高度收口后重新对齐当前句 */
 function applyLyricStyle(){
@@ -2591,15 +4070,33 @@ function applyLyricStyle(){
     LBl.size = m.size; LBl.barH = m.barH;
     try{
         LBl.band.style.setProperty('--nico-lyr-size', m.size + 'px');
-        LBl.band.style.setProperty('--nico-lyr-color', nicoLyricColor());
+        var paint = nicoLyricPaint();
+        LBl.band.style.setProperty('--nico-lyr-color', paint.color);
+        LBl.band.style.setProperty('--nico-lyr-shadow', paint.shadow);
         LBl.band.style.setProperty('--nico-lyr-op', String(danmuSettings.opacity));
         LBl.band.style.removeProperty('height');
     }catch(e){}
+    nicoPinBand();
     if(LBl.onEl){
         if(danmuSettings.rainbow) LBl.onEl.classList.add('gradient');
         else LBl.onEl.classList.remove('gradient');
     }
+    LBl.trText = null;
+    try{ if(LBl.els.length) nicoApplyTr(LBl.idx, true); }catch(e){}
     scrollToLine(LBl.idx);
+}
+/* 设置项改动后合并到下一帧再刷样式：拖滑杆时不会每像素重排一次（v1.22.0）。
+   rAF 与 80ms 定时器二选一先到先刷：标签页不可见 / rAF 被浏览器节流时也不会不生效 */
+var nicoStyleRaf = 0, nicoStyleTimer = 0;
+function nicoFlushStyle(){
+    if(nicoStyleRaf){ try{ window.cancelAnimationFrame(nicoStyleRaf); }catch(e){} nicoStyleRaf = 0; }
+    if(nicoStyleTimer){ try{ clearTimeout(nicoStyleTimer); }catch(e){} nicoStyleTimer = 0; }
+    try{ applyLyricStyle(); }catch(e){}
+}
+function nicoQueueStyle(){
+    if(nicoStyleRaf || nicoStyleTimer) return;
+    nicoStyleRaf = window.requestAnimationFrame(nicoFlushStyle);
+    nicoStyleTimer = setTimeout(nicoFlushStyle, 80);
 }
 /* 停掉正在跑的那一句的跑马灯（换句 / 关歌词 / 重建列表时都要先停） */
 function nicoStopMarq(){
@@ -2658,6 +4155,7 @@ function setActiveLine(i){
     if(!el.classList.contains('on')) el.classList.add('on');
     if(danmuSettings.rainbow) el.classList.add('gradient');
     LBl.idx = i;
+    try{ nicoApplyTr(i, true); }catch(e){}   // v1.30.0：译文跟上当前句，再按新宽度对位
     scrollToLine(i);
 }
 /* 歌词变化（换歌 / 拉到歌词 / 8 秒降级）时重建整列 */
@@ -2666,7 +4164,7 @@ function renderLyricList(){
     var list = LBl.list, arr = nicoLyrics;
     nicoStopMarq();
     try{ list.innerHTML = ''; }catch(e){ return; }
-    LBl.els = []; LBl.onEl = null; LBl.idx = 0;
+    LBl.els = []; LBl.onEl = null; LBl.idx = 0; LBl.trText = null;
     if(!arr.length){
         var d0 = document.createElement('div');
         d0.className = 'nico-lyr-tb-line';
@@ -2675,9 +4173,15 @@ function renderLyricList(){
         LBl.els.push(d0);
     } else {
         for(var i=0;i<arr.length;i++){
+            /* v1.30.0：每行 = 原文 + 译文两个节点；译文默认隐藏，只有当前句展开 */
             var d = document.createElement('div');
             d.className = 'nico-lyr-tb-line';
-            d.textContent = arr[i].text;
+            var tx = document.createElement('span');
+            tx.className = 'nico-lyr-tb-tx';
+            tx.textContent = arr[i].text;
+            var tr = document.createElement('span');
+            tr.className = 'nico-lyr-tb-tr';
+            d.appendChild(tx); d.appendChild(tr);
             list.appendChild(d);
             LBl.els.push(d);
         }
@@ -2686,9 +4190,12 @@ function renderLyricList(){
     var init = 0;
     if(arr.length){
         var ct = au.currentTime || 0;
-        for(var j=0;j<arr.length;j++){ if(arr[j].time <= ct + 0.3) init = j; else break; }
+        for(var j=0;j<arr.length;j++){ if(arr[j].time <= ct + nicoLyrLead()) init = j; else break; }   // v1.34.0：提前量 0.06 + 手动偏移
     }
     setActiveLine(init);
+    try{ nicoEnsureTr(); }catch(e){}      // v1.30.0：没有官方译文的外语歌，补取一次
+    try{ nicoApplyTr(init, true); }catch(e){}
+    try{ nicoQueueStyle(); }catch(e){}    // 有译文 → 两行，按新字号规则收口一次
     try{ void list.offsetHeight; }catch(e){}
     nicoSyncIconHide();   // 有歌词了 → 顶栏图标淡隐
 }
@@ -2698,12 +4205,16 @@ function updLyric(){
     if(key !== LBl.key){ LBl.key = key; renderLyricList(); }
     if(!nicoLyrics.length || !LBl.els.length) return;
     var ct = au.currentTime || 0, idx = 0;
-    for(var i=0;i<nicoLyrics.length;i++){ if(nicoLyrics[i].time <= ct + 0.3) idx = i; else break; }
+    for(var i=0;i<nicoLyrics.length;i++){ if(nicoLyrics[i].time <= ct + nicoLyrLead()) idx = i; else break; }   // v1.34.0：同上
     if(idx !== LBl.idx) setActiveLine(idx);
+    else if(danmuSettings.tr){ try{ nicoApplyTr(idx); }catch(e){} }   // v1.30.0
 }
 /* —— 点击顶部栏图标时歌词临时让位（图标本身就是点击目标，歌词条 pointer-events:none 不挡点击）—— */
 function nicoHasOpenDrawer(){
-    try{ return document.querySelectorAll('.drawer-content.openDrawer').length > 0; }catch(e){ return false; }
+    /* v1.23.0：只看顶栏内部（openDrawer 一定在 holder 里），不再每次全文档扫描 */
+    var h = LBl.holder;
+    if(!h) return false;
+    try{ return h.querySelectorAll('.drawer-content.openDrawer').length > 0; }catch(e){ return false; }
 }
 function setSuspend(v){
     v = !!v;
@@ -2724,6 +4235,27 @@ function nicoSyncSuspend(){
     var should = nicoHasOpenDrawer() || Date.now() < (LBl.suspendUntil || 0);
     if(should !== LBl.suspended) setSuspend(should);
     nicoSyncIconHide();
+}
+/* ===== v1.23.0 生成期降载 =====
+   AI 生成回复时酒馆本身最忙：此时本扩展主动停掉持续动画、把轮询降到 2.6s 并跳过
+   DOM 查询与布局读取，把主线程完整让给生成；生成结束立刻补一次对位、恢复原节奏。
+   只降低"生成那段时间的自身开销"，任何功能与外观都不变。 */
+var nicoGenBusy = false, nicoGenWatch = 0;
+function nicoSetBusy(v){
+    v = !!v;
+    if(v === nicoGenBusy) return;
+    nicoGenBusy = v;
+    try{ nicoGenKeepAlive(v); }catch(e){}   // v1.33.0：生成期唤醒锁 + 静音保活起播/收尾
+    try{ if(LBl.band) LBl.band.classList.toggle('quiet', v); }catch(e){}
+    if(v){
+        nicoStopMarq();                       // 停掉跑马灯：当前句停在原位，不做任何每帧动画
+        if(nicoGenWatch){ try{ clearTimeout(nicoGenWatch); }catch(e){} }
+        // 兜底：万一没收到结束事件（异常中断等），180s 后自动恢复，避免永久降载
+        nicoGenWatch = setTimeout(function(){ nicoGenWatch = 0; nicoSetBusy(false); }, 180000);
+    }else{
+        if(nicoGenWatch){ try{ clearTimeout(nicoGenWatch); }catch(e){} nicoGenWatch = 0; }
+        try{ updLyric(); }catch(e){}          // 补一次：直接落到此刻该唱的那一句
+    }
 }
 function nicoBindTopBar(){
     var h = nicoTbHolder();
@@ -2781,6 +4313,7 @@ function createLyricBand(){
             if(!LBl.band || !danmuEnabled) return;
             applyLyricStyle();
             updLyric();
+            nicoQueueGuard();
         });
     }
     applyLyricStyle();
@@ -2813,6 +4346,7 @@ function applyLyricMode(on){
         nicoSyncSuspend();
     }
     nicoSyncIconHide();
+    nicoQueueGuard();
 }
 // 面板内弹幕设置
 var dmSet = panel.querySelector('.nico-danmu-set');
@@ -2824,12 +4358,17 @@ function updDanmuUI(){
     dmInd.className = 'nico-danmu-ind' + (danmuEnabled ? '' : ' off');
     panel.querySelector('#nico-danmu-sw').className = 'nico-danmu-sw' + (danmuEnabled ? ' on' : '');
     panel.querySelector('#nico-danmu-rb').className = 'nico-danmu-sw' + (danmuSettings.rainbow ? ' on' : '');
-    var hex = '#' + [danmuSettings.colorR, danmuSettings.colorG, danmuSettings.colorB].map(function(v){ return (v||0).toString(16).padStart(2,'0'); }).join('');
-    var ci = panel.querySelector('#nico-danmu-color'); if(ci) ci.value = hex;
+    var trBtn = panel.querySelector('#nico-danmu-tr');
+    if(trBtn) trBtn.className = 'nico-danmu-sw' + (danmuSettings.tr ? ' on' : '');
+    var ci = panel.querySelector('#nico-danmu-color'); if(ci) ci.value = nicoHexOf();
     var si = panel.querySelector('#nico-danmu-size'); if(si) si.value = danmuSettings.size;
     var sv = panel.querySelector('#nico-danmu-size-v'); if(sv) sv.textContent = danmuSettings.size;
     var oi = panel.querySelector('#nico-danmu-op'); if(oi) oi.value = Math.round(danmuSettings.opacity * 100);
     var ov = panel.querySelector('#nico-danmu-op-v'); if(ov) ov.textContent = Math.round(danmuSettings.opacity * 100) + '%';
+    var fi = panel.querySelector('#nico-danmu-off');
+    if(fi) fi.value = String(Math.round((danmuSettings.off || 0) * 10));
+    var fv = panel.querySelector('#nico-danmu-off-v');
+    if(fv) fv.textContent = ((danmuSettings.off || 0) > 0 ? '+' : '') + (danmuSettings.off || 0).toFixed(1) + 's';
 }
 dmToggle.addEventListener('click', function(){ dmBody.classList.toggle('open'); });
 panel.querySelector('#nico-danmu-sw').addEventListener('click', function(){
@@ -2842,44 +4381,124 @@ panel.querySelector('#nico-danmu-rb').addEventListener('click', function(){
     danmuSettings.rainbow = !danmuSettings.rainbow;
     localStorage.setItem('nico-danmu-rb', danmuSettings.rainbow ? '1' : '0');
     updDanmuUI();
-    applyLyricStyle();
+    nicoQueueStyle();
 });
-panel.querySelector('#nico-danmu-color').addEventListener('change', function(){
-    var val = this.value.trim();
-    var hexOk = /^#[0-9a-fA-F]{6}$/.test(val);
-    if(!hexOk){ updDanmuUI(); return; }
-    danmuSettings.colorR = parseInt(val.substring(1,3),16);
-    danmuSettings.colorG = parseInt(val.substring(3,5),16);
-    danmuSettings.colorB = parseInt(val.substring(5,7),16);
-    localStorage.setItem('nico-danmu-r', String(danmuSettings.colorR));
-    localStorage.setItem('nico-danmu-g', String(danmuSettings.colorG));
-    localStorage.setItem('nico-danmu-b', String(danmuSettings.colorB));
-    applyLyricStyle();
+/* v1.30.0 歌词翻译开关：关掉立刻回到单行原文，不产生任何请求 */
+panel.querySelector('#nico-danmu-tr').addEventListener('click', function(){
+    danmuSettings.tr = !danmuSettings.tr;
+    localStorage.setItem('nico-danmu-tr', danmuSettings.tr ? '1' : '0');
+    updDanmuUI();
+    LBl.trText = null;
+    try{ if(danmuSettings.tr) nicoEnsureTr(); }catch(e){}
+    try{ if(LBl.els.length) nicoApplyTr(LBl.idx); }catch(e){}
+    nicoQueueStyle();
 });
+/* 颜色 HEX 解析：认 #RRGGBB / RRGGBB / #RGB / 中文全角＃（v1.22.0 起少打 # 也算数） */
+function nicoParseHexColor(v){
+    // v1.27.0：容错 —— 字母 O/o/全角０ 当数字 0、字母 I/i/l/全角１ 当数字 1，
+    // 去掉全角井号与全角空格，常见手误不再被判非法（648ECO → 648EC0）
+    var t = String(v == null ? '' : v).trim().replace(/^[#＃]/, '')
+        .replace(/[ＯOo０]/g, '0')
+        .replace(/[ＩIiｌl１]/g, '1')
+        .replace(/[\s\u3000]/g, '');
+    if(/^[0-9a-fA-F]{3}$/.test(t)) t = t.charAt(0)+t.charAt(0)+t.charAt(1)+t.charAt(1)+t.charAt(2)+t.charAt(2);
+    if(!/^[0-9a-fA-F]{6}$/.test(t)) return null;
+    return [parseInt(t.substring(0,2),16), parseInt(t.substring(2,4),16), parseInt(t.substring(4,6),16)];
+}
+function nicoHexOf(){
+    return '#' + [danmuSettings.colorR, danmuSettings.colorG, danmuSettings.colorB].map(function(v){ return (v||0).toString(16).padStart(2,'0'); }).join('').toUpperCase();
+}
+function nicoApplyHexInput(el){
+    var rgb = nicoParseHexColor(el.value);
+    if(!rgb) return false;
+    danmuSettings.colorR = rgb[0]; danmuSettings.colorG = rgb[1]; danmuSettings.colorB = rgb[2];
+    danmuSettings.manualColor = true;
+    try{
+        localStorage.setItem('nico-danmu-r', String(rgb[0]));
+        localStorage.setItem('nico-danmu-g', String(rgb[1]));
+        localStorage.setItem('nico-danmu-b', String(rgb[2]));
+        localStorage.setItem('nico-danmu-color-manual', '1');
+    }catch(e){}
+    nicoQueueStyle();
+    return true;
+}
+(function(){
+    var input = panel.querySelector('#nico-danmu-color');
+    if(!input) return;
+    var timer = null;
+    input.addEventListener('input', function(){
+        var el = this;
+        if(timer) clearTimeout(timer);
+        timer = setTimeout(function(){ timer = null; nicoApplyHexInput(el); }, 120);
+    });
+    input.addEventListener('change', function(){
+        if(timer){ clearTimeout(timer); timer = null; }
+        var raw = String(this.value || '').trim();
+        if(!raw){ this.value = nicoHexOf(); return; }   // 清空 → 显示当前颜色，方便重新输入
+        // v1.27.0：合法（含容错）就生效，但绝不把用户输入改写成别的数值；
+        // 真解析不出来就保留原文、只提示格式，由用户自己改
+        if(!nicoApplyHexInput(this)){
+            nicoShowToast('这个色值看不懂：' + raw + '，试试 #648EC0 或 648 这种写法');
+        }
+    });
+})();
 panel.querySelector('#nico-danmu-size').addEventListener('input', function(){
     danmuSettings.size = parseInt(this.value, 10);
     localStorage.setItem('nico-danmu-size', String(danmuSettings.size));
     panel.querySelector('#nico-danmu-size-v').textContent = danmuSettings.size;
-    applyLyricStyle();
+    nicoQueueStyle();
+});
+panel.querySelector('#nico-danmu-off').addEventListener('input', function(){
+    danmuSettings.off = parseInt(this.value, 10) / 10;   /* -20..20 → -2.0..2.0 秒，步进 0.1s */
+    localStorage.setItem('nico-danmu-off', String(danmuSettings.off));
+    panel.querySelector('#nico-danmu-off-v').textContent = (danmuSettings.off > 0 ? '+' : '') + danmuSettings.off.toFixed(1) + 's';
+    try{ updLyric(); }catch(e){}
 });
 panel.querySelector('#nico-danmu-op').addEventListener('input', function(){
     danmuSettings.opacity = parseInt(this.value, 10) / 100;
     localStorage.setItem('nico-danmu-op', String(danmuSettings.opacity));
     panel.querySelector('#nico-danmu-op-v').textContent = this.value + '%';
-    applyLyricStyle();
+    nicoQueueStyle();
 });
 panel.querySelector('#nico-danmu-reset').addEventListener('click', function(){
-    danmuSettings = { colorR:255, colorG:255, colorB:255, size:20, opacity:1, rainbow:false };
-    ['nico-danmu-r','nico-danmu-g','nico-danmu-b','nico-danmu-size','nico-danmu-op','nico-danmu-rb'].forEach(function(k){ try{localStorage.removeItem(k);}catch(e){} });
+    danmuSettings = { colorR:255, colorG:255, colorB:255, size:20, opacity:1, rainbow:false, tr:true, manualColor:false, off:0 };
+    ['nico-danmu-r','nico-danmu-g','nico-danmu-b','nico-danmu-size','nico-danmu-op','nico-danmu-rb','nico-danmu-tr','nico-danmu-color-manual','nico-danmu-off'].forEach(function(k){ try{localStorage.removeItem(k);}catch(e){} });
     updDanmuUI();
     applyLyricStyle();
 });
 updDanmuUI();
 try{ createLyricBand(); }catch(e){}
 try{ applyLyricMode(danmuEnabled); }catch(e){}
-/* 900ms 兜底轮询：暂停中 / 歌词刚拉到位时也能立刻对齐（timeupdate 只在播放中触发） */
+/* 兜底轮询：暂停中 / 歌词刚拉到位时也能立刻对齐（timeupdate 只在播放中触发）
+   v1.23.0 改为自适应：平时 900ms；AI 生成期间 2600ms 且整段跳过（不见 DOM）。
+   后台标签页不干活。句柄仍挂在 window.__nicoLyrTick，外部 clearInterval 照常有效。 */
+/* v1.34.0：播放中改用 requestAnimationFrame 逐帧对位（只比较 currentTime，句变了才动 DOM），
+   暂停 / 后台 / 生成期由下面的 900ms 定时器兜底。rAF 在页面隐藏时浏览器会自动停发，
+   进后台不会空转耗电。 */
+var nicoLyrRafOn = false;
+function nicoLyrRafLoop(){
+    try{
+        var playing = au && !au.paused && document.visibilityState !== 'hidden'
+            && danmuEnabled && nicoLyrics.length && LBl.els.length;
+        if(playing) updLyric();
+    }catch(e){}
+    requestAnimationFrame(nicoLyrRafLoop);
+}
+try{
+    if(!window.__nicoLyrRaf){
+        window.__nicoLyrRaf = 1;
+        requestAnimationFrame(nicoLyrRafLoop);
+    }
+}catch(e){}
+function nicoLyrTickOnce(){
+    window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2600 : 900);
+    if(nicoGenBusy) return;
+    try{ if(document.visibilityState === 'hidden') return; }catch(e){}
+    try{ updLyric(); }catch(e){}
+    try{ nicoSyncSuspend(); }catch(e){}
+}
 try{ if(window.__nicoLyrTick) clearInterval(window.__nicoLyrTick); }catch(e){}
-window.__nicoLyrTick = setInterval(function(){ try{ updLyric(); }catch(e){} try{ nicoSyncSuspend(); }catch(e){} }, 900);
+nicoLyrTickOnce();
 // 播放联动：切歌时加载对应歌词
 var _origLoadP = loadP;
 loadP = function(){
@@ -2897,11 +4516,29 @@ var nicoToast = document.createElement('div');
 nicoToast.className = 'nico-toast';
 document.body.appendChild(nicoToast);
 var nicoToastT = null;
-function nicoShowToast(msg){
+/* v1.33.0：可选带一个可点动作（用于"继续生成"），不传参数时行为与旧版完全一致 */
+function nicoShowToast(msg, actText, actFn, dur){
     nicoToast.textContent = msg;
+    nicoToast.style.pointerEvents = 'none';
+    if(actText){
+        var act = document.createElement('span');
+        act.className = 'nico-toast-act';
+        act.textContent = actText;
+        act.addEventListener('click', function(ev){
+            try{ ev.stopPropagation(); ev.preventDefault(); }catch(e){}
+            try{ if(actFn) actFn(); }catch(e){}
+            nicoToast.classList.remove('show');
+            nicoToast.style.pointerEvents = 'none';
+        });
+        nicoToast.appendChild(act);
+        nicoToast.style.pointerEvents = 'auto';
+    }
     nicoToast.classList.add('show');
     clearTimeout(nicoToastT);
-    nicoToastT = setTimeout(function(){ nicoToast.classList.remove('show'); }, 1400);
+    nicoToastT = setTimeout(function(){
+        nicoToast.classList.remove('show');
+        nicoToast.style.pointerEvents = 'none';
+    }, dur || (actText ? 5000 : 1400));
 }
 // IndexedDB 封装（v3：images 图片墙 / gallery 图片库 / profile 角色资料，容量大优于 localStorage）
 function nicoDB(){
@@ -3621,6 +5258,14 @@ nicoPLLoad();
     }
     try{ ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED, onChanged); }catch(e){}
     try{ ctx.eventSource.on(ctx.eventTypes.APP_READY, onChanged); }catch(e){}
+    /* v1.23.0：生成期降载。事件名在旧版酒馆可能不存在，逐个 try 且判空，取不到就跳过 */
+    var et = ctx.eventTypes;
+    var onGenStart = function(){ nicoSetBusy(true); };
+    var onGenEnd = function(){ nicoSetBusy(false); };
+    try{ if(et.GENERATION_STARTED) ctx.eventSource.on(et.GENERATION_STARTED, onGenStart); }catch(e){}
+    try{ if(et.GENERATION_ENDED) ctx.eventSource.on(et.GENERATION_ENDED, onGenEnd); }catch(e){}
+    try{ if(et.GENERATION_STOPPED) ctx.eventSource.on(et.GENERATION_STOPPED, onGenEnd); }catch(e){}
+    try{ if(et.GENERATION_FAILED) ctx.eventSource.on(et.GENERATION_FAILED, onGenEnd); }catch(e){}
 })();
 
 /* ===== 5. 关闭（底部拖拽条） ===== */
@@ -3635,14 +5280,154 @@ function nicoApplyTheme(reset){
     else{ panel.classList.remove('nico-theme-reset'); }
 }
 nicoApplyTheme(nicoThemeReset);
+try{ nicoMonoScheme(); }catch(e){}
 if(themeBtn){
     themeBtn.addEventListener('click', function(e){
         e.stopPropagation();
         nicoThemeReset = !nicoThemeReset;
         localStorage.setItem('nico-draw-theme-reset', nicoThemeReset ? '1' : '0');
         nicoApplyTheme(nicoThemeReset);
+
         nicoShowToast(nicoThemeReset ? '已恢复初始配色' : '已跟随酒馆主题');
+        try{ nicoMonoScheme(); }catch(e){}
     });
+}
+/* ===== 5.2 v1.32.0 音频设置（后台保活 / 切出暂停）+ 黑白皮肤自动选档 ===== */
+function updAudioUI(){
+    var ka = panel.querySelector('#nico-ka-sw');
+    var hp = panel.querySelector('#nico-hp-sw');
+    if(ka) ka.className = 'nico-danmu-sw' + (nicoKeepAliveOn ? ' on' : '');
+    if(hp) hp.className = 'nico-danmu-sw' + (nicoHangPauseOn ? ' on' : '');
+    var ind = panel.querySelector('#nico-audio-ind');
+    if(ind){
+        var on = nicoKeepAliveOn || nicoHangPauseOn;
+        ind.textContent = on ? '开' : '关';
+        ind.className = 'nico-danmu-ind' + (on ? '' : ' off');
+    }
+}
+(function(){
+    var ka = panel.querySelector('#nico-ka-sw');
+    if(ka) ka.addEventListener('click', function(){
+        nicoKeepAliveOn = !nicoKeepAliveOn;
+        try{ localStorage.setItem('nico-keepalive', nicoKeepAliveOn ? '1' : '0'); }catch(e){}
+        updAudioUI();
+        /* 开关一拨立刻按当前可见性决定播/停，不需要等下次切页 */
+        nicoApplyKeepAlive();
+        nicoShowToast(nicoKeepAliveOn ? '后台保活已开：切出酒馆也会继续跑' : '后台保活已关');
+    });
+    var hp = panel.querySelector('#nico-hp-sw');
+    if(hp) hp.addEventListener('click', function(){
+        nicoHangPauseOn = !nicoHangPauseOn;
+        try{ localStorage.setItem('nico-hangpause', nicoHangPauseOn ? '1' : '0'); }catch(e){}
+        updAudioUI();
+        nicoShowToast(nicoHangPauseOn ? '切出酒馆自动暂停歌曲' : '切出酒馆继续播放歌曲');
+    });
+    var hd = panel.querySelector('#nico-audio-toggle');
+    var bd = panel.querySelector('#nico-audio-body');
+    if(hd && bd) hd.addEventListener('click', function(){ bd.classList.toggle('open'); });
+    updAudioUI();
+})();
+/* ===== 5.4 v1.34.0 网易云会员 Cookie（VIP 全长） ===== */
+(function(){
+    var ci = panel.querySelector('#nico-ncm-cookie-in');
+    var st = panel.querySelector('#nico-ncm-st');
+    var ind = panel.querySelector('#nico-ncm-ind');
+    function refreshNcm(){
+        var has = !!nicoNcmCookie;
+        if(ind){ ind.textContent = has ? 'VIP' : '未填'; }
+        if(ci && document.activeElement !== ci) ci.value = has ? (nicoNcmCookie.length > 18 ? (nicoNcmCookie.slice(0,10) + '…' + nicoNcmCookie.slice(-6)) : nicoNcmCookie) : '';
+        if(st) st.textContent = has ? '已带登录身份' : '';
+    }
+    if(ci){
+        ci.addEventListener('focus', function(){ if(nicoNcmCookie && this.value.indexOf('…') >= 0) this.value = nicoNcmCookie; });
+        ci.addEventListener('blur', function(){ if(this.value !== nicoNcmCookie) refreshNcm(); });
+    }
+    var sv = panel.querySelector('#nico-ncm-save');
+    if(sv) sv.addEventListener('click', function(){
+        var raw = ci ? ci.value : '';
+        var c = nicoCleanCookie(raw);
+        if(!c){
+            nicoShowToast('没识别到 MUSIC_U：请复制 MUSIC_U=xxxx 这一段');
+            return;
+        }
+        nicoNcmCookie = c;
+        try{ localStorage.setItem('nico-ncm-cookie', c); }catch(e){}
+        muNcmUrlMemo = {};            /* 旧缓存全部作废，下一首按新身份取链 */
+        refreshNcm();
+        if(st) st.textContent = '检测中…';
+        nicoNcmVerify(function(ok, txt){
+            if(st) st.textContent = txt;
+            nicoShowToast(ok ? '✅ ' + txt + '，重新搜一次即可听全长'
+                             : '⚠ ' + txt + '；建议重新登录取一份新的 MUSIC_U');
+        });
+    });
+    var cl = panel.querySelector('#nico-ncm-clear');
+    if(cl) cl.addEventListener('click', function(){
+        nicoNcmCookie = '';
+        try{ localStorage.removeItem('nico-ncm-cookie'); }catch(e){}
+        muNcmUrlMemo = {};
+        refreshNcm();
+        nicoShowToast('已清除会员 Cookie，回到免费歌模式');
+    });
+    var hd = panel.querySelector('#nico-ncm-toggle');
+    var bd = panel.querySelector('#nico-ncm-body');
+    if(hd && bd) hd.addEventListener('click', function(){ bd.classList.toggle('open'); });
+    refreshNcm();
+})();
+/* ===== 5.5 v1.35.0 接口地址自定义（音乐接口 / 识曲接口） ===== */
+(function(){
+    var mi = panel.querySelector('#nico-api-music-in');
+    var ii = panel.querySelector('#nico-api-id-in');
+    var st = panel.querySelector('#nico-api-st');
+    var ind = panel.querySelector('#nico-api-ind');
+    function refreshApi(){
+        var m = nicoApiSaved('nico-api-music');
+        var i = nicoApiSaved('nico-api-id');
+        if(ind) ind.textContent = (m || i) ? '自定义' : '默认';
+        if(mi && document.activeElement !== mi) mi.value = m;
+        if(ii && document.activeElement !== ii) ii.value = i;
+    }
+    if(mi) mi.addEventListener('blur', function(){ var v = nicoApiNorm(this.value); this.value = v; });
+    if(ii) ii.addEventListener('blur', function(){ var v = nicoApiNorm(this.value); this.value = v; });
+    var sv = panel.querySelector('#nico-api-save');
+    if(sv) sv.addEventListener('click', function(){
+        var m = nicoApiNorm(mi ? mi.value : '');
+        var i = nicoApiNorm(ii ? ii.value : '');
+        try{
+            if(m) localStorage.setItem('nico-api-music', m); else localStorage.removeItem('nico-api-music');
+            if(i) localStorage.setItem('nico-api-id', i);    else localStorage.removeItem('nico-api-id');
+        }catch(e){}
+        nicoApiApply();
+        refreshApi();
+        if(st) st.textContent = (m || i) ? '已切到自定义地址' : '已恢复默认地址';
+        nicoShowToast((m || i) ? '接口地址已保存，重新搜一次生效' : '已恢复默认接口');
+    });
+    var ts = panel.querySelector('#nico-api-test');
+    if(ts) ts.addEventListener('click', function(){
+        if(st) st.textContent = '测试中…';
+        nicoApiProbe('music', function(ok, txt){
+            if(st) st.textContent = txt;
+            nicoShowToast((ok ? '✅ ' : '⚠ ') + txt);
+        });
+    });
+    var hd = panel.querySelector('#nico-api-toggle');
+    var bd = panel.querySelector('#nico-api-body');
+    if(hd && bd) hd.addEventListener('click', function(){ bd.classList.toggle('open'); });
+    refreshApi();
+})();
+/* 按酒馆当前底色自动在 X 的浅色 / 深色两套黑白皮肤里选一套（只切 class，零重排） */
+function nicoMonoScheme(){
+    try{
+        if(panel.classList.contains('nico-theme-reset')){ panel.classList.remove('nico-mono-dark'); return; }
+        var bg = nicoParseCssColor(getComputedStyle(document.body).backgroundColor);
+        var dark = false;
+        if(bg && bg.a > 0.1){ dark = nicoRelLum(bg.r, bg.g, bg.b) < 0.5; }
+        else{
+            var fg = nicoParseCssColor(getComputedStyle(document.body).color);
+            if(fg && fg.a > 0.1) dark = nicoRelLum(fg.r, fg.g, fg.b) > 0.5;
+        }
+        panel.classList.toggle('nico-mono-dark', dark);
+    }catch(e){}
 }
 
 /* ===== 6. 页面卸载清理 ===== */
@@ -5301,3 +7086,4 @@ return {GenerateFP:GenerateFP,WASM_BINARY:WASM_BINARY};
 
 
 })();
+//（注：内容由AI生成）
