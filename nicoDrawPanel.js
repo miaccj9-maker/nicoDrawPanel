@@ -1,4 +1,17 @@
-/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.3
+/* nico Draw Panel (Nico Draw Panel) - SillyTavern Extension v1.36.4
+   v1.36.4（2026-12-08）：修「VIP 歌只听得到试听 / 干脆听不了」。
+     · 根因一：v1.36.2 用 fetch 跟随 iarc 的跨域 302 去找"真链"，被 CORS 判死时整条
+       iarc 通道归零（开 VPN / 走代理的机器尤其容易这样），只剩 NCM 的 30 秒试听；
+       现在改回「端点直通」——把 v.iarc.top 端点直接交给 audio，由浏览器自己跟 302，
+       不需要任何 CORS 权限，也不再预先拉一遍 10MB 音频（旧版卡顿的来源之一）。
+     · 根因二：实测同一首 VIP 歌，iarc 有时只回 30 秒（642KB），而同 ID 的 qijieya
+       是 13MB 全长。旧版"iarc 可播即用"让它无条件抢位，全长源永远轮不到；
+       现在只有实测时长 >35s 才允许它秒选，否则进入"谁长用谁"的比较。
+     · 取链顺序：iarc / qijieya / injahow / gdstudio / NCM 并行，按实测时长选最长；
+       搜歌候选同样加时长门限（短轨只当兜底），↻ 重搜与本地已存歌走同一套逻辑。
+     · 试听轨自动补全长从"只问 iarc"改成多通道比时长（iarc 自己也可能只给 30 秒），
+       补不到就维持原样，不打断、不换歌。其余功能（弹幕同步 / 静音保活 / 音量 /
+       歌单 / 识曲 / X 黑白皮肤 / 接口卡）逐字未改，未新增定时器。
    v1.36.3（2026-12-07）：后台保活 → 静音保活。
      · 19kHz / 18.5kHz 载波全部退役，改为数字静音：主通道 WebAudio 30Hz 次声 + gain 0.0008，
        兜底 WAV 20Hz / 振幅 1（实际输出约 -116dBFS）。人耳完全听不到，Chrome 判 audible=false，
@@ -394,7 +407,7 @@
    所有 DOM 直接注入酒馆主页面，无 iframe 间接层。 */
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.36.3 已加载：VIP Cookie 全长 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.36.4 已加载：VIP 全长多通道比时长 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -1643,10 +1656,65 @@ function muGotoNext(){
     if(playlist.length <= 1){ try{ au.currentTime = 0; }catch(e){} return; }
     cIdx = (cIdx + 1) % playlist.length; loadP(); pPlay();
 }
+/* ===== v1.36.4：按网易云 ID 从多通道里挑「实测最长」的可播源 =====
+   iarc 不保证给全长（部分 VIP 歌实测只回 30 秒 / 642KB，而同 ID 的 qijieya 是 13MB 全长），
+   qijieya / injahow / gdstudio / NCM 各有覆盖，所以不按通道名硬信，直接让音频探针比时长：
+   · 所有通道并行取链，超过 capMs 就按已有结果结算，绝不拖着界面；
+   · 任一通道实测 >100s（够长，基本可断定为全长）立刻赢，不等其余；
+   · 探针结束即卸 src，不占带宽、不影响正在播的那首。 */
+function nicoLongestById(id, minDur, capMs){
+    if(!id) return Promise.resolve(null);
+    var ids = encodeURIComponent(String(id)), cap = capMs || 4300;
+    var items = [
+        {name:'iarc',    pri:0, p: Promise.resolve(muIarcEndpoint(id))},
+        {name:'qijieya', pri:1, p: Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + ids)},
+        {name:'injahow', pri:2, p: Promise.resolve('https://api.injahow.cn/meting/?server=netease&type=url&id=' + ids)},
+        {name:'gdstudio',pri:3, p: muFetch(MUSIC_API + '?types=url&source=netease&id=' + ids + '&br=320', 3600)
+                                    .then(function(r){ return r.json(); })
+                                    .then(function(j){ return (j && j.url) || ''; })
+                                    .catch(function(){ return ''; })},
+        {name:'ncm',     pri:4, p: (nicoNcmCookie ? muNcmUrlById(id, 3600, true).catch(function(){ return ''; }) : Promise.resolve(''))}
+    ];
+    return new Promise(function(res){
+        var out = [], left = items.length, settled = false, tm = null;
+        function pick(){
+            var best = null;
+            for(var i = 0; i < out.length; i++){
+                var o = out[i];
+                if(!best || o.dur > best.dur || (o.dur === best.dur && o.pri < best.pri)) best = o;
+            }
+            return best;
+        }
+        function ok(o){ return !!o && (!minDur || o.dur === Infinity || o.dur > minDur); }
+        function finish(o){
+            if(settled) return; settled = true;
+            try{ clearTimeout(tm); }catch(e){}
+            res(ok(o) ? { url: o.url, dur: o.dur } : null);
+        }
+        function settle(){ if(!settled && left <= 0) finish(pick()); }
+        tm = setTimeout(function(){ finish(pick()); }, cap);
+        items.forEach(function(it){
+            Promise.resolve(it.p).then(function(u){
+                u = nicoUpHttps(String(u || ''));
+                if(!u) return null;
+                return muCheckUrlDur(u, 2800).then(function(d){ return d ? { name: it.name, pri: it.pri, url: u, dur: d } : null; });
+            }).then(function(o){
+                left--;
+                if(o){
+                    out.push(o);
+                    if(o.dur === Infinity || o.dur > 100){ finish(o); return; }   // 已确认全长，不必再等
+                }
+                settle();
+            }, function(){ left--; settle(); });
+        });
+    });
+}
 /* ===== v1.35.2 试听轨自动补全长（与 v1.21.1 同一套逻辑）=====
    第三方音源对 VIP 歌有时只给 30 秒试听。播放中一旦发现时长明显偏短、且这首歌带
-   网易云 ID，就后台用 iarc 端点再取一次全长：更长则保留进度无缝切过去（每首只试一次），
-   取不到维持原样，不打断、不换歌、不弹错误。 */
+   网易云 ID，就后台再取一次全长：更长则保留进度无缝切过去（每首只试一次），
+   取不到维持原样，不打断、不换歌、不弹错误。
+   v1.36.4：补链从"只问 iarc"改成"多通道比时长"——iarc 自己也可能只给 30 秒，
+   旧逻辑问它等于问了个同样短的答案，于是永远补不上。 */
 var nicoFullTried = {}, nicoFullSwitch = false;
 function nicoTryFullTrack(){
     if(nicoFullSwitch) return;
@@ -1658,10 +1726,8 @@ function nicoTryFullTrack(){
     if(nicoFullTried[k]) return;
     nicoFullTried[k] = 1;
     var t0 = au.currentTime || 0, playing = !au.paused;
-    muIarcUrl(s.sid).then(function(u){
-        if(!u) return null;
-        return muCheckUrlDur(u, 2600).then(function(nd){ return (nd && nd > d + 5) ? u : null; });
-    }).then(function(u){
+    nicoLongestById(s.sid, d + 5, 4300).then(function(o){
+        var u = o && o.url;
         if(!u) return;
         if(playlist[cIdx] !== s){ s.url = u; nicoSavePlaylist(); return; }
         nicoFullSwitch = true;
@@ -1970,22 +2036,16 @@ function nicoUpHttps(u){ if(u&&u.indexOf('http://')===0)u=u.replace('http://','h
 // 网易云直链解析（v.iarc.top，版权/VIP覆盖强，实测验证过的 VIP 全长通道）
 function muIarcUrl(id){
     if(!id) return Promise.resolve('');
-    /* v1.36.2：恢复 v1.21.0 的「探测真链」实现 —— 直接把 iarc 端点交给 audio 时，
-       浏览器请求不带 Referer/Origin，iarc 会 302 到 30 秒试听片段，表现就是
-       「任何 VIP 歌都只能听试听」。这里先用 fetch 跟随 302 拿到 music.126.net 的
-       真实直链再交给 audio，实测才是全长；探测被 CORS 挡掉时返回空，让 NCM/gdstudio
-       的全长候选兜底（端点另有 iarc-ep 最低优先级兜底）。 */
-    var ep = 'https://v.iarc.top/?type=url&id=' + encodeURIComponent(String(id)) + nicoCookieQuery();
-    return muFetch(ep, 5200).then(function(rr){
-        if(!rr || !rr.ok) return '';
-        var ct = (rr.headers.get('content-type') || '').toLowerCase();
-        if(rr.url && rr.url.indexOf('iarc.top') < 0 && ct.indexOf('json') < 0 && ct.indexOf('html') < 0)
-            return nicoUpHttps(rr.url);
-        return rr.json().then(function(j){
-            var u = Array.isArray(j) ? ((j[0] && j[0].url) || '') : ((j && (j.url || (j.data && j.data.url))) || '');
-            return nicoUpHttps(u);
-        }).catch(function(){ return ''; });
-    }).catch(function(){ return ''; });
+    /* v1.36.4：回到「端点直通」，不再用 fetch 跟随跨域 302。
+       原因（真机上反复出现的两个坑）：
+       ① fetch 跟跨域 302 要过 CORS，被浏览器判死时整条 iarc 通道直接归零，
+          只剩 NCM 的 30 秒试听 —— 开 VPN / 走代理的机器上尤其容易这样；
+       ② 探测真链会先把这首 10MB 级的 mp3 拉一遍（body 没人读，浏览器照收），
+          带宽被占满，正在放的歌就卡。
+       把端点交给 audio 由浏览器自己跟 302，不需要任何 CORS 权限，也不需要预下载；
+       实测无 Referer 与带 Referer 拿到的是同一份 mp3（content-length 完全一致），
+       时长由音频探针实测，真短轨会被下面的「时长比较」判掉，不会再抢位。 */
+    return Promise.resolve(muIarcEndpoint(id));
 }
 /* 取链端点本身：探测被 CORS 挡住时 audio 仍可跟随 302 出声，只作最低优先级兜底 */
 function muIarcEndpoint(id){
@@ -2010,7 +2070,7 @@ async function muGdItemUrl(source,item){
             .then(function(j){ return (j&&j.url)||muFetch(MUSIC_API+'?types=url&source=netease&id='+item.id+'&br=128',4200).then(function(r2){return r2.json();}).then(function(j2){return (j2&&j2.url)||'';}).catch(function(){return '';}); })
             .catch(function(){return '';});
         var iu=await muIarcUrl(item.id), gu=await gdP, nu=await nuP;
-        finalUrl=iu||nu||gu||muIarcEndpoint(item.id);   // v1.36.2：iarc 真链优先，NCM 次之（NCM 常给 30 秒）
+        finalUrl=iu||nu||gu||muIarcEndpoint(item.id);   // v1.36.4：iarc 端点优先（audio 自跟 302，不受 CORS 限制），NCM / gdstudio 兜底
     }else{
         try{
             var ur=await muFetch(MUSIC_API+'?types=url&source='+source+'&id='+item.id+'&br=320',5600).then(function(r){return r.json();});
@@ -2141,7 +2201,9 @@ function muRank(items,query,artist){
 // 快但错（低相关度）的版本永远抢不了慢但对（高相关度）的位；全部失败才返回 null。
 // 精准度核心修复：旧版谁先通过用谁，慢一点的正确音源总被抢。
 // v1.15.0：探测走全局探测池（限流 3 路），结算后立即中止本组仍在途的探测释放带宽。
-function muRaceCheck(list,mkHit,timeout){
+/* v1.36.4：新增可选 minDur —— 只接受"时长超过 minDur"的候选，短轨（30 秒试听）
+   降级为兜底。不传 minDur 时行为与旧版完全一致（谁先可播用谁）。 */
+function muRaceCheck(list,mkHit,timeout,minDur){
     return new Promise(function(resolve){
         var total=list.length;
         if(!total)return resolve(null);
@@ -2150,15 +2212,19 @@ function muRaceCheck(list,mkHit,timeout){
         function muRaceKill(){ tokens.forEach(function(t){ muProbeKill(t); }); tokens.clear(); }
         function settle(){
             if(resolved)return;
+            var short=-1;
             for(var i=0;i<list.length;i++){
                 if(state[i]===undefined)break;         // 更高优先候选仍在校验 → 暂不结算
-                if(state[i]===true){ resolved=true; resolve(mkHit(list[i])); muRaceKill(); return; }
+                var d=state[i];
+                if(d===false||!d)continue;            // 不可播，往后看
+                if(!minDur||d===Infinity||d>minDur){ resolved=true; resolve(mkHit(list[i])); muRaceKill(); return; }
+                if(short<0)short=i;                   // 可播但偏短：先记着，全长候选全灭才用它
             }
-            if(done===total){ resolved=true; resolve(null); muRaceKill(); }
+            if(done===total){ resolved=true; resolve(short<0?null:mkHit(list[short])); muRaceKill(); }
         }
         list.forEach(function(g,idx){
             muProbeCheck(g.url,timeout,tokens).then(function(d){
-                state[idx]=!!d;
+                state[idx]=(d===null||d===undefined)?false:d;
             }).catch(function(){
                 state[idx]=false;
             }).finally(function(){
@@ -2183,9 +2249,15 @@ function muResolveBest(entries, timeout){
         function finish(u){ if(settled) return; settled = true; res(u); }
         function settle(){
             if(settled) return;
-            // 1) iarc 可播即用（VIP 全长通道，无需等其余候选）
+            // 1) iarc 只确认是"全长"才可播即用（真短轨不许秒选）
+            /* v1.36.4：实测同一首 VIP 歌，iarc 可能只回 30 秒（642KB），
+               而同 ID 的 qijieya 是 13MB 全长。旧版无条件"iarc 可播即用"，
+               结果就是全长源永远轮不到 → 表现"只能听试听"。
+               现在只有实测时长 >35s（或流式 Infinity）才允许抢占结算。 */
             for(var i=0;i<results.length;i++){
-                if(results[i] && results[i].name === 'iarc'){ finish(results[i].url); return; }
+                if(results[i] && results[i].name === 'iarc' && (results[i].dur === Infinity || results[i].dur > 35)){
+                    finish(results[i].url); return;
+                }
             }
             if(left > 0) return; // 仍有候选在途 → 等它出结论（慢但对，绝不让低优先级先抢位）
             // 2) 全部有结论：已知时长最长者优先，未知时长按优先级
@@ -2689,18 +2761,21 @@ async function muSearchNeteaseV2(query, artist, mode){
         var ranked = muRank(raw, fullQ, artist).filter(function(it){ return muGateOk(it, query, artist); });
         if(!ranked.length) return null;
         var pool = ranked.slice(0, 4);
-        /* v1.35.0：每首歌同时挂 iarc / NCM 两条候选，iarc 排在前面。
-           iarc 是实测能出 VIP 全长的通道（端点直接当播放地址，audio 自己跟 302），
-           NCM 只是有 Cookie 时的第二条备路；两路并行取链，不再串行等 4.8s+5.2s。 */
+        /* v1.36.4：iarc 不再被无条件信任（同一首可能只回 30 秒），前两首候选补上 qijieya
+           这条实测全长覆盖最好的通道；校验改成"时长门限"——短轨只当兜底，不让它顶掉全长。
+           NCM 仍是 Cookie 备路。三路并行取链，不串行等。 */
         var cands = [];
         pool.forEach(function(it, i){
-            cands.push({id:it.id, item:it, kind:'iarc', pri:i * 2 + 1});
-            cands.push({id:it.id, item:it, kind:'ncm',  pri:i * 2 + 2});
+            cands.push({id:it.id, item:it, kind:'iarc', pri:i * 3 + 1});
+            if(i < 2) cands.push({id:it.id, item:it, kind:'qijieya', pri:i * 3 + 2});
+            cands.push({id:it.id, item:it, kind:'ncm',  pri:i * 3 + 3});
         });
         var got = (await Promise.all(cands.map(function(c){
             var p = (c.kind === 'iarc')
                 ? muIarcUrl(c.id)
-                : muNcmUrlById(c.id, 4800, true).catch(function(){ return ''; });
+                : (c.kind === 'qijieya'
+                    ? Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + encodeURIComponent(String(c.id)))
+                    : muNcmUrlById(c.id, 4800, true).catch(function(){ return ''; }));
             return Promise.resolve(p).then(function(u){
                 return u ? {url:u, item:c.item, pri:c.pri} : null;
             }).catch(function(){ return null; });
@@ -2708,7 +2783,7 @@ async function muSearchNeteaseV2(query, artist, mode){
         if(!got.length) return null;
         var hit = await muRaceCheck(got, function(g){
             return {url:g.url, name:g.item.name, artist:g.item.artist, source:'netease', id:g.item.id, pri:g.pri};
-        }, 4500);
+        }, 4500, 45);
         if(hit) return hit;
         /* 正式通道全灭才退到公开外链（免费歌可播；VIP 会被 302→空响应，探测判死后跳过） */
         for(var qi = 0; qi < pool.length; qi++){
@@ -3448,15 +3523,15 @@ async function nicoResolveByNeteaseId(id){
     var enc = encodeURIComponent(id);
     function batch(){
         return muResolveBest([
-            /* v1.35.0：iarc 回到第一位（VIP 全长通道，muResolveBest 里也是它可播即用），
-               NCM 并列第二且不再返回 outer 外链——外链对 VIP 是 302→404，
-               拿它当"可播"会把本该走 iarc 的歌判成没源。 */
+            /* v1.36.4：iarc 放到第一位但不再"无条件信任"，第二轮就是 qijieya ——
+               实测 VIP 歌 iarc 只给 30 秒时，qijieya 同 ID 给的是 13MB 全长。
+               NCM 后移：不带 Cookie 时它只回 30 秒试听，不能排在全长通道前面。
+               iarc-ep 与 iarc 现在是同一个端点，去重省一路探测。 */
             {name:'iarc',    pri:0, get:function(){ return muIarcUrl(id); }},
-            {name:'ncm',     pri:1, get:function(){ return muNcmUrlById(id, 5200, true); }},
+            {name:'qijieya', pri:1, get:function(){ return Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + enc); }},
             {name:'injahow', pri:2, get:function(){ return Promise.resolve('https://api.injahow.cn/meting/?server=netease&type=url&id=' + enc); }},
-            {name:'qijieya', pri:3, get:function(){ return Promise.resolve('https://api.qijieya.cn/meting/?server=netease&type=url&id=' + enc); }},
-            {name:'gdstudio',pri:4, get:function(){ return muFetch(MUSIC_API + '?types=url&source=netease&id=' + enc + '&br=320', 6000).then(function(r){ return r.json(); }).then(function(j){ return (j && j.url) || ''; }).catch(function(){ return ''; }); }},
-            {name:'iarc-ep', pri:9, get:function(){ return Promise.resolve(muIarcEndpoint(id)); }}
+            {name:'gdstudio',pri:3, get:function(){ return muFetch(MUSIC_API + '?types=url&source=netease&id=' + enc + '&br=320', 6000).then(function(r){ return r.json(); }).then(function(j){ return (j && j.url) || ''; }).catch(function(){ return ''; }); }},
+            {name:'ncm',     pri:4, get:function(){ return muNcmUrlById(id, 5200, true); }}
         ], 3000);
     }
     var hit = await batch();
