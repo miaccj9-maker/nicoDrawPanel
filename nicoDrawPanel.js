@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.39.3 已加载：网易云风格搜索条（单条输入 + 全圆角搜索按钮）+ V 全曲六通道择优 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.40.0 已加载：全曲本地缓存（IndexedDB，试听不入库）+ 网易云风格搜索条 + V 全曲六通道择优（含 60s 试听自动补全）+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -1160,10 +1160,13 @@ async function nicoRefreshTrack(idx, btn){
 function loadP(){
     var s = playlist[cIdx];
     if(!s) return;
-    if(au.src !== s.url) { au.src = s.url; au.load(); }
+    try{ if(s.sid && nicoAuKnown[String(s.sid)]) nicoSwapGuardUntil = Date.now() + 2600; }catch(e){}
+    var src = nicoAuSrcOf(s);
+    if(src && au.src !== src) { au.src = src; au.load(); }
     titD.textContent = s.name + (s.artist ? ' - '+s.artist : '');
     var items = lDom.querySelectorAll('.nico-s-it');
     for(var i=0;i<items.length;i++){ items[i].className = 'nico-s-it' + (i===cIdx ? ' on':''); }
+    try{ nicoAuTrySwap(s); }catch(e){}
 }
 function uIcon(isP){
     iPlay.style.display = isP ? 'none':'block';
@@ -1182,6 +1185,7 @@ function pPlay(){
         try{ console.log('[Nico-Draw-Panel] play 失败：' + (nm || 'unknown') + ' | src=' + (au && au.src ? String(au.src).slice(0, 120) : '')); }catch(e){}
 
         if(nm && nm !== 'AbortError'){
+            if(Date.now() < nicoSwapGuardUntil) return;
             try{ nicoShowToast('这首播放失败（' + nm + '），可以点这首的 ↻ 重搜音源'); }catch(e){}
             return;
         }
@@ -1195,6 +1199,7 @@ function pPlay(){
 }
 buildList();
 loadP();
+setTimeout(function(){ try{ nicoAuBackfill(); }catch(e){} }, 9000);
 panel.querySelector('#nico-mu-play').onclick = function(){
     if(au.paused) { pPlay(); } else { au.pause(); uIcon(false); }
 };
@@ -1225,6 +1230,8 @@ var nicoFullTried = {}, nicoFullSwitch = false;
 function nicoFullCandidates(s){
     var jobs = [];
     if(s.sid) jobs.push(muIarcUrl(s.sid));
+    if(s.sid) jobs.push(muQijieyaById(s.sid));
+    if(s.sid) jobs.push(muInjahowById(s.sid));
     if(s.sid) jobs.push(muNcmUrlById(s.sid, 4000, true).catch(function(){ return ''; }));
     if(s.sid) jobs.push(muFetch(MUSIC_API + '?types=url&source=netease&id=' + encodeURIComponent(String(s.sid)) + '&br=320', 5200)
         .then(function(r){ return r.json(); })
@@ -1259,7 +1266,10 @@ function nicoTryFullTrack(){
     var s = playlist[cIdx];
     if(!s) return;
     var d = au.duration;
-    if(!isFinite(d) || d <= 0 || d > 35) return;
+    if(!isFinite(d) || d <= 0) return;
+    var expect = (s.dur && isFinite(s.dur) && s.dur > 0) ? s.dur : 0;
+    var isPreview = (d <= 35) || (d < 60 && expect > 90);
+    if(!isPreview) return;
     var k = String(s.sid || s.name || '') + '|' + (s.url || '');
     var tried = nicoFullTried[k];
     if(tried && (Date.now() - tried) < 180000) return;
@@ -1270,6 +1280,7 @@ function nicoTryFullTrack(){
         if(playlist[cIdx] !== s){ s.url = u; nicoSavePlaylist(); return; }
         nicoFullSwitch = true;
         s.url = u;
+        s._blob = '';
         var done = false;
         function afterLoad(){
             if(done) return; done = true;
@@ -1277,6 +1288,11 @@ function nicoTryFullTrack(){
             try{ if(t0 > 0 && isFinite(au.duration) && t0 < au.duration) au.currentTime = t0; }catch(e){}
             if(playing){ try{ pPlay(); }catch(e){} }
             nicoFullSwitch = false;
+            try{
+                var fullDur = (au && isFinite(au.duration) && au.duration > 0) ? au.duration : (s.dur || 0);
+                if(fullDur && Math.abs(fullDur - (s.dur || 0)) > 2){ s.dur = Math.round(fullDur); }
+                nicoAuQueue(s.sid, u, fullDur, s.name);
+            }catch(e){}
             nicoShowToast('已切到完整音源');
             nicoSavePlaylist(); buildList();
         }
@@ -2906,7 +2922,7 @@ function nicoNeMarkAdded(id){
     }
 }
 
-function nicoNePlayItem(s, rowEl){
+function nicoNePlayItem(s, rowEl, wantCache){
     if(!s || !s.id) return;
     if(nicoNeBusy[s.id]) return;
     nicoNeBusy[s.id] = 1;
@@ -2935,6 +2951,7 @@ function nicoNePlayItem(s, rowEl){
         loadP();
         try{ pPlay(); }catch(e){}
         nicoNeMarkAdded(s.id);
+        if(wantCache) nicoAuQueue(s.id, u, s.dur || 0, s.name);
     });
 }
 
@@ -2967,7 +2984,10 @@ function nicoNeReloadItem(s, btn){
         try{ pPlay(); }catch(e){}
         nicoNeMarkAdded(s.id);
         if(d && d < 60 && (s.dur || 0) > 90) nicoShowToast('只拿到约 ' + d + 's 的试听，已是当前可用的最长音源；稍后再点 ↻ 试试');
-        else nicoShowToast('已重新读取全曲（' + Math.round((Date.now() - t0) / 100) / 10 + 's）');
+        else{
+            nicoShowToast('已重新读取全曲（' + Math.round((Date.now() - t0) / 100) / 10 + 's）');
+            nicoAuQueue(s.id, o.url, d || s.dur || 0, s.name);
+        }
     }).catch(function(){
         nicoNeBusy[s.id] = 0;
         if(btn){ btn.textContent = '↻'; btn.className = oldCls; }
@@ -3003,6 +3023,7 @@ function nicoNeBatch(pid, autoplay){
         batch.forEach(function(it){
             playlist.push(it);
             nicoNeMarkAdded(it.sid);
+            nicoAuQueue(it.sid, it.url, it.dur || 0, it.name);
         });
         if(autoplay) cIdx = base;
         buildList();
@@ -3122,7 +3143,7 @@ if(resDom) resDom.addEventListener('click', function(e){
         e.stopPropagation();
         var ai = addBtn.getAttribute('data-add');
         var s = ai === null ? null : nicoNeSongs[parseInt(ai, 10)];
-        if(s) nicoNePlayItem(s, addBtn.closest('.nico-ne-row'));
+        if(s) nicoNePlayItem(s, addBtn.closest('.nico-ne-row'), true);
         return;
     }
     var plHd = t.closest('.nico-ne-pl-hd');
@@ -4678,7 +4699,7 @@ function nicoShowToast(msg, actText, actFn, dur){
 function nicoDB(){
     return new Promise(function(res, rej){
         try{
-            var req = window.indexedDB.open('nicoDrawPanel', 4);
+            var req = window.indexedDB.open('nicoDrawPanel', 5);
             req.onupgradeneeded = function(){
                 try{
                     var db = req.result;
@@ -4686,6 +4707,7 @@ function nicoDB(){
                     if(!db.objectStoreNames.contains('gallery')) db.createObjectStore('gallery');
                     if(!db.objectStoreNames.contains('profile')) db.createObjectStore('profile');
                     if(!db.objectStoreNames.contains('playlists')) db.createObjectStore('playlists');
+                    if(!db.objectStoreNames.contains('audio')) db.createObjectStore('audio');
                 }catch(e){}
             };
             req.onsuccess = function(){ res(req.result); };
@@ -4700,6 +4722,18 @@ function nicoIdbSet(store, key, dataURL){
                 var tx = db.transaction(store, 'readwrite');
                 tx.objectStore(store).put(dataURL, key);
                 tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); };
+            }catch(e){ rej(e); }
+        });
+    });
+}
+function nicoIdbGet(store, key){
+    return nicoDB().then(function(db){
+        return new Promise(function(res, rej){
+            try{
+                var tx = db.transaction(store, 'readonly');
+                var rq = tx.objectStore(store).get(key);
+                rq.onsuccess = function(){ res(rq.result); };
+                rq.onerror = function(){ rej(rq.error); };
             }catch(e){ rej(e); }
         });
     });
@@ -4732,6 +4766,295 @@ function nicoIdbAll(store){
         });
     });
 }
+
+/* ===== 全曲本地缓存：IndexedDB(store: audio) + LRU + 单队列低优先级下载 ===== */
+var NICO_AU_IDX_KEY = 'nico-au-index';
+var NICO_AU_MAX_ITEMS = 80;
+var NICO_AU_MAX_BYTES = 900 * 1024 * 1024;
+var NICO_AU_MAX_FILE = 60 * 1024 * 1024;
+var nicoAuIndex = {};
+var nicoAuKnown = {};
+var nicoAuMem = {};
+var nicoAuMemQ = [];
+var nicoAuBytes = 0;
+var nicoAuQ = [];
+var nicoAuQueued = {};
+var nicoAuRun = false;
+
+(function nicoAuLoadIndex(){
+    try{
+        var raw = localStorage.getItem(NICO_AU_IDX_KEY);
+        if(!raw) return;
+        var o = JSON.parse(raw) || {};
+        for(var k in o){
+            if(!o.hasOwnProperty(k)) continue;
+            nicoAuIndex[k] = o[k] || {};
+            nicoAuKnown[k] = 1;
+            nicoAuBytes += (o[k] && o[k].size) || 0;
+        }
+    }catch(e){}
+})();
+function nicoAuSaveIndex(){
+    try{
+        var o = {};
+        for(var k in nicoAuIndex){ if(nicoAuIndex.hasOwnProperty(k)) o[k] = nicoAuIndex[k]; }
+        localStorage.setItem(NICO_AU_IDX_KEY, JSON.stringify(o));
+    }catch(e){}
+}
+function nicoAuMemFree(sid){
+    var u = nicoAuMem[sid];
+    if(u){ try{ URL.revokeObjectURL(u); }catch(e){} delete nicoAuMem[sid]; }
+    var i = nicoAuMemQ.indexOf(sid);
+    if(i >= 0) nicoAuMemQ.splice(i, 1);
+}
+function nicoAuMemTouch(sid, url){
+    nicoAuMemFree(sid);
+    nicoAuMem[sid] = url;
+    nicoAuMemQ.push(sid);
+    while(nicoAuMemQ.length > 6) nicoAuMemFree(nicoAuMemQ[0]);
+}
+function nicoAuGet(sid){
+    sid = String(sid || '');
+    if(!sid) return Promise.resolve('');
+    if(nicoAuMem[sid]){
+        var i = nicoAuMemQ.indexOf(sid);
+        if(i >= 0){ nicoAuMemQ.splice(i, 1); nicoAuMemQ.push(sid); }
+        return Promise.resolve(nicoAuMem[sid]);
+    }
+    if(!nicoAuKnown[sid]) return Promise.resolve('');
+    return nicoIdbGet('audio', sid).then(function(rec){
+        if(!rec || !rec.blob){ delete nicoAuKnown[sid]; delete nicoAuIndex[sid]; nicoAuSaveIndex(); return ''; }
+        var u = '';
+        try{ u = URL.createObjectURL(rec.blob); }catch(e){ return ''; }
+        if(!u) return '';
+        nicoAuMemTouch(sid, u);
+        return u;
+    }).catch(function(){ return ''; });
+}
+function nicoAuBlobDur(blob){
+    return new Promise(function(res){
+        var u = '', el = null, done = false;
+        function fin(d){
+            if(done) return;
+            done = true;
+            try{ if(el){ el.onloadedmetadata = el.onerror = null; try{ el.removeAttribute('src'); }catch(e){} try{ el.load(); }catch(e){} } }catch(e){}
+            try{ if(u) URL.revokeObjectURL(u); }catch(e){}
+            res(d || 0);
+        }
+        try{
+            u = URL.createObjectURL(blob);
+            el = document.createElement('audio');
+            el.preload = 'metadata';
+            el.onloadedmetadata = function(){ fin(isFinite(el.duration) ? el.duration : 0); };
+            el.onerror = function(){ fin(0); };
+            el.src = u;
+            setTimeout(function(){ fin(0); }, 6000);
+        }catch(e){ fin(0); }
+    });
+}
+function nicoAuFetchBlob(url, maxBytes){
+    var cap = maxBytes || NICO_AU_MAX_FILE;
+    var ctl = null, tm = null;
+    try{ ctl = new AbortController(); }catch(e){}
+    tm = setTimeout(function(){ try{ if(ctl) ctl.abort(); }catch(e){} }, 120000);
+    var opt = { cache: 'no-store' };
+    if(ctl) opt.signal = ctl.signal;
+    return fetch(url, opt).then(function(r){
+        if(!r || !r.ok) throw new Error('http ' + (r ? r.status : '0'));
+        var ct = String((r.headers && r.headers.get && r.headers.get('content-type')) || '').toLowerCase();
+        if(ct.indexOf('text/html') >= 0 || ct.indexOf('json') >= 0) throw new Error('not audio');
+        var len = parseInt((r.headers && r.headers.get && r.headers.get('content-length')) || '0', 10);
+        if(len && len > cap) throw new Error('too big');
+        if(r.body && r.body.getReader && len > 0){
+            var reader = r.body.getReader(), chunks = [], got = 0;
+            return (function pump(){
+                return reader.read().then(function(step){
+                    if(step.done) return new Blob(chunks, { type: ct || 'audio/mpeg' });
+                    got += step.value.length;
+                    if(got > cap){ try{ reader.cancel(); }catch(e){} throw new Error('too big'); }
+                    chunks.push(step.value);
+                    return pump();
+                });
+            })();
+        }
+        return r.blob();
+    }).finally(function(){ clearTimeout(tm); });
+}
+function nicoAuTrim(){
+    var keys = Object.keys(nicoAuIndex);
+    if(keys.length <= NICO_AU_MAX_ITEMS && nicoAuBytes <= NICO_AU_MAX_BYTES) return;
+    keys.sort(function(a, b){ return ((nicoAuIndex[a] && nicoAuIndex[a].ts) || 0) - ((nicoAuIndex[b] && nicoAuIndex[b].ts) || 0); });
+    var i = 0;
+    while(i < keys.length && (Object.keys(nicoAuIndex).length > NICO_AU_MAX_ITEMS || nicoAuBytes > NICO_AU_MAX_BYTES)){
+        var sid = keys[i++];
+        var rec = nicoAuIndex[sid];
+        if(!rec) continue;
+        nicoAuBytes -= (rec.size || 0);
+        delete nicoAuIndex[sid];
+        delete nicoAuKnown[sid];
+        nicoAuMemFree(sid);
+        nicoIdbDel('audio', sid).catch(function(){});
+    }
+    if(nicoAuBytes < 0) nicoAuBytes = 0;
+    nicoAuSaveIndex();
+}
+function nicoAuStore(sid, blob, meta){
+    sid = String(sid || '');
+    if(!sid || !blob || !blob.size) return Promise.resolve(false);
+    var rec = { blob: blob, size: blob.size, ts: Date.now(), dur: (meta && meta.dur) || 0, name: (meta && meta.name) || '' };
+    function ok(){
+        var old = nicoAuIndex[sid];
+        if(old) nicoAuBytes -= (old.size || 0);
+        nicoAuIndex[sid] = { size: rec.size, ts: rec.ts, dur: rec.dur, name: rec.name };
+        nicoAuKnown[sid] = 1;
+        nicoAuBytes += rec.size;
+        nicoAuSaveIndex();
+        nicoAuTrim();
+        return true;
+    }
+    return nicoIdbSet('audio', sid, rec).then(ok).catch(function(){
+        var keys = Object.keys(nicoAuIndex).sort(function(a, b){ return ((nicoAuIndex[a] && nicoAuIndex[a].ts) || 0) - ((nicoAuIndex[b] && nicoAuIndex[b].ts) || 0); });
+        var kill = keys.slice(0, Math.max(1, Math.ceil(keys.length / 2)));
+        for(var i = 0; i < kill.length; i++){
+            var k = kill[i], r = nicoAuIndex[k];
+            if(r) nicoAuBytes -= (r.size || 0);
+            delete nicoAuIndex[k];
+            delete nicoAuKnown[k];
+            nicoAuMemFree(k);
+            nicoIdbDel('audio', k).catch(function(){});
+        }
+        if(nicoAuBytes < 0) nicoAuBytes = 0;
+        nicoAuSaveIndex();
+        return nicoIdbSet('audio', sid, rec).then(ok).catch(function(){ return false; });
+    });
+}
+function nicoAuNotify(sid, job, dur){
+    try{
+        var cur = playlist[cIdx];
+        if(!cur || String(cur.sid || '') !== String(sid)) return;
+        var nm = (job && job.name) || cur.name || '这首';
+        nicoShowToast('「' + nm + '」已全曲缓存到本地' + (dur ? '（' + Math.round(dur) + 's）' : ''), null, null, 1500);
+    }catch(e){}
+}
+function nicoAuDo(sid, job){
+    if(!job || !job.url) return Promise.resolve();
+    if(nicoAuKnown[sid]) return Promise.resolve();
+    return nicoAuFetchBlob(job.url, NICO_AU_MAX_FILE).then(function(blob){
+        return nicoAuBlobDur(blob).then(function(d){
+            var expect = job.dur || 0;
+            if(d && d < 45 && expect > 90) return false;
+            if(!d && expect > 90 && blob.size < expect * 3000) return false;
+            return nicoAuStore(sid, blob, { dur: Math.round(d || expect || 0), name: job.name }).then(function(ok){
+                if(ok) nicoAuNotify(sid, job, d || expect);
+                return ok;
+            });
+        });
+    }).catch(function(){ return false; });
+}
+function nicoAuKick(){
+    if(nicoAuRun || !nicoAuQ.length) return;
+    try{
+        var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if(c && (c.saveData || /(^|-)2g$/i.test(String(c.effectiveType || '')))){ nicoAuQueued = {}; nicoAuQ.length = 0; return; }
+    }catch(e){}
+    try{
+        if(au && !au.paused && !(au.currentTime > 15)){
+            setTimeout(function(){ try{ nicoAuKick(); }catch(e){} }, 8000);
+            return;
+        }
+    }catch(e){}
+    nicoAuRun = true;
+    var sid = nicoAuQ.shift();
+    var job = nicoAuQueued[sid];
+    delete nicoAuQueued[sid];
+    setTimeout(function(){
+        var p;
+        try{ p = nicoAuDo(sid, job); }catch(e){ p = Promise.resolve(); }
+        p.then(function(){}, function(){}).then(function(){ nicoAuRun = false; nicoAuKick(); });
+    }, 1200);
+}
+function nicoAuQueue(sid, url, dur, name){
+    sid = String(sid || '');
+    url = String(url || '');
+    if(!sid || !url) return;
+    if(/^blob:/i.test(url)) return;
+    if(nicoAuKnown[sid] || nicoAuQueued[sid]) return;
+    nicoAuQueued[sid] = { url: url, dur: dur || 0, name: name || '' };
+    nicoAuQ.push(sid);
+    nicoAuKick();
+}
+var nicoAuSwapping = false;
+var nicoSwapGuardUntil = 0;
+function nicoAuSrcOf(s){
+    try{
+        if(s && s._blob && nicoAuMem[String(s.sid || '')] === s._blob) return s._blob;
+    }catch(e){}
+    return s ? (s.url || '') : '';
+}
+function nicoAuBackfill(){
+    try{
+        var list = [], i;
+        for(i = 0; i < playlist.length && list.length < 6; i++){
+            var s = playlist[i];
+            if(!s || !s.sid) continue;
+            var k = String(s.sid);
+            if(nicoAuKnown[k] || nicoAuQueued[k]) continue;
+            list.push(s);
+        }
+        if(!list.length) return;
+        var t = 0;
+        list.forEach(function(s){
+            setTimeout(function(){
+                try{
+                    var k = String(s.sid);
+                    if(nicoAuKnown[k] || nicoAuQueued[k]) return;
+                    if(s.url && /^https?:/i.test(s.url)){ nicoAuQueue(k, s.url, s.dur || 0, s.name); return; }
+                    nicoResolveByNeteaseId(s.sid).then(function(u){
+                        if(u) nicoAuQueue(k, u, s.dur || 0, s.name);
+                    }).catch(function(){});
+                }catch(e){}
+            }, 2000 + (t++) * 2500);
+        });
+    }catch(e){}
+}
+function nicoAuTrySwap(s){
+    if(!s) return;
+    var sid = s && s.sid ? String(s.sid) : '';
+    if(!sid || !nicoAuKnown[sid] || nicoAuSwapping) return;
+    nicoAuGet(sid).then(function(u){
+        if(!u) return;
+        if(playlist[cIdx] !== s) return;
+        if(au.src === u) return;
+        nicoAuSwapping = true;
+        var t = 0, playing = false;
+        try{ t = au.currentTime || 0; playing = !au.paused; }catch(e){}
+        try{
+            au.src = u;
+            au.load();
+            s._blob = u;
+            if(t > 0.3){ try{ au.currentTime = t; }catch(e){} }
+            if(playing){ try{ pPlay(); }catch(e){} }
+        }catch(e){}
+        nicoAuSwapping = false;
+    }).catch(function(){ nicoAuSwapping = false; });
+}
+try{
+    window.nicoAudioCache = {
+        stats: function(){ return { items: Object.keys(nicoAuIndex).length, bytes: nicoAuBytes, maxItems: NICO_AU_MAX_ITEMS, maxBytes: NICO_AU_MAX_BYTES }; },
+        clear: function(){
+            var keys = Object.keys(nicoAuIndex);
+            for(var i = 0; i < keys.length; i++){
+                nicoAuMemFree(keys[i]);
+                nicoIdbDel('audio', keys[i]).catch(function(){});
+                delete nicoAuIndex[keys[i]];
+                delete nicoAuKnown[keys[i]];
+            }
+            nicoAuBytes = 0;
+            nicoAuSaveIndex();
+            return keys.length;
+        }
+    };
+}catch(e){}
 
 function nicoCompress(imgData, cb, max){
     if(!max) max = 2560;
