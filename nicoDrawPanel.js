@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.39.2 已加载：网易云风格搜索条（单条输入，搜歌曲/歌手/歌单）+ V 全曲六通道择优 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.39.3 已加载：网易云风格搜索条（单条输入 + 全圆角搜索按钮）+ V 全曲六通道择优 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -51,7 +51,7 @@ var CSS = `
 .nico-ne-bar-ico{width:14px;height:14px;flex-shrink:0;color:var(--SmartThemeBodyColor,#111);opacity:.4;}
 .nico-m-src .nico-ne-bar input{flex:1;min-width:0;height:100%;background:transparent;border:none;border-radius:0;padding:0;font-size:12px;color:var(--SmartThemeBodyColor,#222);outline:none;box-shadow:none;}
 .nico-m-src .nico-ne-bar input:focus{background:transparent;box-shadow:none;}
-.nico-m-src .nico-ne-go{height:24px;border-radius:13px;padding:0 12px;min-width:auto;font-size:11px;letter-spacing:.2px;flex-shrink:0;}
+.nico-m-src .nico-ne-go,.nico-m-src .nico-ne-bar .nico-ne-go{height:26px;border-radius:999px!important;padding:0 13px;min-width:auto;font-size:11px;font-weight:700;letter-spacing:.2px;flex-shrink:0;border:none;line-height:1;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;}
 .nico-m-src .nico-ne-pl-btn{height:34px;background:transparent;border:none;color:var(--SmartThemeBodyColor,#111);opacity:.62;padding:0 2px;min-width:auto;font-size:11px;font-weight:600;letter-spacing:.4px;flex-shrink:0;}
 .nico-m-src .nico-ne-pl-btn:active{transform:scale(.94);opacity:.9;}
 .nico-m-id{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;}
