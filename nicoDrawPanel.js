@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.40.0 已加载：全曲本地缓存（IndexedDB，试听不入库）+ 网易云风格搜索条 + V 全曲六通道择优（含 60s 试听自动补全）+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.41.0 已加载：搜索结果分页加载更多（不再只有 30 条）+ 歌单曲目放到 200 首 + 全曲本地缓存 + V 全曲六通道择优+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -99,6 +99,9 @@ var CSS = `
 .nico-ne-pl-act button{flex:1;background:var(--SmartThemeChatTintColor,#f0f0f2);border:none;border-radius:8px;padding:5px 0;font-size:10px;font-weight:700;color:var(--SmartThemeBodyColor,#111);cursor:pointer;transition:transform .18s;}
 .nico-ne-pl-act button:active{transform:scale(.96);}
 .nico-ne-more{font-size:10px;opacity:.45;padding:5px 2px;text-align:center;}
+.nico-ne-more-btn{opacity:.9;font-size:11px;font-weight:600;padding:9px 2px;cursor:pointer;color:var(--SmartThemeBodyColor,#111);border-bottom:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.05));transition:opacity .15s;}
+.nico-ne-more-btn:active{opacity:.5;}
+.nico-ne-more-btn.on{opacity:.4;}
 .nico-m-tit{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;color:var(--SmartThemeBodyColor,#111);}
 .nico-m-tmr{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--SmartThemeBodyColor,#000);font-weight:500;}
 .nico-m-tmr input[type="number"]::-webkit-inner-spin-button,
@@ -2805,7 +2808,7 @@ function nicoNePlBodyHtml(pid){
             + '<span class="nico-ne-rl" data-trl="' + pid + '|' + i + '" title="重新读取全曲">↻</span>'
             + '</div>');
     }
-    if(arr.length >= 60) h.push('<div class="nico-ne-more">仅显示前 60 首</div>');
+    if(arr.length >= 200) h.push('<div class="nico-ne-more">已显示前 200 首</div>');
     return h.join('');
 }
 
@@ -2831,7 +2834,8 @@ function nicoNeRenderPls(){
 
 function nicoNeRepaintPls(){
     var st = resDom.scrollTop;
-    resDom.innerHTML = nicoNeRenderPls();
+    var foot = (nicoSrchTab === 'pl' && nicoNePls.length) ? nicoNeFootHtml('pl') : '';
+    resDom.innerHTML = nicoNeRenderPls() + foot;
     resDom.scrollTop = st;
 }
 
@@ -2841,12 +2845,12 @@ function nicoNeLoadTracks(pid){
     nicoNeJson('playlist/track/all?id=' + pid + '&limit=200&offset=0', 8000).then(function(j){
         var songs = (j && j.songs) || null;
         if(songs && songs.length){
-            nicoNePlTracks[pid] = nicoNeMapSongs(songs).slice(0, 60);
+            nicoNePlTracks[pid] = nicoNeMapSongs(songs).slice(0, 200);
             return true;
         }
         return nicoNeJson('playlist/detail?id=' + pid, 8000).then(function(d){
             var tr = (d && d.playlist && d.playlist.tracks) || [];
-            nicoNePlTracks[pid] = nicoNeMapSongs(tr).slice(0, 60);
+            nicoNePlTracks[pid] = nicoNeMapSongs(tr).slice(0, 200);
             return true;
         });
     }).catch(function(){
@@ -3036,16 +3040,42 @@ function nicoNeBatch(pid, autoplay){
     });
 }
 
-function nicoNeSearch(keyword, tab){
+var NICO_NE_PAGE = 30;
+var nicoNePage = { kw: '', tab: 'song', offset: 0, total: 0, more: false, busy: false };
+var nicoNeMemo = {}, nicoNeMemoN = 0;
+function nicoNeMemoGet(k){
+    var m = nicoNeMemo[k];
+    if(m && (Date.now() - m.t) < 120000) return m;
+    if(m) delete nicoNeMemo[k];
+    return null;
+}
+function nicoNeMemoSet(k, raw, total){
+    if(nicoNeMemoN > 40){ nicoNeMemo = {}; nicoNeMemoN = 0; }
+    nicoNeMemo[k] = { t: Date.now(), list: raw, total: total || 0 };
+    nicoNeMemoN++;
+}
+function nicoNeSearch(keyword, tab, offset, limit){
+    offset = offset || 0;
+    var lim = limit || NICO_NE_PAGE;
     var path = 'cloudsearch?keywords=' + encodeURIComponent(keyword)
         + '&type=' + (tab === 'pl' ? 1000 : 1)
-        + '&limit=' + (tab === 'pl' ? 24 : 30) + '&offset=0';
-    return nicoNeJson(path, 7000).then(function(j){
+        + '&limit=' + lim + '&offset=' + offset;
+    return nicoNeJson(path, 8000).then(function(j){
         if(!j) return null;
         var r = j.result || {};
-        if(tab === 'pl') return r.playlists || [];
-        return r.songs || [];
+        var total = tab === 'pl' ? (Number(r.playlistCount) || 0) : (Number(r.songCount) || 0);
+        if(offset === 0) nicoNePage.total = total;
+        var list = tab === 'pl' ? (r.playlists || []) : (r.songs || []);
+        if(list.length < lim) nicoNePage.more = false;
+        return list;
     });
+}
+function nicoNeFootHtml(tab){
+    var got = (tab === 'pl') ? nicoNePls.length : nicoNeSongs.length;
+    var tot = nicoNePage.total || 0;
+    var cnt = '<span>已显示 ' + got + (tot ? ' / 共 ' + tot : '') + (tab === 'pl' ? ' 个歌单' : ' 首') + '</span>';
+    if(nicoNePage.more) return '<div class="nico-ne-more nico-ne-more-btn" data-more="1">加载更多</div><div class="nico-ne-more">' + cnt + '</div>';
+    return '<div class="nico-ne-more">' + cnt + '（已全部）</div>';
 }
 
 function nicoNeHint(txt){
@@ -3069,10 +3099,19 @@ function nicoNeSearchRun(){
     muAbortAll();
     var myTicket = ++muSearchTicket;
     muLastQuery = { name: q, artist: art };
+    nicoNePage = { kw: kw, tab: tab, offset: 0, total: 0, more: true, busy: false };
     sBtn.disabled = true; sBtn.textContent = '…';
     titD.textContent = '搜索中...';
-    resDom.innerHTML = ''; resDom.classList.remove('show');
-    nicoNeSearch(kw, tab).then(function(list){
+    var mk = tab + '|' + kw;
+    var hit = nicoNeMemoGet(mk);
+    if(hit){
+        nicoNePage.total = hit.total || 0;
+        nicoNePage.more = hit.total ? hit.list.length < hit.total : hit.list.length >= NICO_NE_PAGE;
+        nicoNeRenderList(hit.list, tab, kw);
+        sBtn.disabled = false; sBtn.textContent = '搜索';
+        return;
+    }
+    nicoNeSearch(kw, tab, 0, NICO_NE_PAGE).then(function(list){
         if(myTicket !== muSearchTicket) return;
         sBtn.disabled = false; sBtn.textContent = '搜索';
         if(list === null){ nicoNeFallback(q, art, '网易云接口无响应'); return; }
@@ -3082,22 +3121,67 @@ function nicoNeSearchRun(){
             resDom.classList.add('show');
             return;
         }
-        if(tab === 'pl'){
-            nicoNePls = list.map(nicoNePlOf);
-            resDom.innerHTML = nicoNeRenderPls();
-            titD.textContent = '歌单 ' + nicoNePls.length + ' 个';
-        }else{
-            nicoNeSongs = list.map(nicoNeSongOf);
-            resDom.innerHTML = nicoNeRenderSongs();
-            titD.textContent = '单曲 ' + nicoNeSongs.length + ' 个';
-        }
-        resDom.classList.add('show');
-        resDom.scrollTop = 0;
-        nicoNeHint(tab === 'pl' ? '网易云歌单' : '网易云单曲');
+        nicoNeMemoSet(mk, list, nicoNePage.total);
+        nicoNeRenderList(list, tab, kw);
     }).catch(function(){
         if(myTicket !== muSearchTicket) return;
         sBtn.disabled = false; sBtn.textContent = '搜索';
         nicoNeFallback(q, art, '网易云接口连不上');
+    });
+}
+function nicoNeRenderList(list, tab, kw){
+    if(tab === 'pl'){
+        nicoNePls = list.map(nicoNePlOf);
+        nicoNePage.offset = nicoNePls.length;
+        if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
+        resDom.innerHTML = nicoNeRenderPls() + nicoNeFootHtml('pl');
+        titD.textContent = '歌单 ' + nicoNePls.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
+    }else{
+        nicoNeSongs = list.map(nicoNeSongOf);
+        nicoNePage.offset = nicoNeSongs.length;
+        if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
+        resDom.innerHTML = nicoNeRenderSongs() + nicoNeFootHtml('song');
+        titD.textContent = '单曲 ' + nicoNeSongs.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
+    }
+    resDom.classList.add('show');
+    if(nicoNePage.offset <= NICO_NE_PAGE) resDom.scrollTop = 0;
+    nicoNeHint(tab === 'pl' ? '网易云歌单' : '网易云单曲');
+}
+function nicoNeLoadMore(){
+    if(nicoNePage.busy || !nicoNePage.more) return;
+    var tab = nicoNePage.tab, kw = nicoNePage.kw;
+    if(!kw) return;
+    nicoNePage.busy = true;
+    var got = (tab === 'pl') ? nicoNePls.length : nicoNeSongs.length;
+    var btn = resDom.querySelector('[data-more]');
+    if(btn){ btn.classList.add('on'); btn.textContent = '加载中…'; }
+    var myTicket = muSearchTicket;
+    nicoNeSearch(kw, tab, got, NICO_NE_PAGE).then(function(list){
+        nicoNePage.busy = false;
+        if(myTicket !== muSearchTicket) return;
+        if(!list){ nicoShowToast('加载更多失败，稍后再点一次'); if(btn){ btn.classList.remove('on'); btn.textContent = '加载更多'; } return; }
+        if(list.length < NICO_NE_PAGE) nicoNePage.more = false;
+        if(tab === 'pl'){
+            nicoNePls = nicoNePls.concat(list.map(nicoNePlOf));
+            nicoNePage.offset = nicoNePls.length;
+            if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
+            var st = resDom.scrollTop;
+            resDom.innerHTML = nicoNeRenderPls() + nicoNeFootHtml('pl');
+            resDom.scrollTop = st;
+            titD.textContent = '歌单 ' + nicoNePls.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
+        }else{
+            nicoNeSongs = nicoNeSongs.concat(list.map(nicoNeSongOf));
+            nicoNePage.offset = nicoNeSongs.length;
+            if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
+            var st2 = resDom.scrollTop;
+            resDom.innerHTML = nicoNeRenderSongs() + nicoNeFootHtml('song');
+            resDom.scrollTop = st2;
+            titD.textContent = '单曲 ' + nicoNeSongs.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
+        }
+    }).catch(function(){
+        nicoNePage.busy = false;
+        nicoShowToast('加载更多失败，稍后再点一次');
+        if(btn){ btn.classList.remove('on'); btn.textContent = '加载更多'; }
     });
 }
 
@@ -3117,6 +3201,13 @@ if(nicoNeTabs) nicoNeTabs.addEventListener('click', function(e){
 if(resDom) resDom.addEventListener('click', function(e){
     var t = e.target;
     if(!t || !t.closest) return;
+    var moreBtn = t.closest('[data-more]');
+    if(moreBtn){
+        e.stopPropagation();
+        e.preventDefault();
+        nicoNeLoadMore();
+        return;
+    }
     var plAct = t.closest('[data-plact]');
     if(plAct){
         e.stopPropagation();
