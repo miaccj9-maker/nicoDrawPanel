@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.39.1 已加载：V 全曲六通道择优（iarc 真链 / iarc 端点 / qijieya / injahow / gdstudio / NCM，按实测时长取最长，30s 试听不再抢位）+ 网易云直连搜索（单曲 / 歌单）+ 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.39.2 已加载：网易云风格搜索条（单条输入，搜歌曲/歌手/歌单）+ V 全曲六通道择优 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -46,6 +46,14 @@ var CSS = `
 .nico-m-src button:active{transform:scale(0.92);}
 .nico-m-src button:disabled{opacity:.6;cursor:default;}
 .nico-m-src .nico-m-artist{flex:0 0 92px;min-width:0;}
+.nico-ne-bar{flex:1;min-width:0;display:flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 11px;border-radius:17px;background:var(--SmartThemeChatTintColor,#f0f0f2);transition:background .2s,box-shadow .2s;}
+.nico-ne-bar:focus-within{background:var(--SmartThemeChatTintColor,#e8e8eb);box-shadow:inset 0 0 0 1px var(--SmartThemeBorderColor,rgba(0,0,0,0.1));}
+.nico-ne-bar-ico{width:14px;height:14px;flex-shrink:0;color:var(--SmartThemeBodyColor,#111);opacity:.4;}
+.nico-m-src .nico-ne-bar input{flex:1;min-width:0;height:100%;background:transparent;border:none;border-radius:0;padding:0;font-size:12px;color:var(--SmartThemeBodyColor,#222);outline:none;box-shadow:none;}
+.nico-m-src .nico-ne-bar input:focus{background:transparent;box-shadow:none;}
+.nico-m-src .nico-ne-go{height:24px;border-radius:13px;padding:0 12px;min-width:auto;font-size:11px;letter-spacing:.2px;flex-shrink:0;}
+.nico-m-src .nico-ne-pl-btn{height:34px;background:transparent;border:none;color:var(--SmartThemeBodyColor,#111);opacity:.62;padding:0 2px;min-width:auto;font-size:11px;font-weight:600;letter-spacing:.4px;flex-shrink:0;}
+.nico-m-src .nico-ne-pl-btn:active{transform:scale(.94);opacity:.9;}
 .nico-m-id{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;}
 .nico-m-id button{background:var(--SmartThemeBodyColor,#111);color:var(--SmartThemeBlurTintColor,#fff);border:none;border-radius:12px;padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:0.5px;cursor:pointer;transition:all .2s cubic-bezier(0.25,0.8,0.25,1);flex-shrink:0;}
 .nico-m-id button:active{transform:scale(0.92);}
@@ -437,10 +445,13 @@ panel.innerHTML=`
           <span class="nico-m-vol-v" id="nico-mu-vol-v">100%</span>
         </div>
         <div class="nico-m-src">
-          <input type="text" id="nico-mu-search-in" placeholder="歌名" autocomplete="off" />
-          <input type="text" id="nico-mu-artist-in" class="nico-m-artist" placeholder="歌手" autocomplete="off" />
-          <button id="nico-mu-search-btn" type="button">搜</button>
-          <button id="nico-mu-pl-btn" type="button" title="打开歌单中心（角色歌单 / 我的歌单）">歌单</button>
+          <div class="nico-ne-bar">
+            <svg class="nico-ne-bar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="M16.1 16.1L21 21"/></svg>
+            <input type="text" id="nico-mu-search-in" placeholder="搜索歌曲、歌手、歌单" autocomplete="off" />
+            <button id="nico-mu-search-btn" type="button" class="nico-ne-go">搜索</button>
+          </div>
+          <input type="text" id="nico-mu-artist-in" class="nico-m-artist" style="display:none;" autocomplete="off" />
+          <button id="nico-mu-pl-btn" type="button" class="nico-ne-pl-btn" title="打开歌单中心（角色歌单 / 我的歌单）">歌单</button>
         </div>
         <div class="nico-m-tabs" id="nico-mu-tabs">
           <button class="nico-m-tab on" type="button" data-tab="song">单曲</button>
@@ -2628,7 +2639,7 @@ function doSearchLegacy(q, art){
 
         if(!firstArrived){
             firstArrived = true;
-            sBtn.disabled = false; sBtn.textContent = '搜';
+            sBtn.disabled = false; sBtn.textContent = '搜索';
             resDom.innerHTML = '';
         }
         if(hit) appendSearchResult(hit);
@@ -2641,7 +2652,7 @@ function doSearchLegacy(q, art){
         resDom.classList.add('show');
     }).then(function(hits){
         if(myTicket !== muSearchTicket) return;
-        sBtn.disabled = false; sBtn.textContent = '搜';
+        sBtn.disabled = false; sBtn.textContent = '搜索';
         if(!hits || !hits.length){
             titD.textContent = '未找到音源';
             var empty = document.createElement('div'); empty.className = 'nico-m-res-it';
@@ -3042,7 +3053,7 @@ function nicoNeSearchRun(){
     resDom.innerHTML = ''; resDom.classList.remove('show');
     nicoNeSearch(kw, tab).then(function(list){
         if(myTicket !== muSearchTicket) return;
-        sBtn.disabled = false; sBtn.textContent = '搜';
+        sBtn.disabled = false; sBtn.textContent = '搜索';
         if(list === null){ nicoNeFallback(q, art, '网易云接口无响应'); return; }
         if(!list.length){
             titD.textContent = '没搜到';
@@ -3064,7 +3075,7 @@ function nicoNeSearchRun(){
         nicoNeHint(tab === 'pl' ? '网易云歌单' : '网易云单曲');
     }).catch(function(){
         if(myTicket !== muSearchTicket) return;
-        sBtn.disabled = false; sBtn.textContent = '搜';
+        sBtn.disabled = false; sBtn.textContent = '搜索';
         nicoNeFallback(q, art, '网易云接口连不上');
     });
 }
