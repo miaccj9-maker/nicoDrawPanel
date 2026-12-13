@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.41.0 已加载：搜索结果分页加载更多（不再只有 30 条）+ 歌单曲目放到 200 首 + 全曲本地缓存 + V 全曲六通道择优+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.42.0 已加载：播放列表封面卡片（封面+歌名+歌手，懒加载缩略图）+ 搜索结果分页加载更多 + 全曲本地缓存 + V 全曲六通道择优+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -122,6 +122,12 @@ var CSS = `
 .nico-s-it:hover{background:var(--SmartThemeChatTintColor,rgba(0,0,0,0.03));}
 .nico-s-it.on{color:var(--SmartThemeBodyColor,#000);font-weight:700;background:var(--SmartThemeChatTintColor,rgba(0,0,0,0.04));}
 .nico-s-it .nico-s-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nico-s-cv{width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--SmartThemeChatTintColor,rgba(0,0,0,0.05));display:block;}
+.nico-s-cv.ph{display:flex;align-items:center;justify-content:center;font-size:15px;opacity:.35;}
+.nico-s-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.nico-s-t1{font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nico-s-t2{font-size:10px;line-height:1.3;opacity:.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nico-s-it.on .nico-s-t2{opacity:.62;}
 .nico-s-del{flex-shrink:0;font-size:13px;line-height:1;color:var(--SmartThemeBodyColor,#000);cursor:pointer;padding:2px 5px;border-radius:4px;opacity:0;transition:opacity .2s,color .2s;background:none;border:none;}
 .nico-s-it:hover .nico-s-del{opacity:1;}
 .nico-s-del:active{color:var(--nico-ink);opacity:1;}
@@ -939,13 +945,13 @@ var savedPl = null;
 try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.parse(_raw); }catch(e){ savedPl = null; }
 var playlist = [];
 if(savedPl && savedPl.length){
-    for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || '', dur: savedPl[_si].dur || 0}); }
+    for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || '', dur: savedPl[_si].dur || 0, pic: savedPl[_si].pic || ''}); }
 } else {
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
 function nicoSavePlaylist(){
     try{
-        localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0}; })));
+        localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
     }catch(e){}
 }
 function removeTrack(idx){
@@ -970,15 +976,46 @@ function removeTrack(idx){
     if(wasCur && wasPlaying){ try{ pPlay(); }catch(e){} }
     nicoShowToast('已移除');
 }
+function nicoCvSrc(u){
+    u = String(u || '').replace(/^http:\/\//, 'https://');
+    if(!u) return '';
+    if(u.indexOf('?') < 0) u += '?param=96y96';
+    return u;
+}
 function buildList(){
-    lDom.innerHTML = '';
+    var frag = document.createDocumentFragment();
     for(var i=0; i<playlist.length; i++){
         var s = playlist[i];
         var d = document.createElement('div');
         d.className = 'nico-s-it' + (i===cIdx ? ' on':'');
-        var nm = document.createElement('span'); nm.className = 'nico-s-nm';
-        nm.textContent = (i+1)+". "+s.name + (s.artist ? ' - '+s.artist : '');
-        d.appendChild(nm);
+        var cv = nicoCvSrc(s.pic);
+        if(cv){
+            var img = document.createElement('img');
+            img.className = 'nico-s-cv';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.alt = '';
+            img.src = cv;
+            if(s.sid) img.setAttribute('data-sid', String(s.sid));
+            d.appendChild(img);
+        }else{
+            var ph = document.createElement('div');
+            ph.className = 'nico-s-cv ph';
+            ph.textContent = '♪';
+            if(s.sid) ph.setAttribute('data-ph', String(s.sid));
+            d.appendChild(ph);
+        }
+        var tx = document.createElement('div');
+        tx.className = 'nico-s-tx';
+        var t1 = document.createElement('div');
+        t1.className = 'nico-s-t1';
+        t1.textContent = (i+1) + '. ' + (s.name || '');
+        var t2 = document.createElement('div');
+        t2.className = 'nico-s-t2';
+        t2.textContent = s.artist || '未知歌手';
+        tx.appendChild(t1);
+        tx.appendChild(t2);
+        d.appendChild(tx);
         var pladd = document.createElement('button'); pladd.type = 'button';
         pladd.className = 'nico-s-pl'; pladd.textContent = '＋'; pladd.title = '把这首歌加入歌单';
         (function(song){
@@ -1001,8 +1038,50 @@ function buildList(){
             del.addEventListener('click', function(e){ e.stopPropagation(); removeTrack(idx); });
         })(i);
         d.appendChild(del);
-        lDom.appendChild(d);
+        frag.appendChild(d);
     }
+    lDom.innerHTML = '';
+    lDom.appendChild(frag);
+}
+var nicoCvAsked = {};
+function nicoCvBackfill(){
+    var ids = [], i, s;
+    for(i = 0; i < playlist.length && ids.length < 50; i++){
+        s = playlist[i];
+        if(!s || !s.sid || s.pic) continue;
+        if(nicoCvAsked[s.sid]) continue;
+        nicoCvAsked[s.sid] = 1;
+        ids.push(String(s.sid));
+    }
+    if(!ids.length) return;
+    nicoNeJson('song/detail?ids=' + ids.join(','), 9000).then(function(j){
+        var songs = (j && j.songs) || [], map = {}, k;
+        for(k = 0; k < songs.length; k++){
+            var pu = (songs[k].al && songs[k].al.picUrl) || '';
+            if(pu) map[String(songs[k].id)] = pu;
+        }
+        var changed = false;
+        for(var n = 0; n < playlist.length; n++){
+            var it = playlist[n];
+            if(!it || !it.sid || it.pic) continue;
+            var p2 = map[String(it.sid)];
+            if(!p2) continue;
+            it.pic = p2;
+            changed = true;
+            var oldPh = lDom.querySelector('[data-ph="' + String(it.sid) + '"]');
+            if(oldPh){
+                var im = document.createElement('img');
+                im.className = 'nico-s-cv';
+                im.loading = 'lazy';
+                im.decoding = 'async';
+                im.alt = '';
+                im.src = nicoCvSrc(p2);
+                im.setAttribute('data-sid', String(it.sid));
+                oldPh.parentNode.replaceChild(im, oldPh);
+            }
+        }
+        if(changed) nicoSavePlaylist();
+    }).catch(function(){});
 }
 
 function nicoNormTitle(x){
@@ -1203,6 +1282,7 @@ function pPlay(){
 buildList();
 loadP();
 setTimeout(function(){ try{ nicoAuBackfill(); }catch(e){} }, 9000);
+setTimeout(function(){ try{ nicoCvBackfill(); }catch(e){} }, 3500);
 panel.querySelector('#nico-mu-play').onclick = function(){
     if(au.paused) { pPlay(); } else { au.pause(); uIcon(false); }
 };
@@ -2941,13 +3021,14 @@ function nicoNePlayItem(s, rowEl, wantCache){
         }
         var idx = nicoNeFindDup(s.id);
         if(idx < 0){
-            playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0 });
+            playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0, pic: s.pic || '' });
             idx = 0;
         }else{
             playlist[idx].url = u;
             playlist[idx].name = s.name;
             playlist[idx].artist = s.artist;
             if(!playlist[idx].dur && s.dur) playlist[idx].dur = s.dur;
+            if(!playlist[idx].pic && s.pic) playlist[idx].pic = s.pic;
         }
         cIdx = idx;
         buildList();
@@ -2973,13 +3054,14 @@ function nicoNeReloadItem(s, btn){
         if(!o || !o.url){ nicoShowToast('重新读取没拿到「' + (s.name || '') + '」的音源，稍后再点一次'); return; }
         var d = (o.dur && isFinite(o.dur)) ? Math.round(o.dur) : 0;
         if(idx < 0){
-            playlist.unshift({ name: s.name, artist: s.artist || '', url: o.url, sid: s.id, src: 'netease', dur: d || s.dur || 0 });
+            playlist.unshift({ name: s.name, artist: s.artist || '', url: o.url, sid: s.id, src: 'netease', dur: d || s.dur || 0, pic: s.pic || '' });
             idx = 0;
         }else{
             playlist[idx].url = o.url;
             playlist[idx].name = s.name;
             playlist[idx].artist = s.artist || '';
             if(d) playlist[idx].dur = d;
+            if(!playlist[idx].pic && s.pic) playlist[idx].pic = s.pic;
         }
         cIdx = idx;
         buildList();
@@ -3010,7 +3092,7 @@ function nicoNeBatch(pid, autoplay){
         var s = list[i++];
         return nicoNeUrlDeep(s).then(function(u){
             done++;
-            if(u) batch.push({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0 });
+            if(u) batch.push({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0, pic: s.pic || '' });
             else fail++;
             nicoShowToast('解析中 ' + done + '/' + list.length);
             return worker();
