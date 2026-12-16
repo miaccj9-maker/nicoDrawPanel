@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-try{console.log('%c[Nico-Draw-Panel] v1.42.0 已加载：播放列表封面卡片（封面+歌名+歌手，懒加载缩略图）+ 搜索结果分页加载更多 + 全曲本地缓存 + V 全曲六通道择优+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.43.0 已加载：搜索结果可收起 + 新搜索不再残留上一轮 + 结果去重与精准置顶 + 热更新钩子（window.nicoDrawPanel）+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -102,6 +103,12 @@ var CSS = `
 .nico-ne-more-btn{opacity:.9;font-size:11px;font-weight:600;padding:9px 2px;cursor:pointer;color:var(--SmartThemeBodyColor,#111);border-bottom:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.05));transition:opacity .15s;}
 .nico-ne-more-btn:active{opacity:.5;}
 .nico-ne-more-btn.on{opacity:.4;}
+.nico-ne-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:2px 2px 8px;margin-bottom:4px;background:var(--SmartThemeBlurTintColor,#fff);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,0.06));}
+.nico-ne-top-kw{flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--SmartThemeBodyColor,#111);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nico-ne-top-cnt{flex-shrink:0;font-size:10px;opacity:.55;color:var(--SmartThemeBodyColor,#111);font-variant-numeric:tabular-nums;}
+.nico-ne-top-x{flex-shrink:0;font-size:11px;font-weight:600;color:var(--SmartThemeBodyColor,#111);opacity:.9;background:rgba(127,127,127,.13);border:none;padding:5px 10px;border-radius:9px;cursor:pointer;line-height:1;transition:opacity .15s,transform .15s;}
+.nico-ne-top-x:active{opacity:.45;transform:scale(.94);}
+.nico-ne-skel{padding:14px 2px;font-size:11px;opacity:.42;text-align:center;}
 .nico-m-tit{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;color:var(--SmartThemeBodyColor,#111);}
 .nico-m-tmr{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--SmartThemeBodyColor,#000);font-weight:500;}
 .nico-m-tmr input[type="number"]::-webkit-inner-spin-button,
@@ -2913,10 +2920,8 @@ function nicoNeRenderPls(){
 }
 
 function nicoNeRepaintPls(){
-    var st = resDom.scrollTop;
     var foot = (nicoSrchTab === 'pl' && nicoNePls.length) ? nicoNeFootHtml('pl') : '';
-    resDom.innerHTML = nicoNeRenderPls() + foot;
-    resDom.scrollTop = st;
+    nicoNePaint(nicoNeRenderPls() + foot, true);
 }
 
 function nicoNeLoadTracks(pid){
@@ -3139,6 +3144,7 @@ function nicoNeMemoSet(k, raw, total){
 function nicoNeSearch(keyword, tab, offset, limit){
     offset = offset || 0;
     var lim = limit || NICO_NE_PAGE;
+    var pg = nicoNePage;
     var path = 'cloudsearch?keywords=' + encodeURIComponent(keyword)
         + '&type=' + (tab === 'pl' ? 1000 : 1)
         + '&limit=' + lim + '&offset=' + offset;
@@ -3146,9 +3152,9 @@ function nicoNeSearch(keyword, tab, offset, limit){
         if(!j) return null;
         var r = j.result || {};
         var total = tab === 'pl' ? (Number(r.playlistCount) || 0) : (Number(r.songCount) || 0);
-        if(offset === 0) nicoNePage.total = total;
+        if(offset === 0) pg.total = total;
         var list = tab === 'pl' ? (r.playlists || []) : (r.songs || []);
-        if(list.length < lim) nicoNePage.more = false;
+        if(list.length < lim) pg.more = false;
         return list;
     });
 }
@@ -3158,6 +3164,72 @@ function nicoNeFootHtml(tab){
     var cnt = '<span>已显示 ' + got + (tot ? ' / 共 ' + tot : '') + (tab === 'pl' ? ' 个歌单' : ' 首') + '</span>';
     if(nicoNePage.more) return '<div class="nico-ne-more nico-ne-more-btn" data-more="1">加载更多</div><div class="nico-ne-more">' + cnt + '</div>';
     return '<div class="nico-ne-more">' + cnt + '（已全部）</div>';
+}
+
+function nicoNeKwNow(){
+    var kw = "";
+    try{ kw = (sIn && sIn.value) ? sIn.value : ""; }catch(e){}
+    kw = String(kw || "").trim();
+    if(!kw){ try{ kw = (nicoNePage && nicoNePage.kw) || ""; }catch(e){} }
+    return kw;
+}
+function nicoNeHeadHtml(){
+    var pg = {};
+    try{ pg = nicoNePage || {}; }catch(e){}
+    var tab = (typeof nicoSrchTab === "string") ? nicoSrchTab : "song";
+    var n = (tab === "pl") ? ((nicoNePls && nicoNePls.length) || 0) : ((nicoNeSongs && nicoNeSongs.length) || 0);
+    var tot = Number(pg.total) || 0;
+    if(!n && !tot) return "";
+    return "<div class=\"nico-ne-top\">"
+        + "<span class=\"nico-ne-top-kw\">" + nicoNeEsc(nicoNeKwNow() || "搜索结果") + "</span>"
+        + "<span class=\"nico-ne-top-cnt\">" + n + (tot ? " / " + tot : "") + (tab === "pl" ? " 个" : " 首") + "</span>"
+        + "<button class=\"nico-ne-top-x\" type=\"button\" data-neclose=\"1\" title=\"收起搜索结果\">收起</button>"
+        + "</div>";
+}
+function nicoNePaint(body, keepScroll){
+    if(!resDom) return;
+    var st = keepScroll ? resDom.scrollTop : 0;
+    resDom.innerHTML = nicoNeHeadHtml() + (body || "");
+    resDom.scrollTop = st;
+    resDom.classList.add("show");
+}
+function nicoNeRank(arr, kw){
+    var seen = {}, out = [], i, s, k;
+    for(i = 0; i < arr.length; i++){
+        s = arr[i];
+        if(!s || !s.id) continue;
+        k = String(s.id);
+        if(seen[k]) continue;
+        seen[k] = 1;
+        out.push(s);
+    }
+    var nk = nicoNormTitle(kw);
+    if(nk){
+        var exact = [], rest = [];
+        for(i = 0; i < out.length; i++){
+            if(nicoNormTitle(out[i].name) === nk) exact.push(out[i]);
+            else rest.push(out[i]);
+        }
+        if(exact.length) out = exact.concat(rest);
+    }
+    return out;
+}
+function nicoNeCollapse(silent){
+    try{
+        if(resDom){
+            resDom.innerHTML = "";
+            resDom.classList.remove("show");
+            resDom.scrollTop = 0;
+        }
+        nicoNeSongs = []; nicoNePls = [];
+        nicoNePlTracks = {}; nicoNePlOpen = {};
+        nicoNePage = { kw: "", tab: (typeof nicoSrchTab === "string" ? nicoSrchTab : "song"), offset: 0, total: 0, more: false, busy: false };
+        try{ muAbortAll(); }catch(e){}
+        var cur = (typeof playlist !== "undefined" && playlist[cIdx]) ? playlist[cIdx] : null;
+        if(titD) titD.textContent = cur ? (cur.name + (cur.artist ? " - " + cur.artist : "")) : "歌单为空";
+        nicoNeHint(nicoSrchTab === "pl" ? "搜歌单" : "网易云搜索");
+    }catch(e){}
+    if(!silent){ try{ nicoShowToast("已收起搜索结果"); }catch(e){} }
 }
 
 function nicoNeHint(txt){
@@ -3182,6 +3254,12 @@ function nicoNeSearchRun(){
     var myTicket = ++muSearchTicket;
     muLastQuery = { name: q, artist: art };
     nicoNePage = { kw: kw, tab: tab, offset: 0, total: 0, more: true, busy: false };
+    nicoNeSongs = []; nicoNePls = []; nicoNePlTracks = {}; nicoNePlOpen = {};
+    if(resDom){
+        resDom.innerHTML = '<div class="nico-ne-skel">正在搜索「' + nicoNeEsc(kw) + '」…</div>';
+        resDom.classList.add('show');
+        resDom.scrollTop = 0;
+    }
     sBtn.disabled = true; sBtn.textContent = '…';
     titD.textContent = '搜索中...';
     var mk = tab + '|' + kw;
@@ -3216,17 +3294,16 @@ function nicoNeRenderList(list, tab, kw){
         nicoNePls = list.map(nicoNePlOf);
         nicoNePage.offset = nicoNePls.length;
         if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
-        resDom.innerHTML = nicoNeRenderPls() + nicoNeFootHtml('pl');
+        nicoNePaint(nicoNeRenderPls() + nicoNeFootHtml('pl'));
         titD.textContent = '歌单 ' + nicoNePls.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
     }else{
-        nicoNeSongs = list.map(nicoNeSongOf);
+        nicoNeSongs = nicoNeRank(list.map(nicoNeSongOf), kw);
         nicoNePage.offset = nicoNeSongs.length;
         if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
-        resDom.innerHTML = nicoNeRenderSongs() + nicoNeFootHtml('song');
+        nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'));
         titD.textContent = '单曲 ' + nicoNeSongs.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
     }
-    resDom.classList.add('show');
-    if(nicoNePage.offset <= NICO_NE_PAGE) resDom.scrollTop = 0;
+    if(nicoNePage.offset <= NICO_NE_PAGE){ try{ resDom.scrollTop = 0; }catch(e){} }
     nicoNeHint(tab === 'pl' ? '网易云歌单' : '网易云单曲');
 }
 function nicoNeLoadMore(){
@@ -3247,17 +3324,13 @@ function nicoNeLoadMore(){
             nicoNePls = nicoNePls.concat(list.map(nicoNePlOf));
             nicoNePage.offset = nicoNePls.length;
             if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
-            var st = resDom.scrollTop;
-            resDom.innerHTML = nicoNeRenderPls() + nicoNeFootHtml('pl');
-            resDom.scrollTop = st;
+            nicoNePaint(nicoNeRenderPls() + nicoNeFootHtml('pl'), true);
             titD.textContent = '歌单 ' + nicoNePls.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
         }else{
             nicoNeSongs = nicoNeSongs.concat(list.map(nicoNeSongOf));
             nicoNePage.offset = nicoNeSongs.length;
             if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
-            var st2 = resDom.scrollTop;
-            resDom.innerHTML = nicoNeRenderSongs() + nicoNeFootHtml('song');
-            resDom.scrollTop = st2;
+            nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'), true);
             titD.textContent = '单曲 ' + nicoNeSongs.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
         }
     }).catch(function(){
@@ -3283,6 +3356,8 @@ if(nicoNeTabs) nicoNeTabs.addEventListener('click', function(e){
 if(resDom) resDom.addEventListener('click', function(e){
     var t = e.target;
     if(!t || !t.closest) return;
+    var closeBtn = t.closest('[data-neclose]');
+    if(closeBtn){ e.stopPropagation(); e.preventDefault(); nicoNeCollapse(); return; }
     var moreBtn = t.closest('[data-more]');
     if(moreBtn){
         e.stopPropagation();
@@ -7682,4 +7757,84 @@ function GenerateFP(floatArray) {
 return {GenerateFP:GenerateFP,WASM_BINARY:WASM_BINARY};
 })();
 
+
+/* ===== 对外 API / 热更新钩子 ===== */
+var nicoTeardown = [];
+function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn); }
+var nicoDestroyed = false;
+var nicoHookMap = {};
+var nicoAPI = {
+    version: "1.43.0",
+    panelId: PANEL_ID,
+    cssId: CSS_ID,
+    panel: panel,
+    destroy: function(){ return nicoDestroy(); },
+    on: function(name, fn){
+        name = String(name || "");
+        if(!name || typeof fn !== "function") return function(){};
+        (nicoHookMap[name] = nicoHookMap[name] || []).push(fn);
+        return function(){ var a = nicoHookMap[name] || []; var i = a.indexOf(fn); if(i >= 0) a.splice(i, 1); };
+    },
+    emit: function(name, payload){
+        var a = nicoHookMap[String(name || "")] || [], i;
+        for(i = 0; i < a.length; i++){ try{ a[i](payload); }catch(e){} }
+    },
+    search: function(q, tab){
+        try{
+            if(q && sIn) sIn.value = q;
+            if(tab === "song" || tab === "pl") nicoSrchTab = tab;
+            nicoNeSearchRun();
+        }catch(e){}
+    },
+    collapse: function(){ try{ nicoNeCollapse(true); }catch(e){} },
+    play: function(){ try{ pPlay(); }catch(e){} },
+    pause: function(){ try{ au.pause(); uIcon(false); }catch(e){} },
+    setCssVars: function(obj){
+        try{
+            var el = document.getElementById(CSS_ID) || document.documentElement;
+            for(var k in obj){
+                if(!obj.hasOwnProperty(k)) continue;
+                el.style.setProperty(k.indexOf("--") === 0 ? k : ("--" + k), String(obj[k]));
+            }
+        }catch(e){}
+    }
+};
+function nicoDestroy(){
+    if(nicoDestroyed) return true;
+    nicoDestroyed = true;
+    var i;
+    for(i = nicoTeardown.length - 1; i >= 0; i--){ try{ nicoTeardown[i](); }catch(e){} }
+    nicoTeardown.length = 0;
+    try{ if(nicoKaTimer){ clearInterval(nicoKaTimer); nicoKaTimer = null; } }catch(e){}
+    try{ if(nicoKA){ nicoKA.onended = null; nicoKA.pause(); nicoKA.removeAttribute("src"); try{ nicoKA.load(); }catch(e){} } }catch(e){}
+    try{ if(window.__nico_ka_audio) window.__nico_ka_audio = null; }catch(e){}
+    try{ if(nicoKaOsc){ nicoKaOsc.stop(); } }catch(e){}
+    try{ if(nicoKaCtx && nicoKaCtx.state !== "closed"){ nicoKaCtx.close(); } }catch(e){}
+    try{ if(au){ au.onended = null; au.pause(); au.removeAttribute("src"); try{ au.load(); }catch(e){} } }catch(e){}
+    try{
+        document.removeEventListener("touchstart", handlers.ts);
+        document.removeEventListener("touchmove", handlers.tm);
+        document.removeEventListener("mousedown", handlers.md);
+        document.removeEventListener("mousemove", handlers.mm);
+        document.removeEventListener("mouseup", handlers.mu);
+        if(document._nicoDrawPanelHandlers === handlers) document._nicoDrawPanelHandlers = null;
+    }catch(e){}
+    try{ if(document._nicoVisHandler){ document.removeEventListener("visibilitychange", document._nicoVisHandler); document._nicoVisHandler = null; } }catch(e){}
+    try{ var st = document.getElementById(CSS_ID); if(st && st.parentNode) st.parentNode.removeChild(st); }catch(e){}
+    try{
+        if(panel){
+            panel.removeAttribute("id");
+            if(panel.parentNode) panel.parentNode.removeChild(panel);
+        }
+    }catch(e){}
+    try{ document.documentElement.classList.remove("nico-panel-open"); }catch(e){}
+    try{ if(window.__nicoPanelHost === nicoAPI){ window.__nicoPanelHost = null; } }catch(e){}
+    try{ if(window.nicoDrawPanel === nicoAPI){ window.nicoDrawPanel = null; } }catch(e){}
+    try{ console.log("[Nico-Draw-Panel] 旧实例已销毁，可安全重建"); }catch(e){}
+    return true;
+}
+nicoOnTeardown(function(){ try{ if(nicoKaTimer){ clearInterval(nicoKaTimer); nicoKaTimer = null; } }catch(e){} });
+window.nicoDrawPanel = nicoAPI;
+window.__nicoPanelHost = nicoAPI;
+try{ nicoAPI.emit("ready", nicoAPI); }catch(e){}
 })();
