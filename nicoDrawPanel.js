@@ -1,7 +1,7 @@
-(function(){
+var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.44.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.45.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -7813,7 +7813,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.44.0",
+    version: "1.45.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -7887,4 +7887,15 @@ nicoOnTeardown(function(){ try{ if(nicoKaTimer){ clearInterval(nicoKaTimer); nic
 window.nicoDrawPanel = nicoAPI;
 window.__nicoPanelHost = nicoAPI;
 try{ nicoAPI.emit("ready", nicoAPI); }catch(e){}
+return nicoAPI;
 })();
+
+/* ===== 模块导出：供无刷新热更新（nicoQuickCommands 热更页）调用 ===== */
+export function onActivate(){
+    try{ return !!(nicoModuleApi && nicoModuleApi.panel); }catch(e){ return false; }
+}
+
+export function onDisable(){
+    try{ return nicoModuleApi ? nicoModuleApi.destroy() : true; }catch(e){ return true; }
+}
+
