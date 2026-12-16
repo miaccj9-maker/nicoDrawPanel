@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.43.0 已加载：搜索结果可收起 + 新搜索不再残留上一轮 + 结果去重与精准置顶 + 热更新钩子（window.nicoDrawPanel）+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.44.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -1317,8 +1317,45 @@ function muGotoNext(){
     cIdx = (cIdx + 1) % playlist.length; loadP(); pPlay();
 }
 var nicoFullTried = {}, nicoFullSwitch = false;
+/* ===== 本地解灰引擎：同机 3000 端口，探测不到就静默跳过，不影响原有通道 ===== */
+var nicoLocalState = 0, nicoLocalProbeP = null, NICO_LOCAL_PORT = 3000;
+function nicoLocalBase(){
+    try{
+        var h = location.hostname || "127.0.0.1";
+        var pr = (location.protocol === "https:") ? "https://" : "http://";
+        return pr + h + ":" + NICO_LOCAL_PORT;
+    }catch(e){ return "http://127.0.0.1:" + NICO_LOCAL_PORT; }
+}
+function nicoLocalProbe(){
+    if(nicoLocalState === 1) return Promise.resolve(true);
+    if(nicoLocalState === 2) return Promise.resolve(false);
+    if(nicoLocalProbeP) return nicoLocalProbeP;
+    var ctl = null, tm = null;
+    try{ ctl = new AbortController(); tm = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 1500); }catch(e){}
+    nicoLocalProbeP = fetch(nicoLocalBase() + "/nico/ping", ctl ? { cache: "no-store", signal: ctl.signal } : { cache: "no-store" })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if(tm) clearTimeout(tm); nicoLocalState = (j && j.ok) ? 1 : 2; return nicoLocalState === 1; })
+        .catch(function(){ if(tm) clearTimeout(tm); nicoLocalState = 2; return false; });
+    return nicoLocalProbeP;
+}
+function nicoLocalUrl(id, timeout){
+    if(!id) return Promise.resolve("");
+    return nicoLocalProbe().then(function(ok){
+        if(!ok) return "";
+        var ctl = null, tm = null;
+        try{ ctl = new AbortController(); tm = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, timeout || 9000); }catch(e){}
+        var opt = ctl ? { cache: "no-store", signal: ctl.signal } : { cache: "no-store" };
+        return fetch(nicoLocalBase() + "/nico/url?id=" + encodeURIComponent(String(id)), opt)
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(j){ if(tm) clearTimeout(tm); return (j && j.url) || ""; })
+            .catch(function(){ if(tm) clearTimeout(tm); return ""; });
+    }).catch(function(){ return ""; });
+}
+function nicoLocalReset(){ nicoLocalState = 0; nicoLocalProbeP = null; return nicoLocalProbe(); }
+
 function nicoFullCandidates(s){
     var jobs = [];
+    if(s.sid) jobs.push(nicoLocalUrl(s.sid, 9000));
     if(s.sid) jobs.push(muIarcUrl(s.sid));
     if(s.sid) jobs.push(muQijieyaById(s.sid));
     if(s.sid) jobs.push(muInjahowById(s.sid));
@@ -3858,6 +3895,9 @@ async function nicoFetchPlaylistData(pid){
 
 async function nicoResolveByNeteaseId(id){
     if(!id) return '';
+    var lu = '';
+    try{ lu = await nicoLocalUrl(id); }catch(e){}
+    if(lu) return lu;
     var enc = encodeURIComponent(id);
     function batch(){
         return muResolveBest([
@@ -3878,6 +3918,15 @@ async function nicoResolveByNeteaseId(id){
 }
 
 function nicoForceResolveById(s){
+    var id = s && s.id;
+    if(!id) return Promise.resolve(null);
+    nicoLocalState = 0; nicoLocalProbeP = null;
+    return nicoLocalUrl(id).then(function(lu){
+        if(lu) return { url: lu, dur: s.dur || 0 };
+        return nicoForceByIdCore(s);
+    });
+}
+function nicoForceByIdCore(s){
     var id = s && s.id;
     if(!id) return Promise.resolve(null);
     var enc = encodeURIComponent(String(id));
@@ -7764,7 +7813,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.43.0",
+    version: "1.44.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -7787,6 +7836,7 @@ var nicoAPI = {
         }catch(e){}
     },
     collapse: function(){ try{ nicoNeCollapse(true); }catch(e){} },
+    localPing: function(){ return nicoLocalReset().then(function(ok){ nicoShowToast(ok ? "本地解灰引擎已连接" : "本地解灰引擎未启动"); return ok; }); },
     play: function(){ try{ pPlay(); }catch(e){} },
     pause: function(){ try{ au.pause(); uIcon(false); }catch(e){} },
     setCssVars: function(obj){
