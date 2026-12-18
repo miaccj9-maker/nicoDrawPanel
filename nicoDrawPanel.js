@@ -1,7 +1,7 @@
 var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.51.0 已加载：Ins 极简皮肤（形状锁死·主题只改颜色）+ 搜索条合一色只用竖线分割 + 单曲/歌单改文字下划线 + 歌单弹层圆角浮层 + 进度/音量只留线条 + 顶部 ID 与配色钮 iOS 化 + 控制条在音量下方 + 搜歌/保活/解灰不变','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.52.0 已加载：Ins 极简皮肤（形状锁死·主题只改颜色）+ 搜索条合一色只用竖线分割 + 单曲/歌单改文字下划线 + 歌单弹层圆角浮层 + 进度/音量只留线条 + 顶部 ID 与配色钮 iOS 化 + 控制条在音量下方 + 搜歌/保活/解灰不变','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -589,6 +589,7 @@ var CSS = `
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-gallery-add{border-radius:999px!important;font-size:10px!important;padding:4px 12px!important;}
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-toast{border-radius:999px!important;}
 
+
 /* L. 性能：去掉大面积毛玻璃，减少滚动卡顿 */
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-m-res,#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-lst,#Nico-Draw-Panel#Nico-Draw-Panel .nico-pl{will-change:auto!important;}
 /* ---------- v1.51.0 搜索条合并为一色 + 极简分割线 ---------- */
@@ -638,6 +639,57 @@ var CSS = `
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-moz-range-track{height:2px!important;border-radius:1px!important;background:rgba(127,127,127,.22)!important;}
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-moz-range-thumb{width:3px!important;height:13px!important;border:0!important;border-radius:2px!important;background:var(--SmartThemeBodyColor,#111)!important;}
 #Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol-v{display:none!important;}
+
+/* ---------- v1.52.0 TUNABLE: 去原生滑块 / 提高可读性 / 圆角统一 ---------- */
+/* 1) 滚动条：任何容器一律不显示 */
+#Nico-Draw-Panel#Nico-Draw-Panel,#Nico-Draw-Panel#Nico-Draw-Panel *{scrollbar-width:none!important;-ms-overflow-style:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel ::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent!important;}
+
+/* 2) 所有滑块（含弹幕设置里的）只留线条，去掉系统圆点 */
+#Nico-Draw-Panel#Nico-Draw-Panel input[type="range"],
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"],
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range{-webkit-appearance:none!important;appearance:none!important;background:transparent!important;height:16px!important;accent-color:transparent!important;border:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel input[type="range"]::-webkit-slider-runnable-track,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-webkit-slider-runnable-track,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-runnable-track{height:3px!important;border:0!important;border-radius:2px!important;background:rgba(127,127,127,.34)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel input[type="range"]::-webkit-slider-thumb,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-webkit-slider-thumb,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:3px!important;height:14px!important;margin-top:-5.5px!important;border:0!important;border-radius:2px!important;background:var(--SmartThemeBodyColor,#111)!important;box-shadow:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel input[type="range"]::-moz-range-track,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-moz-range-track,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-moz-range-track{height:3px!important;border:0!important;border-radius:2px!important;background:rgba(127,127,127,.34)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel input[type="range"]::-moz-range-thumb,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type="range"]::-moz-range-thumb,
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-moz-range-thumb{width:3px!important;height:14px!important;border:0!important;border-radius:2px!important;background:var(--SmartThemeBodyColor,#111)!important;}
+
+/* 3) 进度条看清：轨道加粗加深 */
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-bar::before{height:3px!important;border-radius:2px!important;background:rgba(127,127,127,.34)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-fill{height:3px!important;border-radius:2px!important;background:var(--SmartThemeBodyColor,#111)!important;}
+
+/* 4) 次要文字提亮，别再灰到看不见 */
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-st-l{opacity:.6!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-pt{opacity:.6!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-t2{opacity:.62!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-id-status{opacity:.6!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-rl{opacity:.6!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tabs .nico-m-id-status{opacity:.52!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-top-cnt{opacity:.66!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-v{opacity:.66!important;color:var(--SmartThemeBodyColor,#111)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tmr{opacity:1!important;color:var(--SmartThemeBodyColor,#111)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-alt{opacity:.58!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-skel,#Nico-Draw-Panel#Nico-Draw-Panel .nico-gallery-empty{opacity:.55!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-tip{opacity:.8!important;}
+
+/* 5) 圆角统一：小模块给圆角，大卡片保持大圆角 */
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-it{border-radius:10px!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-lst{margin-top:2px!important;border-top:0!important;padding:8px 6px!important;border-radius:14px!important;background:rgba(127,127,127,.06)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-gallery-roll{border-radius:14px!important;overflow:hidden!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-gr-item{border-radius:14px!important;overflow:hidden!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-pl-body{border-radius:0 10px 10px 0!important;padding:2px 0 6px 8px!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-top{border-radius:0!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-set{border-radius:18px!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-row{gap:10px!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-test{border-radius:999px!important;}
 
 `;
 
@@ -8306,7 +8358,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.51.0",
+    version: "1.52.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
