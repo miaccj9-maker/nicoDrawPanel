@@ -1,7 +1,7 @@
 var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.48.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.49.0 已加载：搜索结果并行补原唱源（周杰倫等网易云无版权的歌能搜到原唱并出 320k 整首直链）+ 相关度重排 + 分页去重 + 本地解灰 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -2065,6 +2065,133 @@ function nicoJooxFull(name, artist, minDur){
         });
     });
 }
+/* v1.49.0 原唱通道（搜索级）：网易云对部分歌手（周杰伦等）没有版权，
+   未登录/登录都搜不到原唱，列表里只剩翻唱。joox（透过 gdstudio 代理）有这些曲目的
+   正规版权，能返回原唱并给出 320k 整首直链，所以搜索时并行补一路，播放直接用它。
+   只补"歌名对得上"的条目，不引入无关结果；失败静默降级，不影响网易云主链路。 */
+var nicoJxMemo = {}, nicoJxMemoN = 0, nicoJxDownUntil = 0, nicoJxFailN = 0;
+function nicoJxPic(picId){
+    /* joox 封面只认 100 / 300 两档，其它尺寸返回 400 */
+    return picId ? ('https://image.joox.com/JOOXcover/0/' + picId + '/100') : '';
+}
+/* joox 曲库偏繁体，这里补一层常用繁简字（不改动全局 muT2S，避免影响其它匹配） */
+var NICO_JX_T2S = {'氣':'气','聲':'声','風':'风','時':'时','間':'间','無':'无','與':'与','為':'为','這':'这','說':'说','聽':'听','願':'愿','夢':'梦','遠':'远','後':'后','裡':'里','個':'个','們':'们','開':'开','關':'关','記':'记','戀':'恋','傷':'伤','淚':'泪','線':'线','結':'结','緣':'缘','讓':'让','還':'还','過':'过','來':'来','從':'从','誰':'谁','邊':'边','處':'处','點':'点','熱':'热','飄':'飘','飛':'飞','雲':'云','霧':'雾','憶':'忆','斷':'断','絲':'丝','給':'给','對':'对','錯':'错','會':'会','車':'车','話':'话','語':'语','詞':'词','讀':'读','寫':'写','請':'请','雖':'虽','嗎':'吗','閉':'闭','盡':'尽','頭':'头','顔':'颜','顏':'颜','體':'体','離':'离','還':'还','難':'难','歡':'欢','變':'变','聽':'听','響':'响','韓':'韩','華':'华','舊':'旧','麵':'面','麼':'么','樣':'样','當':'当','發':'发','現':'现','實':'实','質':'质','見':'见','裝':'装','環':'环','節':'节','類':'类','總':'总','認':'认','識':'识','課':'课','題':'题','專':'专','業':'业','隊':'队','際':'际','隊':'队','險':'险','營':'营','報':'报','買':'买','賣':'卖','費':'费','價':'价','錢':'钱','銀':'银','鐵':'铁','長':'长','門':'门','閃':'闪','陽':'阳','陰':'阴','隨':'随','雙':'双','靜':'静','響':'响','頁':'页','風':'风','飯':'饭','養':'养'};
+function nicoJxKey(x){
+    var v = String(x == null ? '' : x);
+    try{ if(typeof muNormKey === 'function') v = muNormKey(v); else v = v.toLowerCase(); }catch(e){ v = v.toLowerCase(); }
+    try{ v = v.replace(/[（(][^）)]*[）)]/g, ''); }catch(e){}
+    v = v.replace(/[\s\u3000·•\-—_.,，、!！?？'"“”‘’]/g, '');
+    return v.replace(/[\u3400-\u9fff]/g, function(c){ return NICO_JX_T2S[c] || c; });
+}
+/* 歌名同款判定：joox 常回繁体（告白氣球 / 起風了），不能只做包含比较，
+   长度差 1 以内且字符重合 ≥65% 视为同一首，避免繁体版本被丢出去 */
+function nicoJxLike(a, b){
+    if(!a || !b) return false;
+    if(a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return true;
+    var la = a.length, lb = b.length;
+    if(Math.abs(la - lb) > 1) return false;
+    var set = {}, i, hit = 0, c;
+    for(i = 0; i < lb; i++){ c = b.charAt(i); set[c] = (set[c] || 0) + 1; }
+    for(i = 0; i < la; i++){
+        c = a.charAt(i);
+        if(set[c]){ set[c]--; hit++; }
+    }
+    return (hit / Math.max(la, lb)) >= 0.65;
+}
+function nicoJxSearch(kw){
+    var k = String(kw || '').trim();
+    if(!k) return Promise.resolve([]);
+    var key = k.toLowerCase(), m = nicoJxMemo[key];
+    if(m && (Date.now() - m.t) < 120000) return Promise.resolve(m.v);
+    if(Date.now() < nicoJxDownUntil) return Promise.resolve([]);
+    var url = MUSIC_API + '?types=search&source=joox&name=' + encodeURIComponent(k) + '&count=10&pages=1';
+    function once(left){
+        return muFetch(url, 6000).then(function(r){ return r.json(); }).then(function(list){
+            nicoJxFailN = 0;
+            var out = [], i, it, ar;
+            for(i = 0; i < (list || []).length; i++){
+                it = list[i];
+                if(!it || !it.id || !it.name) continue;
+                ar = it.artist;
+                if(Object.prototype.toString.call(ar) === '[object Array]') ar = ar.join(' / ');
+                out.push({
+                    id: 'jx' + it.id,
+                    name: String(it.name || ''),
+                    artist: String(ar || ''),
+                    album: String(it.album || ''),
+                    dur: 0,
+                    pic: nicoJxPic(it.pic_id),
+                    vip: 0, pop: 0, cov: 0,
+                    src: 'joox',
+                    jid: String(it.url_id || it.id)
+                });
+            }
+            if(nicoJxMemoN > 24){ nicoJxMemo = {}; nicoJxMemoN = 0; }
+            nicoJxMemo[key] = { t: Date.now(), v: out };
+            nicoJxMemoN++;
+            return out;
+        }).catch(function(){
+            if(left > 0) return nicoLater(380).then(function(){ return once(left - 1); });
+            nicoJxFailN++;
+            if(nicoJxFailN >= 5) nicoJxDownUntil = Date.now() + 20000;
+            return [];
+        });
+    }
+    return once(2);
+}
+function nicoJxUrl(jid, timeout){
+    if(!jid) return Promise.resolve('');
+    function once(left){
+        return muFetch(MUSIC_API + '?types=url&source=joox&id=' + encodeURIComponent(String(jid)) + '&br=320', timeout || 6000)
+            .then(function(r){ return r.json(); })
+            .then(function(j){ return nicoUpHttps((j && j.url) || ''); })
+            .catch(function(){
+                if(left > 0) return nicoLater(300).then(function(){ return once(left - 1); });
+                return '';
+            });
+    }
+    return once(1);
+}
+/* 只留歌名与查询互为包含的条目（含繁简/大小写归一），保证补进来的都是同一个歌 */
+function nicoJxFilter(arr, kw){
+    var nk = nicoJxKey(kw), out = [], seen = {}, i, s, nn, k;
+    if(!nk) return [];
+    for(i = 0; i < (arr || []).length; i++){
+        s = arr[i];
+        if(!s || !s.name) continue;
+        nn = nicoJxKey(s.name);
+        if(!nn) continue;
+        if(!nicoJxLike(nn, nk)) continue;
+        k = String(s.id);
+        if(seen[k]) continue;
+        seen[k] = 1;
+        out.push(s);
+    }
+    return out;
+}
+/* 原唱源只补最靠前的"干净"条目：第一条就是干净原唱就只补这一条；
+   若第一条带版本标记（如"孤勇者(《…主题曲》)"），再往下补一条干净的，最多 2 条。
+   这样列表不会被外站结果挤满，也不会把翻唱顶到原唱前面。 */
+function nicoJxDirty(x){
+    var t = String(x || '');
+    return nicoNeBadName(t) || t.indexOf('(') >= 0 || t.indexOf('\uFF08') >= 0 || t.indexOf('[') >= 0 || t.indexOf('\u3010') >= 0;
+}
+function nicoJxTop(arr, n){
+    var out = [], seen = {}, i, s, k, lim = n || 2, needClean = true;
+    for(i = 0; i < (arr || []).length; i++){
+        s = arr[i];
+        if(!s || !s.name) continue;
+        k = nicoJxKey(s.name) + '|' + nicoJxKey(s.artist);
+        if(seen[k]) continue;
+        seen[k] = 1;
+        s.jxIdx = out.length;
+        out.push(s);
+        if(!nicoJxDirty(s.name)) needClean = false;
+        if(!needClean) break;
+        if(out.length >= lim) break;
+    }
+    return out;
+}
 var muSearchCache={};
 var MU_CACHE_TTL=2*60*1000;
 var MU_CACHE_MAX=200;
@@ -3051,6 +3178,16 @@ function nicoNeUrl(id){
 }
 
 function nicoNeUrlDeep(s){
+    if(s && s.src === 'joox' && s.jid){
+        /* 原唱源：现取 320k 整首直链（vkey 有寿命，所以不做长时间缓存） */
+        return nicoJxUrl(s.jid, 6000).then(function(u){
+            if(u) return u;
+            return muResolveMulti(s.name, s.artist || '').then(function(hits){
+                var x = hits && hits[0];
+                return (x && x.url) || '';
+            }).catch(function(){ return ''; });
+        });
+    }
     return nicoNeUrl(s.id).then(function(u){
         if(u) return u;
         return muResolveMulti(s.name, s.artist || '').then(function(hits){
@@ -3063,7 +3200,7 @@ function nicoNeUrlDeep(s){
 function nicoNeFindDup(id){
     for(var i = 0; i < playlist.length; i++){
         var s = playlist[i];
-        if(s && s.sid && String(s.sid) === String(id) && s.src === 'netease') return i;
+        if(s && s.sid && String(s.sid) === String(id)) return i;
     }
     return -1;
 }
@@ -3105,7 +3242,7 @@ function nicoNePlayItem(s, rowEl, wantCache){
         }
         var idx = nicoNeFindDup(s.id);
         if(idx < 0){
-            playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0, pic: s.pic || '' });
+            playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: s.dur || 0, pic: s.pic || '' });
             idx = 0;
         }else{
             playlist[idx].url = u;
@@ -3132,13 +3269,16 @@ function nicoNeReloadItem(s, btn){
     if(btn){ btn.textContent = '…'; btn.className = oldCls + ' on'; }
     var t0 = Date.now();
     var idx = nicoNeFindDup(s.id);
-    nicoForceResolveById(s).then(function(o){
+    var work = (s.src === 'joox' && s.jid)
+        ? nicoJxUrl(s.jid, 6000).then(function(u){ return u ? { url: u, dur: 0 } : null; })
+        : nicoForceResolveById(s);
+    work.then(function(o){
         nicoNeBusy[s.id] = 0;
         if(btn){ btn.textContent = '↻'; btn.className = oldCls; }
         if(!o || !o.url){ nicoShowToast('重新读取没拿到「' + (s.name || '') + '」的音源，稍后再点一次'); return; }
         var d = (o.dur && isFinite(o.dur)) ? Math.round(o.dur) : 0;
         if(idx < 0){
-            playlist.unshift({ name: s.name, artist: s.artist || '', url: o.url, sid: s.id, src: 'netease', dur: d || s.dur || 0, pic: s.pic || '' });
+            playlist.unshift({ name: s.name, artist: s.artist || '', url: o.url, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: d || s.dur || 0, pic: s.pic || '' });
             idx = 0;
         }else{
             playlist[idx].url = o.url;
@@ -3176,7 +3316,7 @@ function nicoNeBatch(pid, autoplay){
         var s = list[i++];
         return nicoNeUrlDeep(s).then(function(u){
             done++;
-            if(u) batch.push({ name: s.name, artist: s.artist, url: u, sid: s.id, src: 'netease', dur: s.dur || 0, pic: s.pic || '' });
+            if(u) batch.push({ name: s.name, artist: s.artist, url: u, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: s.dur || 0, pic: s.pic || '' });
             else fail++;
             nicoShowToast('解析中 ' + done + '/' + list.length);
             return worker();
@@ -3289,21 +3429,30 @@ function nicoNeDedup(arr){
     return out;
 }
 function nicoNeScore(s, nk){
-    var nn = nicoNormTitle(s.name), an = nicoNormTitle(s.artist), sc = 0;
-    if(nk && nn === nk) sc += 1000;
-    else if(nk && nn && nn.indexOf(nk) >= 0) sc += 320;
-    else if(nk && nn && nk.indexOf(nn) >= 0) sc += 180;
+    var nn = nicoJxKey(s.name), an = nicoNormTitle(s.artist), sc = 0;
+    var nmRaw = String(s.name || '');
+    var dirty = nicoJxDirty(nmRaw);
+    var exact = !!(nk && nn && nn === nk);
+    var like = !!(nk && !exact && nicoJxLike(nn, nk));
+    if(exact) sc += (dirty ? 700 : 1000);
+    else if(like) sc += 320;
     if(nk && an && an.indexOf(nk) >= 0) sc += 80;
     var pop = Number(s.pop) || 0;
     sc += (pop > 100 ? 100 : pop) * 2;
     if(s.cov === 1) sc += 120;
     else if(s.cov === 2) sc -= 160;
-    if(nicoNeBadName(s.name)) sc -= 100;
-    if(nk && nn.indexOf(nk) < 0 && an.indexOf(nk) < 0) sc -= 520;
+    if(dirty) sc -= 100;
+    /* 原唱源：曲库里排第一且不带任何版本标记的那条就是原唱，压过各平台翻唱 */
+    if(s.src === 'joox'){
+        var jx = (typeof s.jxIdx === 'number') ? s.jxIdx : 0;
+        sc += 220;
+        if(jx === 0 && !dirty) sc += 220;
+    }
+    if(nk && !exact && !like && an.indexOf(nk) < 0) sc -= 520;
     return sc;
 }
 function nicoNeRank(arr, kw){
-    var out = nicoNeDedup(arr), nk = nicoNormTitle(kw), i, scored = [], res = [];
+    var out = nicoNeDedup(arr), nk = nicoJxKey(kw), i, scored = [], res = [];
     if(!nk) return out;
     for(i = 0; i < out.length; i++) scored.push({ it: out[i], sc: nicoNeScore(out[i], nk), i: i });
     scored.sort(function(a, b){ return (b.sc - a.sc) || (a.i - b.i); });
@@ -3364,6 +3513,8 @@ function nicoNeSearchRun(){
         nicoNePage.more = hit.total ? hit.list.length < hit.total : hit.list.length >= NICO_NE_PAGE;
         nicoNeRenderList(hit.list, tab, kw);
         sBtn.disabled = false; sBtn.textContent = '搜索';
+        /* 缓存命中也补一次原唱源，否则同一关键词搜第二次会"丢掉"原唱 */
+        if(tab === 'song') nicoNeJxMerge(kw, myTicket, !hit.list.length);
         return;
     }
     nicoNeSearch(kw, tab, 0, NICO_NE_PAGE).then(function(list){
@@ -3371,6 +3522,13 @@ function nicoNeSearchRun(){
         sBtn.disabled = false; sBtn.textContent = '搜索';
         if(list === null){ nicoNeFallback(q, art, '网易云接口无响应'); return; }
         if(!list.length){
+            if(tab === 'song'){
+                /* v1.49.0：网易云查不到（版权缺失）时先问原唱源，别急着报"没搜到" */
+                nicoNePage.total = 0; nicoNePage.raw = 0; nicoNePage.more = false;
+                titD.textContent = '搜索中...';
+                nicoNeJxMerge(kw, myTicket, true);
+                return;
+            }
             titD.textContent = '没搜到';
             resDom.innerHTML = '<div class="nico-m-res-it"><span class="nico-m-res-name">没搜到「' + nicoNeEsc(kw) + '」</span></div>';
             resDom.classList.add('show');
@@ -3378,10 +3536,34 @@ function nicoNeSearchRun(){
         }
         nicoNeMemoSet(mk, list, nicoNePage.total);
         nicoNeRenderList(list, tab, kw);
+        if(tab === 'song') nicoNeJxMerge(kw, myTicket, false);
     }).catch(function(){
         if(myTicket !== muSearchTicket) return;
         sBtn.disabled = false; sBtn.textContent = '搜索';
         nicoNeFallback(q, art, '网易云接口连不上');
+    });
+}
+/* v1.49.0：把原唱源的条目并进当前列表并重排（原唱在 nicoNeScore 里已加权）
+   emptyOnly=true 表示网易云一条都没给，这次合并决定"搜不到"还是"有结果" */
+function nicoNeJxMerge(kw, ticket, emptyOnly){
+    nicoJxSearch(kw).then(function(jx){
+        if(ticket !== undefined && ticket !== muSearchTicket) return;
+        var add = nicoJxTop(nicoJxFilter(jx, kw), 3);
+        if(!add.length){
+            if(!nicoNeSongs.length){
+                titD.textContent = '没搜到';
+                if(resDom){
+                    resDom.innerHTML = '<div class="nico-m-res-it"><span class="nico-m-res-name">没搜到「' + nicoNeEsc(kw) + '」</span></div>';
+                    resDom.classList.add('show');
+                }
+            }
+            return;
+        }
+        nicoNeSongs = nicoNeRank(nicoNeSongs.concat(add), kw);
+        if(emptyOnly){ nicoNePage.total = 0; nicoNePage.more = false; }
+        nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'), true);
+        titD.textContent = '单曲 ' + nicoNeSongs.length + (nicoNePage.total ? '/' + nicoNePage.total : '') + ' 个';
+        nicoNeHint('网易云 + 原唱源');
     });
 }
 function nicoNeRenderList(list, tab, kw){
@@ -4013,6 +4195,12 @@ function nicoForceByIdCore(s){
 
 async function nicoReResolve(s){
     if(!s || !s.name) return null;
+    if(s.src === 'joox' && s.jid){
+        /* v1.49.0：原唱源的 vkey 有时效，重新按 jid 取一次直链 */
+        var uj0 = await nicoJxUrl(s.jid, 6000);
+        if(uj0) return { name: s.name, artist: s.artist, url: uj0, sid: s.sid, src: 'joox', jid: s.jid };
+        return null;
+    }
     if(s.sid && (s.src === 'netease' || s.src === 'qijieya')){
         var u1 = await nicoResolveByNeteaseId(s.sid);
         if(u1) return { name: s.name, artist: s.artist, url: u1, sid: s.sid, src: 'netease' };
@@ -7874,7 +8062,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.48.0",
+    version: "1.49.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
