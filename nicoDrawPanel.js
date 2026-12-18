@@ -1,7 +1,7 @@
 var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.45.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.46.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -710,7 +710,7 @@ function nicoEnsureKaCtx(){
         nicoKaGain = nicoKaCtx.createGain();
         nicoKaOsc.type = 'sine';
 
-        try{ nicoKaOsc.frequency.value = 19000; }catch(e){}
+        try{ var kaLim = (nicoKaCtx.sampleRate || 48000) / 2 - 500; nicoKaOsc.frequency.value = Math.min(19000, kaLim); }catch(e){}
         nicoKaGain.gain.value = 0;
         nicoKaOsc.connect(nicoKaGain);
         nicoKaGain.connect(nicoKaCtx.destination);
@@ -724,7 +724,7 @@ function nicoKaSetGain(on){
     nicoKaGainOn = !!on;
     try{
         if(ctx.state === 'suspended' && on){ var pr = ctx.resume(); if(pr && pr.catch) pr.catch(function(){}); }
-        nicoKaGain.gain.value = on ? 0.0001 : 0;
+        nicoKaGain.gain.value = on ? 0.0018 : 0;
     }catch(e){}
 }
 
@@ -745,19 +745,53 @@ function nicoEnsureKA(){
         dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
         wr(36,'data'); dv.setUint32(40, n * 2, true);
 
-        /* v1.39.1 静音保活：PCM 全部为 0（DataView 默认零填充），
-           循环播放这段完全无声的音轨即可让浏览器认为页面在出声、
-           不会冻结后台标签；耳朵听不到任何东西，也不再是以前那个 18.5kHz 提示音。 */
+        var kaAmp = 42, kaFreq = Math.min(19000, sr / 2 - 1000), kaStep = 2 * Math.PI * kaFreq / sr;
+        for(var ki = 0; ki < n; ki++) dv.setInt16(44 + ki * 2, Math.round(Math.sin(kaStep * ki) * kaAmp), true);
+
+        /* v1.46.0 保活音轨：以前 PCM 全为 0，浏览器把它判成静音，
+           等于没在播，后台照样被降频甚至冻结。现在填极小幅度（-58dBFS 左右）
+           的 19kHz 超声波，既过得了浏览器的「有声」判定，人耳又完全听不到。 */
 
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         var el = new Audio();
         el.src = url; el.loop = true; el.preload = 'auto'; el.volume = 1; el.muted = false;
         el.setAttribute('playsinline', '');
         try{ el.__nicoSilent = true; }catch(e){}
+        el.addEventListener('pause', nicoKaRevive);
+        el.addEventListener('ended', nicoKaRevive);
+        el.addEventListener('stalled', nicoKaRevive);
         nicoKA = el;
         try{ window.__nico_ka_audio = el; }catch(e){}
     }catch(e){ nicoKA = null; }
     return nicoKA;
+}
+
+function nicoKaRevive(){
+    if(!nicoKeepAliveOn) return;
+    if(document.visibilityState !== 'hidden') return;
+    var a = nicoKA;
+    if(!a || !a.paused) return;
+    try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+    var ctx = nicoKaCtx;
+    if(ctx && ctx.state === 'suspended'){
+        try{ var r = ctx.resume(); if(r && r.catch) r.catch(function(){}); }catch(e){}
+    }
+}
+
+var nicoMediaHeld = false;
+function nicoMediaHold(on){
+    if(!nicoKeepAliveOn) return;
+    try{
+        if(!navigator.mediaSession) return;
+        if(on){
+            if(nicoMediaHeld) return;
+            navigator.mediaSession.playbackState = 'playing';
+            nicoMediaHeld = true;
+        }else if(nicoMediaHeld){
+            navigator.mediaSession.playbackState = 'none';
+            nicoMediaHeld = false;
+        }
+    }catch(e){}
 }
 
 var nicoWakeLock = null, nicoWakeBusy = false;
@@ -788,6 +822,7 @@ function nicoGenKeepAlive(on){
         if(nicoKeepAliveOn){
             nicoWakeAcquire();
             nicoApplyKeepAlive();
+            nicoMediaHold(true);
         }
     }else{
         nicoGenKeep = Math.max(0, nicoGenKeep - 1);
@@ -797,6 +832,7 @@ function nicoGenKeepAlive(on){
                 nicoGenKeepTimer = 0;
                 nicoWakeRelease();
                 nicoApplyKeepAlive();
+                nicoMediaHold(false);
             }, 2000);
         }
     }
@@ -845,6 +881,7 @@ function nicoKaGuard(){
     }
     nicoKaRetry++;
     if(nicoKaRetry < 6) nicoKaTimer = setTimeout(nicoKaGuard, 1000);
+    else if(nicoKaRetry < 900) nicoKaTimer = setTimeout(nicoKaGuard, 20000);
 }
 
 var nicoBgWantResume = false;
@@ -900,6 +937,7 @@ function nicoOnVisibility(){
         if(nicoGenBusy){ nicoGenHideAt = Date.now(); nicoGenHideLen = nicoLastMsgLen(); }
     }else{
         if(nicoGenKeep > 0) nicoWakeAcquire();
+        if(nicoGenKeep > 0) nicoMediaHold(true);
         nicoGenRecoverCheck();
     }
 }
@@ -7813,7 +7851,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.45.0",
+    version: "1.46.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
