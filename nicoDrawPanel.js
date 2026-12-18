@@ -1,7 +1,7 @@
 var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.49.2 已加载：搜索结果并行补原唱源（周杰倫等网易云无版权的歌能搜到原唱并出 320k 整首直链）+ 相关度重排 + 分页去重 + 本地解灰 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.49.3 已加载：搜索结果并行补原唱源（周杰倫等网易云无版权的歌能搜到原唱并出 320k 整首直链）+ 相关度重排 + 分页去重 + 本地解灰 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -396,117 +396,22 @@ var CSS = `
 .nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
 .nico-m-vol.mute svg{opacity:.22;}
 
-/* ===== v1.49.2 Apple-Music 极简平面（形状锁死，只让主题改颜色） ===== */
-#Nico-Draw-Panel{--nico-fg:#0e0f12;--nico-bg:#ffffff;--nico-track:rgba(0,0,0,.16);--nico-tint:rgba(0,0,0,.05);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif!important;}
-
-/* 0. 形状锁：圆角/尺寸不跟主题走 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-box{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:2px 18px 4px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-set{border:0!important;border-top:1px solid var(--nico-track)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:0 18px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-lst{border:0!important;border-radius:0!important;background:transparent!important;margin:0 0 8px!important;padding:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-res{border:0!important;border-radius:0!important;background:transparent!important;margin:0!important;padding:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src{border-radius:22px!important;}
-
-/* 1. 顶部：iOS 标题 + 圆形配色钮 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-nav{height:52px!important;min-height:52px!important;padding:env(safe-area-inset-top) 52px 0!important;border-bottom:1px solid var(--nico-track)!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-nav-txt{font-size:17px!important;font-weight:600!important;letter-spacing:-.4px!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-theme-btn{width:30px!important;height:30px!important;top:50%!important;right:11px!important;transform:translateY(-50%)!important;border-radius:50%!important;background:var(--nico-tint)!important;border:1px solid var(--nico-track)!important;box-shadow:none!important;opacity:1!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-theme-btn svg{width:15px!important;height:15px!important;fill:var(--nico-fg)!important;opacity:.75!important;}
-
-/* 2. 资料区 + 圆形头像 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-hdr{padding:18px 18px 10px!important;gap:18px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;border-radius:50%!important;overflow:hidden!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;border:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-stats{gap:14px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-st-v{font-size:17px!important;font-weight:600!important;letter-spacing:-.5px!important;font-variant-numeric:tabular-nums;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-st-l{font-size:9.5px!important;letter-spacing:.6px!important;text-transform:uppercase!important;color:var(--nico-fg)!important;opacity:.5!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-bio{padding:0 18px 12px!important;font-size:13px!important;line-height:1.55!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-b-id{font-size:11px!important;font-weight:600!important;padding:3px 10px!important;border-radius:999px!important;background:var(--nico-tint)!important;display:inline-block!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-hlt{gap:16px!important;padding:2px 18px 14px!important;border-bottom:1px solid var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-rng{width:58px!important;height:58px!important;border-radius:50%!important;overflow:hidden!important;border:1px solid var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-in{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-nm{font-size:11px!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-s-rl{font-size:9.5px!important;color:var(--nico-fg)!important;opacity:.5!important;}
-
-/* 3. 曲目信息 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-inf{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:10px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tit{font-size:15px!important;font-weight:600!important;letter-spacing:-.25px!important;color:var(--nico-fg)!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tmr{font-size:10px!important;color:var(--nico-fg)!important;opacity:.55!important;display:flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tmr input{width:34px!important;border-radius:999px!important;padding:3px 0!important;font-size:11px!important;text-align:center!important;background:var(--nico-tint)!important;border:0!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tmr button{border-radius:999px!important;padding:3px 10px!important;font-size:10px!important;font-weight:600!important;background:var(--nico-fg)!important;color:var(--nico-bg)!important;border:0!important;}
-
-/* 4. 进度：只留 3px 线 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-prog{gap:9px!important;margin-bottom:6px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-pt{font-size:10.5px!important;color:var(--nico-fg)!important;opacity:.55!important;font-variant-numeric:tabular-nums;min-width:30px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-bar{height:22px!important;position:relative!important;display:flex!important;align-items:center!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-bar::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:3px;border-radius:2px;background:var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-fill{height:3px!important;border-radius:2px!important;background:var(--nico-fg)!important;top:50%!important;transform:translateY(-50%)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-knob{display:none!important;}
-
-/* 5. 音量：3px 线 + 3px 竖线滑块 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol{margin:0 0 14px!important;gap:9px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol svg{width:16px!important;height:16px!important;fill:none!important;stroke:var(--nico-fg)!important;stroke-width:1.7!important;opacity:.6!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type=range]{appearance:none!important;-webkit-appearance:none!important;height:22px!important;background:transparent!important;box-shadow:none!important;border:0!important;accent-color:transparent!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type=range]::-webkit-slider-runnable-track{height:3px!important;border:0!important;border-radius:2px!important;background:var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type=range]::-webkit-slider-thumb{appearance:none!important;-webkit-appearance:none!important;width:3px!important;height:14px!important;margin-top:-5.5px!important;border:0!important;border-radius:2px!important;background:var(--nico-fg)!important;box-shadow:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type=range]::-moz-range-track{height:3px!important;border:0!important;border-radius:2px!important;background:var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol input[type=range]::-moz-range-thumb{width:3px!important;height:14px!important;border:0!important;border-radius:2px!important;background:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-vol-v{display:none!important;}
-
-/* 6. 控制条（已移到音量下方）：Apple Music 白色圆形主键 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-ctr{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0 26px 12px!important;gap:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-ctr>svg{width:22px!important;height:22px!important;fill:var(--nico-fg)!important;opacity:.85!important;cursor:pointer!important;flex:0 0 auto!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel #nico-mu-play{width:56px!important;height:56px!important;border-radius:50%!important;background:var(--nico-fg)!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:none!important;border:0!important;flex:0 0 56px!important;cursor:pointer!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel #nico-mu-play svg{width:22px!important;height:22px!important;fill:var(--nico-bg)!important;opacity:1!important;}
-
-/* 7. 搜索条：一条胶囊 + 两条竖线 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src{display:flex!important;align-items:center!important;gap:0!important;height:46px!important;padding:0!important;margin:0 0 14px!important;border-radius:23px!important;background:var(--nico-tint)!important;border:0!important;box-shadow:none!important;overflow:hidden!important;box-sizing:border-box!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar{flex:1 1 auto!important;min-width:0!important;height:100%!important;display:flex!important;align-items:center!important;gap:9px!important;padding:0 4px 0 16px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar:focus-within{background:transparent!important;box-shadow:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar-ico{width:16px!important;height:16px!important;flex:0 0 16px!important;color:var(--nico-fg)!important;opacity:.42!important;display:block!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-bar input,#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src input{flex:1!important;min-width:0!important;height:100%!important;padding:0!important;font-size:14px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src input::placeholder{color:var(--nico-fg)!important;opacity:.4!important;}
-
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-go,#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-bar .nico-ne-go{height:100%!important;width:auto!important;min-width:56px!important;flex:0 0 auto!important;padding:0 14px!important;margin:0!important;border-radius:0!important;border:0!important;border-left:1px solid var(--nico-track)!important;background:transparent!important;color:var(--nico-fg)!important;opacity:.9!important;font-size:12.5px!important;font-weight:600!important;letter-spacing:0!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;transform:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-pl-btn{height:100%!important;width:52px!important;flex:0 0 52px!important;padding:0!important;margin:0!important;border-radius:0!important;border:0!important;border-left:1px solid var(--nico-track)!important;background:transparent!important;color:var(--nico-fg)!important;opacity:.62!important;font-size:11px!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;transform:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-go:active,#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-pl-btn:active{background:var(--nico-tint)!important;opacity:1!important;transform:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-btn-ico{width:19px!important;height:19px!important;display:block!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-btn-ico.thin{width:17px!important;height:17px!important;}
-
-/* 8. 分段：黑白翻转胶囊 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tabs{gap:8px!important;margin-bottom:12px!important;align-items:center!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tab{border-radius:999px!important;padding:5px 14px!important;font-size:11.5px!important;font-weight:600!important;background:transparent!important;color:var(--nico-fg)!important;opacity:.45!important;border:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tab.on{background:var(--nico-fg)!important;color:var(--nico-bg)!important;opacity:1!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-id-status{font-size:10px!important;color:var(--nico-fg)!important;opacity:.48!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-tabs .nico-m-id-status{margin-left:auto!important;font-size:10px!important;opacity:.48!important;}
-
-/* 9. 识曲 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-id{gap:8px!important;margin-bottom:12px!important;align-items:center!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-id button{border-radius:999px!important;padding:5px 13px!important;font-size:10.5px!important;font-weight:600!important;background:var(--nico-tint)!important;color:var(--nico-fg)!important;border:0!important;}
-
-/* 10. 结果行 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-res .nico-ne-row,#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-row{border-radius:10px!important;padding:8px 6px!important;border-bottom:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-cv{border-radius:8px!important;width:42px!important;height:42px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-t1{font-size:13px!important;color:var(--nico-fg)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-t2{font-size:11px!important;color:var(--nico-fg)!important;opacity:.55!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-add{border-radius:999px!important;font-size:10.5px!important;padding:3px 11px!important;background:var(--nico-tint)!important;color:var(--nico-fg)!important;border:0!important;}
-
-/* 11. 设置区：平面 + 细线 */
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-hd{padding:14px 0!important;font-size:13px!important;color:var(--nico-fg)!important;background:transparent!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-row{font-size:12px!important;color:var(--nico-fg)!important;margin-bottom:12px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-sw{width:42px!important;height:25px!important;border-radius:999px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range{appearance:none!important;-webkit-appearance:none!important;height:22px!important;background:transparent!important;accent-color:transparent!important;flex:1!important;min-width:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-runnable-track{height:3px!important;border-radius:2px!important;background:var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{appearance:none!important;-webkit-appearance:none!important;width:3px!important;height:14px!important;margin-top:-5.5px!important;border-radius:2px!important;background:var(--nico-fg)!important;box-shadow:none!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-moz-range-track{height:3px!important;border-radius:2px!important;background:var(--nico-track)!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-range::-moz-range-thumb{width:3px!important;height:14px!important;border-radius:2px!important;background:var(--nico-fg)!important;border:0!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-v{font-size:10.5px!important;color:var(--nico-fg)!important;opacity:.55!important;min-width:34px!important;text-align:right!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-color{border-radius:999px!important;background:var(--nico-tint)!important;border:0!important;color:var(--nico-fg)!important;font-size:11px!important;padding:5px 11px!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-tip{color:var(--nico-fg)!important;opacity:.55!important;font-size:10.5px!important;line-height:1.6!important;}
-#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-reset{border-radius:999px!important;background:var(--nico-fg)!important;color:var(--nico-bg)!important;border:0!important;font-size:11px!important;padding:7px 0!important;font-weight:600!important;}
-
-/* 12. 滚动条一律不显示 */
-#Nico-Draw-Panel,#Nico-Draw-Panel *{scrollbar-width:none!important;-ms-overflow-style:none!important;}
-#Nico-Draw-Panel::-webkit-scrollbar,#Nico-Draw-Panel ::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;}
+/* ===== v1.49.3 只做两件事：控制条下移到搜索条上方 + 搜索条一体（其余全回 v1.49.0） ===== */
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src{display:flex!important;align-items:center!important;gap:0!important;height:42px!important;padding:0!important;margin:0 0 10px!important;border-radius:21px!important;background:rgba(127,127,127,.14)!important;border:0!important;box-shadow:none!important;overflow:hidden!important;box-sizing:border-box!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar{flex:1 1 auto!important;min-width:0!important;height:100%!important;display:flex!important;align-items:center!important;gap:9px!important;padding:0 2px 0 14px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar:focus-within{background:transparent!important;border:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-ne-bar-ico{width:16px!important;height:16px!important;flex:0 0 16px!important;opacity:.45!important;display:block!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-bar input{flex:1!important;min-width:0!important;height:100%!important;padding:0!important;font-size:13.5px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;color:inherit!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-bar input::placeholder{color:inherit!important;opacity:.42!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-go{height:100%!important;width:auto!important;min-width:56px!important;flex:0 0 auto!important;padding:0 13px!important;margin:0!important;border-radius:0!important;background:transparent!important;border:0!important;border-left:1px solid rgba(127,127,127,.32)!important;color:inherit!important;font-size:12.5px!important;font-weight:600!important;letter-spacing:0!important;box-shadow:none!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;opacity:.95!important;line-height:1!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src .nico-ne-pl-btn{height:100%!important;width:52px!important;flex:0 0 52px!important;padding:0!important;margin:0!important;border-radius:0!important;background:transparent!important;border:0!important;border-left:1px solid rgba(127,127,127,.32)!important;color:inherit!important;opacity:.7!important;font-size:11px!important;box-shadow:none!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:1!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-src button:active{background:rgba(127,127,127,.16)!important;opacity:1!important;transform:none!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-m-ctr{margin:2px 0 12px!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-sw{width:38px!important;height:20px!important;border-radius:999px!important;background:rgba(127,127,127,.32)!important;transition:background .2s!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-sw.on{background:var(--nico-ink,#111)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-sw::after{top:2px!important;left:2px!important;width:16px!important;height:16px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.22)!important;transition:left .18s cubic-bezier(.3,.8,.3,1)!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-danmu-sw.on::after{left:20px!important;background:#fff!important;}
+#Nico-Draw-Panel#Nico-Draw-Panel#Nico-Draw-Panel .nico-btn-ico{width:19px!important;height:19px!important;display:block!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;}
 
 `;
 
@@ -8175,7 +8080,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.49.2",
+    version: "1.49.3",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -8247,46 +8152,22 @@ function nicoDestroy(){
 }
 nicoOnTeardown(function(){ try{ if(nicoKaTimer){ clearInterval(nicoKaTimer); nicoKaTimer = null; } }catch(e){} });
 
-/* ===== v1.49.2 Apple-Music 平面皮肤：前景色自算 + 控制条下移 + 图标 ===== */
+/* ===== v1.49.3：控制条移到音量下方（搜索条上方）+ 歌单按钮图标 ===== */
 (function(){
   try{
     var volRow = document.getElementById('nico-mu-vol-row');
     var ctr = panel.querySelector('.nico-m-ctr');
-    if(volRow && ctr && volRow.nextElementSibling !== ctr){ volRow.insertAdjacentElement('afterend', ctr); }
     var srcRow = panel.querySelector('.nico-m-src');
-    var tabs = panel.querySelector('.nico-m-tabs');
-    if(ctr && srcRow && ctr.nextElementSibling !== srcRow){ ctr.insertAdjacentElement('afterend', srcRow); }
+    if(volRow && ctr) volRow.insertAdjacentElement('afterend', ctr);
+    if(ctr && srcRow) ctr.insertAdjacentElement('afterend', srcRow);
   }catch(e){}
   try{
     var pb = document.getElementById('nico-mu-pl-btn');
     if(pb && !pb.querySelector('svg')){
       pb.innerHTML = '<svg class="nico-btn-ico" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h10M4 17h6"/><path d="M17.5 8.4v6.8a2 2 0 1 1-1.4-1.9"/></svg>';
     }
-    var sb = document.getElementById('nico-mu-search-btn');
-    if(sb && !sb.textContent.trim()){ sb.textContent = '搜索'; }
   }catch(e){}
-  var parseRGB = function(v){ var m = String(v||'').match(/rgba?\(([^)]+)\)/); if(!m) return null;
-    var p = m[1].split(',').map(function(x){return parseFloat(x);}); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; };
-  var lumOf = function(c){ return (0.2126*c.r + 0.7152*c.g + 0.0722*c.b)/255; };
-  var nicoSyncFg = function(){
-    try{
-      if(!panel || !panel.isConnected) return;
-      var bg = parseRGB(getComputedStyle(panel).backgroundColor);
-      var br = parseRGB(getComputedStyle(document.body).backgroundColor) || {r:255,g:255,b:255};
-      var base = (bg && bg.a >= 0.55) ? bg : br;
-      var dark = lumOf(base) < 0.55;
-      panel.style.setProperty('--nico-fg', dark ? '#f5f5f7' : '#0e0f12');
-      panel.style.setProperty('--nico-bg', 'rgb(' + Math.round(base.r) + ',' + Math.round(base.g) + ',' + Math.round(base.b) + ')');
-      panel.style.setProperty('--nico-track', dark ? 'rgba(255,255,255,.24)' : 'rgba(0,0,0,.16)');
-      panel.style.setProperty('--nico-tint', dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.05)');
-    }catch(e){}
-  };
-  window.__nicoSyncFg = nicoSyncFg;
-  nicoSyncFg(); setTimeout(nicoSyncFg, 280); setTimeout(nicoSyncFg, 1400);
-  panel.setAttribute('data-v','1.49.2');
-  document.addEventListener('click', function(e){ var t=e.target; if(t && t.closest && t.closest('.nico-theme-btn')) setTimeout(nicoSyncFg, 90); }, true);
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) nicoSyncFg(); });
-  window.addEventListener('resize', nicoSyncFg, {passive:true});
+  panel.setAttribute('data-v','1.49.3');
 })();
 
 window.nicoDrawPanel = nicoAPI;
