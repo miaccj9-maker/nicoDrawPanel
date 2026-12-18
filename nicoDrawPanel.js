@@ -1,7 +1,7 @@
 var nicoModuleApi = (function(){
 'use strict';
 try{ if(window.__nicoPanelHost && typeof window.__nicoPanelHost.destroy === 'function'){ window.__nicoPanelHost.destroy(); } }catch(e){}
-try{console.log('%c[Nico-Draw-Panel] v1.47.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
+try{console.log('%c[Nico-Draw-Panel] v1.48.0 已加载：接入本地解灰引擎（VIP 歌走同机 3000 端口拿全长，探测不到自动跳过）+ 搜索收起 + 热更新钩子+ 静音保活 + 结果行 ↻ 重新读取全曲 + 静音保活 + 弹幕逐帧同步','color:#818cf8;font-weight:bold');}catch(e){}
 
 var CSS_ID='Nico-Draw-Style', PANEL_ID='Nico-Draw-Panel';
 
@@ -83,6 +83,7 @@ var CSS = `
 .nico-ne-main{flex:1;min-width:0;}
 .nico-ne-t1{font-size:12px;color:var(--SmartThemeBodyColor,#222);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .nico-ne-t2{font-size:10px;color:var(--SmartThemeBodyColor,#222);opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.nico-ne-alt{display:inline-block;margin-left:5px;padding:0 4px;border-radius:4px;font-size:9px;line-height:1.4;vertical-align:middle;opacity:.5;border:1px solid currentColor;font-weight:400;flex-shrink:0}
 .nico-ne-vip{display:inline-block;font-size:9px;line-height:1.4;color:#fff;background:#c62f2f;border-radius:3px;padding:0 4px;margin-left:5px;vertical-align:middle;flex-shrink:0;}
 .nico-ne-add{background:none;border:1px solid var(--SmartThemeBorderColor,rgba(0,0,0,.16));border-radius:9px;padding:2px 9px;font-size:10px;color:var(--SmartThemeBodyColor,#111);cursor:pointer;flex-shrink:0;transition:background .2s,color .2s;}
 .nico-ne-add:active{transform:scale(.92);}
@@ -524,9 +525,9 @@ panel.innerHTML=`
           <span class="nico-danmu-ind" id="nico-ncm-ind">未填</span>
         </div>
         <div class="nico-danmu-body" id="nico-ncm-body">
-          <div class="nico-danmu-row"><span>MUSIC_U</span><input class="nico-danmu-color" id="nico-ncm-cookie-in" type="text" placeholder="粘贴 MUSIC_U=… 或只粘值" autocomplete="off" spellcheck="false"></div>
+          <div class="nico-danmu-row"><span>MUSIC_U</span><input class="nico-danmu-color" id="nico-ncm-cookie-in" type="text" placeholder="粘贴 MUSIC_U 的值，或整段 Cookie" autocomplete="off" spellcheck="false"></div>
           <div class="nico-danmu-row"><span>生效</span><button class="nico-danmu-test" id="nico-ncm-save" type="button">保存</button><button class="nico-danmu-test" id="nico-ncm-clear" type="button">清除</button><span class="nico-danmu-v" id="nico-ncm-st"></span></div>
-          <div class="nico-danmu-tip">这一栏是可选的加固项，不填也能听 VIP：正片走 iarc 全长通道（v1.33.1 起已恢复），VIP/版权歌同样出全长。只有当 iarc 端点被你的网络（如 VPN）挡住、或它临时限流时，填上自己的 MUSIC_U 才会多一条「以你账号身份取链」的备路。获取：电脑浏览器登录 music.163.com → F12 → Application → Cookies → 复制 MUSIC_U 的值。Cookie 只存在本机、只发给音乐接口。</div>
+          <div class="nico-danmu-tip">填了它，搜索结果会和手机 App 完全一致（能搜到原唱、按你的会员权益给曲目）。不填只能拿到网易云给「未登录访客」的降级结果：一片翻唱、冒名和同名单曲，热门原唱（尤其腾讯独家的那些）根本不在列表里——这是版权限制，任何第三方接口都一样，不是插件的问题。播放本身不受影响，能播的歌照样出全长。获取：浏览器登录 music.163.com → F12 → Application → Cookies → 复制 MUSIC_U 的值（整段 Cookie 直接粘也行，会自动提取）。Cookie 只存在本机、只发给音乐接口。</div>
         </div>
       </div>
       <div class="nico-danmu-set" id="nico-api-set">
@@ -2941,7 +2942,8 @@ function nicoNeRenderSongs(){
         sub = nicoNeEsc(s.artist);
         if(s.album) sub += ' · ' + nicoNeEsc(s.album);
         if(s.dur) sub += ' · ' + nicoNeTime(s.dur);
-        badge = s.vip ? '<span class="nico-ne-vip">VIP</span>' : '';
+        badge = (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '')
+            + ((s.cov === 2 || nicoNeBadName(s.name)) ? '<span class="nico-ne-alt">翻唱</span>' : '');
         h.push('<div class="nico-ne-row" data-i="' + i + '">'
             + (s.pic ? '<img class="nico-ne-cv" src="' + nicoNeEsc(s.pic) + '" loading="lazy" alt="">' : '<div class="nico-ne-cv ph">♪</div>')
             + '<div class="nico-ne-main"><div class="nico-ne-t1">' + nicoNeEsc(s.name) + badge + '</div>'
@@ -7872,7 +7874,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.47.0",
+    version: "1.48.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
