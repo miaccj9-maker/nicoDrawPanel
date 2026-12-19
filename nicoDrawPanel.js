@@ -745,6 +745,19 @@ var CSS = `
 #Nico-Draw-Panel .nico-pg-close:active{opacity:1!important;transform:translateY(-50%) scale(.9)!important;}
 #Nico-Draw-Panel #nico-mu-lst{max-height:150px!important;padding:2px 0 4px!important;margin:8px 0 14px!important;}
 #Nico-Draw-Panel #nico-mu-lst .nico-s-it:last-child{margin-bottom:2px!important;}
+/* ===== v1.69.0 去线改标题分隔 / 搜索按钮回归 ===== */
+#Nico-Draw-Panel .nico-ne-row{border-bottom:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-m-box{border-top:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel #nico-mu-lsthd{border-top:0!important;box-shadow:none!important;margin-top:18px!important;}
+#Nico-Draw-Panel .nico-ne-more-btn{border-bottom:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-nav{border-bottom:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-pl-hd,#Nico-Draw-Panel .nico-pl-song{border-bottom:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-pg-dots{height:26px!important;margin:2px 0 0!important;padding:0 2px!important;align-items:center!important;justify-content:space-between!important;position:relative!important;}
+#Nico-Draw-Panel .nico-pg-ttl{font-size:11px!important;font-weight:600!important;letter-spacing:.05em!important;color:var(--m-sub,#71717a)!important;opacity:.9!important;}
+#Nico-Draw-Panel .nico-pg-dw{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;display:inline-flex!important;align-items:center!important;gap:5px!important;}
+#Nico-Draw-Panel .nico-pg-close{top:50%!important;right:2px!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-go{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;height:30px!important;padding:0 14px!important;margin:0 0 0 4px!important;border:0!important;border-radius:9px!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#ffffff)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;line-height:1!important;box-shadow:none!important;cursor:pointer!important;opacity:1!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-go:active{opacity:.7!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -3593,7 +3606,8 @@ try{
   if(resDom && resDom.parentNode && !document.getElementById('nico-pg-dots')){
     var dw = document.createElement('div');
     dw.className = 'nico-pg-dots'; dw.id = 'nico-pg-dots';
-    dw.innerHTML = '<span class="nico-pg-dw"><i class="on"></i><i></i></span>'
+    dw.innerHTML = '<span class="nico-pg-ttl">搜索结果</span>'
+      + '<span class="nico-pg-dw"><i class="on"></i><i></i></span>'
       + '<button class="nico-pg-close" type="button" title="收起搜索结果">'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"></path></svg></button>';
     var pgc = dw.querySelector('.nico-pg-close');
@@ -8999,7 +9013,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.68.0",
+    version: "1.69.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
