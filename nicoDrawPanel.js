@@ -674,6 +674,20 @@ var CSS = `
 .nico-m-vol input[type="range"]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--nico-ink,#111);}
 .nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
 .nico-m-vol.mute svg{opacity:.22;}
+/* ===== v1.62.0 搜索条与识别按钮对齐组件视觉 / 去掉页签按钮 ===== */
+#Nico-Draw-Panel .nico-mono-console{border:0!important;background:transparent!important;border-radius:0!important;overflow:visible!important;padding:0!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-src{margin:0 0 8px!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar{height:42px!important;padding:0 14px!important;border:0!important;border-bottom:0!important;border-radius:10px!important;background:var(--m-fill,#f4f4f5)!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-bar-ico{width:15px!important;height:15px!important;flex:0 0 15px!important;color:var(--m-sub,#71717a)!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar #nico-mu-search-in{flex:1 1 auto!important;min-width:0!important;height:100%!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar #nico-mu-search-in::placeholder{color:var(--m-sub,#71717a)!important;opacity:1!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-go{display:none!important;width:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id{flex-wrap:wrap!important;gap:8px!important;padding:0!important;margin:0!important;align-items:stretch!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id button{flex:1 1 0!important;height:40px!important;border:0!important;border-radius:10px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;font-weight:500!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id button:active{opacity:.72!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id-status{display:none!important;flex:1 1 100%!important;width:100%!important;text-align:center!important;font-size:11px!important;line-height:1.5!important;color:var(--m-sub,#71717a)!important;margin:6px 0 0!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id-status:not(:empty){display:block!important;}
+#Nico-Draw-Panel .nico-m-tabs{display:none!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -728,7 +742,7 @@ panel.innerHTML=`
           <div class="nico-m-src">
             <div class="nico-ne-bar">
               <svg class="nico-ne-bar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-              <input type="text" id="nico-mu-search-in" placeholder="搜索歌曲、歌手、歌单" autocomplete="off" />
+              <input type="text" id="nico-mu-search-in" placeholder="在简介中搜索曲目、歌手或注释" autocomplete="off" />
               <button id="nico-mu-search-btn" type="button" class="nico-ne-go">搜索</button>
             </div>
             <input type="text" id="nico-mu-artist-in" class="nico-m-artist" style="display:none;" autocomplete="off" />
@@ -736,14 +750,8 @@ panel.innerHTML=`
           <div class="nico-m-id">
             <button id="nico-mu-id-src" type="button" class="nico-m-id-src" title="切换识别音源">播放器</button>
             <button id="nico-mu-id-btn" type="button" title="识别当前正在播放的歌曲，识别后自动搜索并播放原唱">听歌识曲</button>
-            <span class="nico-m-id-status" id="nico-mu-id-status">点击识别当前播放的歌曲，识别后自动搜索并播放原唱</span>
+            <span class="nico-m-id-status" id="nico-mu-id-status"></span>
           </div>
-        </div>
-        <div class="nico-m-tabs" id="nico-mu-tabs">
-          <button class="nico-m-tab on" type="button" data-tab="song">单曲</button>
-          <button class="nico-m-tab" type="button" data-tab="pl">歌单</button>
-          <button class="nico-m-tab" type="button" data-tab="fav">收藏</button>
-          <span class="nico-m-id-status" id="nico-mu-hint">网易云搜索</span>
         </div>
       </div>
       <div class="nico-hlt" style="display:none!important">
@@ -3430,6 +3438,10 @@ var sIn = panel.querySelector('#nico-mu-search-in');
 var aIn = panel.querySelector('#nico-mu-artist-in');
 var sBtn = panel.querySelector('#nico-mu-search-btn');
 var resDom = document.getElementById('nico-mu-res');
+try{
+  var barIco = panel.querySelector('.nico-ne-bar-ico');
+  if(barIco) barIco.addEventListener('click', function(){ nicoNeSearchRun(); });
+}catch(e){}
 
 var muSearchTicket = 0;
 var muLastQuery = { name: '', artist: '' };
@@ -3940,7 +3952,7 @@ var nicoPg = 'song';
 var nicoPgStore = { song: null, pl: null };
 var nicoPgKw = '';
 var nicoPgBusyPl = false;
-var nicoPgOrder = ['song', 'pl', 'fav'];
+var nicoPgOrder = ['song', 'fav'];
 
 function nicoPgClone(o){ try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
 function nicoPgReady(pg){ return !!nicoPgStore[pg]; }
@@ -4155,7 +4167,6 @@ function nicoNeSearchRun(){
     nicoFavView = false; nicoFavBackup = null;
     if(!q) return;
     try{ nicoPgReset(q); }catch(e){}
-    setTimeout(function(){ try{ if(nicoSrchTab !== 'pl') nicoPgSearchPl(q); }catch(e){} }, 80);
     var tab = nicoSrchTab;
     var art = '';
     var kw = q;
@@ -8818,7 +8829,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.61.0",
+    version: "1.62.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
