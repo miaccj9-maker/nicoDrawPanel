@@ -674,6 +674,9 @@ var CSS = `
 .nico-m-vol input[type="range"]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--nico-ink,#111);}
 .nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
 .nico-m-vol.mute svg{opacity:.22;}
+/* ===== v1.72.0 播放进度条去掉圆点，只保留线条 ===== */
+#Nico-Draw-Panel .nico-m-knob,
+#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{display:none!important;width:0!important;height:0!important;opacity:0!important;box-shadow:none!important;}
 #Nico-Draw-Panel .nico-st-v:empty::before{content:"—";color:var(--m-sub,#8a8a8e);font-weight:400;}
 #Nico-Draw-Panel .nico-nav-txt:empty::before{content:"@";color:var(--m-sub,#8a8a8e);font-weight:400;}
 /* ===== v1.62.0 搜索条与识别按钮对齐组件视觉 / 去掉页签按钮 ===== */
@@ -9048,7 +9051,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.71.0",
+    version: "1.72.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
