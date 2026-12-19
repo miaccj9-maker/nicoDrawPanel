@@ -263,8 +263,9 @@ var CSS = `
 #Nico-Draw-Panel .nico-ne-empty{padding:26px 10px!important;text-align:center!important;font-size:11.5px!important;line-height:1.6!important;color:var(--m-sub,#71717a)!important;border:1px dashed var(--m-line,#e4e4e7)!important;border-radius:10px!important;}
 #Nico-Draw-Panel .nico-ne-act{gap:1px!important;}
 #Nico-Draw-Panel .nico-ne-add{font-size:14px!important;}
-#Nico-Draw-Panel .nico-m-lst{max-height:156px!important;}
-#Nico-Draw-Panel .nico-m-lst-hd{position:sticky!important;top:0!important;z-index:2!important;display:flex!important;align-items:center!important;gap:7px!important;padding:0 2px 8px!important;margin:0 0 2px!important;background:var(--m-panel,#fafafa)!important;}
+#Nico-Draw-Panel .nico-m-lst{max-height:156px!important;margin-top:4px!important;}
+#Nico-Draw-Panel .nico-m-lst-hd{display:none!important;position:static!important;align-items:center!important;gap:7px!important;padding:0 2px!important;margin:0 0 2px!important;background:none!important;z-index:auto!important;overflow:visible!important;}
+#Nico-Draw-Panel .nico-m-lst-hd.show{display:flex!important;}
 #Nico-Draw-Panel .nico-m-lst-num{display:inline-flex!important;align-items:center!important;gap:4px!important;height:24px!important;padding:0 9px!important;border-radius:8px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:11px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important;letter-spacing:0!important;flex:0 0 auto!important;}
 #Nico-Draw-Panel .nico-m-lst-num svg{width:12px!important;height:12px!important;flex:0 0 12px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;opacity:.82!important;}
 #Nico-Draw-Panel .nico-m-lst-ttl{font-size:10.5px!important;color:var(--m-sub,#71717a)!important;opacity:.9!important;}
@@ -777,6 +778,7 @@ panel.innerHTML=`
         <svg id="nico-mu-list" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
       </div>
       <div class="nico-m-res" id="nico-mu-res"></div>
+      <div class="nico-m-lst-hd" id="nico-mu-lsthd"></div>
       <div class="nico-m-lst" id="nico-mu-lst"></div>
     </div>
     <div class="nico-danmu-set">
@@ -1347,6 +1349,7 @@ modeBtn.onclick = function(){
 
 var cIdx = 0;
 var lDom = document.getElementById('nico-mu-lst');
+var lDomHd = document.getElementById('nico-mu-lsthd');
 var titD = document.getElementById('nico-mu-tit');
 var iPlay = panel.querySelector('.nico-ic-play');
 var iPause = panel.querySelector('.nico-ic-pause');
@@ -1556,7 +1559,8 @@ function buildList(){
         d.appendChild(del);
         frag.appendChild(d);
     }
-    lDom.innerHTML = nicoLstHdHtml();
+    if(lDomHd) lDomHd.innerHTML = nicoLstHdHtml();
+    lDom.innerHTML = '';
     lDom.appendChild(frag);
 }
 var nicoCvAsked = {};
@@ -1813,7 +1817,8 @@ panel.querySelector('#nico-mu-next').onclick = function(){
     cIdx = (cIdx + 1) % playlist.length; loadP(); pPlay();
 };
 panel.querySelector('#nico-mu-list').onclick = function(){
-    lDom.classList.toggle('show');
+    var on = lDom.classList.toggle('show');
+    if(lDomHd) lDomHd.classList.toggle('show', on);
 };
 au.onended = function(){
     if(playlist.length <= 1){ pPlay(); return; }
@@ -6599,6 +6604,7 @@ function nicoPlayTarget(target, start){
     nicoSavePlaylist(); buildList(); loadP();
     try{ pPlay(); }catch(e){}
     lDom.classList.add('show');
+    if(lDomHd) lDomHd.classList.add('show');
     nicoPlClose();
 }
 
@@ -8660,7 +8666,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.57.0",
+    version: "1.58.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
