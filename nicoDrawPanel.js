@@ -688,6 +688,11 @@ var CSS = `
 #Nico-Draw-Panel .nico-mono-console .nico-m-id-status{display:none!important;flex:1 1 100%!important;width:100%!important;text-align:center!important;font-size:11px!important;line-height:1.5!important;color:var(--m-sub,#71717a)!important;margin:6px 0 0!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id-status:not(:empty){display:block!important;}
 #Nico-Draw-Panel .nico-m-tabs{display:none!important;}
+/* ===== v1.63.0 恢复三页滑动 + iOS 分页指示 ===== */
+#Nico-Draw-Panel .nico-pg-dots{display:none!important;align-items:center!important;justify-content:center!important;gap:5px!important;height:13px!important;padding:0!important;margin:2px 0 -2px!important;}
+#Nico-Draw-Panel:has(#nico-mu-res.show) .nico-pg-dots{display:flex!important;}
+#Nico-Draw-Panel .nico-pg-dots i{width:5px!important;height:5px!important;border-radius:50%!important;background:var(--m-sub,#71717a)!important;opacity:.26!important;transition:background .18s ease,opacity .18s ease,transform .18s ease!important;}
+#Nico-Draw-Panel .nico-pg-dots i.on{background:var(--m-sub,#71717a)!important;opacity:1!important;transform:scale(1.2)!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -1505,7 +1510,7 @@ function nicoCvSrc(u){
 function nicoLstHdHtml(){
     var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
     return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="歌单共 ' + playlist.length + ' 首">' + ico + playlist.length + '</span><span class="nico-m-lst-ttl">我的歌单</span>'
-        + '<button class="nico-m-lst-fav' + (nicoFavView ? ' on' : '') + '" type="button" data-favview="1" title="我的收藏（' + nicoFavs.length + ' 首）">' + (nicoFavView ? '\u2665' : '\u2661') + '</button></div>';
+        + '</div>';
 }
 function nicoLstHdPaint(){
     if(!lDomHd) return;
@@ -3442,6 +3447,14 @@ try{
   var barIco = panel.querySelector('.nico-ne-bar-ico');
   if(barIco) barIco.addEventListener('click', function(){ nicoNeSearchRun(); });
 }catch(e){}
+try{
+  if(resDom && resDom.parentNode && !document.getElementById('nico-pg-dots')){
+    var dw = document.createElement('div');
+    dw.className = 'nico-pg-dots'; dw.id = 'nico-pg-dots';
+    dw.innerHTML = '<i class="on"></i><i></i><i></i>';
+    resDom.parentNode.insertBefore(dw, resDom);
+  }
+}catch(e){}
 
 var muSearchTicket = 0;
 var muLastQuery = { name: '', artist: '' };
@@ -3952,7 +3965,7 @@ var nicoPg = 'song';
 var nicoPgStore = { song: null, pl: null };
 var nicoPgKw = '';
 var nicoPgBusyPl = false;
-var nicoPgOrder = ['song', 'fav'];
+var nicoPgOrder = ['song', 'pl', 'fav'];
 
 function nicoPgClone(o){ try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
 function nicoPgReady(pg){ return !!nicoPgStore[pg]; }
@@ -4005,6 +4018,14 @@ function nicoPgPaint(){
 function nicoPgTabs(){
     var all = document.querySelectorAll('#nico-mu-tabs .nico-m-tab'), i;
     for(i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i].getAttribute('data-tab') === nicoPg);
+    try{
+        var dw = document.getElementById('nico-pg-dots');
+        if(dw){
+            var ds = dw.children, idx = nicoPgOrder.indexOf(nicoPg);
+            if(idx < 0) idx = 0;
+            for(i = 0; i < ds.length; i++) ds[i].classList.toggle('on', i === idx);
+        }
+    }catch(e){}
 }
 
 function nicoPgAnim(dir){
@@ -4167,6 +4188,7 @@ function nicoNeSearchRun(){
     nicoFavView = false; nicoFavBackup = null;
     if(!q) return;
     try{ nicoPgReset(q); }catch(e){}
+    setTimeout(function(){ try{ if(nicoPgKw && !nicoPgReady('pl')) nicoPgSearchPl(nicoPgKw); }catch(e){} }, 80);
     var tab = nicoSrchTab;
     var art = '';
     var kw = q;
@@ -4439,7 +4461,7 @@ var nicoIdWatchdog=null;
 var idBtn=panel.querySelector('#nico-mu-id-btn');
 var idSrcBtn=panel.querySelector('#nico-mu-id-src');
 var idSt=document.getElementById('nico-mu-id-status');
-if(idSt) idSt.textContent='点击识别当前播放的歌曲，识别后自动搜索并播放原唱';
+if(idSt) idSt.textContent='';
 
 function nicoIdArmWatchdog(){
     if(nicoIdWatchdog){ clearTimeout(nicoIdWatchdog); nicoIdWatchdog=null; }
@@ -8829,7 +8851,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.62.0",
+    version: "1.63.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
