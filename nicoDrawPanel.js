@@ -1396,6 +1396,37 @@ setTimeout(nicoStageSync, 900);
 
 var savedPl = null;
 try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.parse(_raw); }catch(e){ savedPl = null; }
+var nicoFavs = [];
+try{ var _favRaw = localStorage.getItem('nico-favs'); if(_favRaw){ var _fo = JSON.parse(_favRaw); if(_fo && _fo.length) nicoFavs = _fo; } }catch(e){ nicoFavs = []; }
+var nicoFavView = false, nicoFavBackup = null;
+function nicoFavSave(){ try{ localStorage.setItem('nico-favs', JSON.stringify(nicoFavs)); }catch(e){} }
+function nicoFavKey(s){
+    if(!s) return '';
+    if(s.sid) return 's:' + String(s.sid);
+    if(s.id) return 'i:' + String(s.id);
+    return 'n:' + String(s.name || '') + '|' + String(s.artist || '');
+}
+function nicoFavHas(s){
+    if(!nicoFavs || !nicoFavs.length) return -1;
+    var k = nicoFavKey(s);
+    if(!k) return -1;
+    for(var i = 0; i < nicoFavs.length; i++){ if(nicoFavKey(nicoFavs[i]) === k) return i; }
+    return -1;
+}
+function nicoFavToggle(s){
+    if(!s) return;
+    if(!nicoFavs) nicoFavs = [];
+    var i = nicoFavHas(s);
+    if(i >= 0){
+        nicoFavs.splice(i, 1);
+        nicoFavSave();
+        try{ nicoShowToast('已取消收藏'); }catch(e){}
+    }else{
+        nicoFavs.unshift({ id: s.id || '', sid: s.sid || '', name: s.name || '', artist: s.artist || '', album: s.album || '', url: s.url || '', src: s.src || '', dur: s.dur || 0, pic: s.pic || '', vip: s.vip ? 1 : 0, cov: s.cov || 0 });
+        nicoFavSave();
+        try{ nicoShowToast('已收藏（共 ' + nicoFavs.length + ' 首）'); }catch(e){}
+    }
+}
 var playlist = [];
 if(savedPl && savedPl.length){
     for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || '', dur: savedPl[_si].dur || 0, pic: savedPl[_si].pic || ''}); }
@@ -1495,7 +1526,8 @@ function buildList(){
         d.appendChild(pladd);
 
         var fav = document.createElement('button'); fav.type = 'button';
-        var isFav = nicoFavHas(s) >= 0;
+        var isFav = false;
+        try{ isFav = nicoFavHas(s) >= 0; }catch(e){ isFav = false; }
         fav.className = 'nico-s-fav' + (isFav ? ' on' : '');
         fav.textContent = isFav ? '\u2665' : '\u2661';
         fav.title = isFav ? '取消收藏' : '收藏这首歌';
@@ -3836,35 +3868,6 @@ function nicoNeKwNow(){
     kw = String(kw || "").trim();
     if(!kw){ try{ kw = (nicoNePage && nicoNePage.kw) || ""; }catch(e){} }
     return kw;
-}
-var nicoFavs = [];
-try{ var _favRaw = localStorage.getItem('nico-favs'); if(_favRaw){ var _fo = JSON.parse(_favRaw); if(_fo && _fo.length) nicoFavs = _fo; } }catch(e){ nicoFavs = []; }
-var nicoFavView = false, nicoFavBackup = null;
-function nicoFavSave(){ try{ localStorage.setItem('nico-favs', JSON.stringify(nicoFavs)); }catch(e){} }
-function nicoFavKey(s){
-    if(!s) return '';
-    if(s.sid) return 's:' + String(s.sid);
-    if(s.id) return 'i:' + String(s.id);
-    return 'n:' + String(s.name || '') + '|' + String(s.artist || '');
-}
-function nicoFavHas(s){
-    var k = nicoFavKey(s);
-    if(!k) return -1;
-    for(var i = 0; i < nicoFavs.length; i++){ if(nicoFavKey(nicoFavs[i]) === k) return i; }
-    return -1;
-}
-function nicoFavToggle(s){
-    if(!s) return;
-    var i = nicoFavHas(s);
-    if(i >= 0){
-        nicoFavs.splice(i, 1);
-        nicoFavSave();
-        try{ nicoShowToast('已取消收藏'); }catch(e){}
-    }else{
-        nicoFavs.unshift({ id: s.id || '', sid: s.sid || '', name: s.name || '', artist: s.artist || '', album: s.album || '', url: s.url || '', src: s.src || '', dur: s.dur || 0, pic: s.pic || '', vip: s.vip ? 1 : 0, cov: s.cov || 0 });
-        nicoFavSave();
-        try{ nicoShowToast('已收藏（共 ' + nicoFavs.length + ' 首）'); }catch(e){}
-    }
 }
 function nicoFavPaint(){
     if(!resDom) return;
@@ -8657,7 +8660,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.56.0",
+    version: "1.57.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
