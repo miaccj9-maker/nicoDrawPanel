@@ -223,6 +223,28 @@ var CSS = `
 #Nico-Draw-Panel .nico-ne-top .nico-ne-top-cnt{flex:0 0 auto!important;font-size:10.5px!important;color:var(--m-sub,#71717a)!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-ne-top .nico-ne-top-x{flex:0 0 auto!important;width:auto!important;height:28px!important;padding:0 13px!important;border-radius:999px!important;border:0!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;font-size:11px!important;font-weight:500!important;font-variant-numeric:normal!important;}
 #Nico-Draw-Panel .nico-ne-top .nico-ne-top-x:active{opacity:.7!important;transform:scale(.95)!important;}
+#Nico-Draw-Panel .nico-mono-app{border-radius:14px!important;}
+#Nico-Draw-Panel .nico-mono-console{border-radius:10px!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id button{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-m-tab{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-follow-btn{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-mono-stage{border-radius:12px!important;}
+#Nico-Draw-Panel .nico-ne-row{border-radius:10px!important;}
+#Nico-Draw-Panel .nico-ne-top-pill{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-ne-top .nico-ne-top-x{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-ne-add{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-ne-rl{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-danmu-hex{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-danmu-test{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-danmu-reset{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-danmu-color{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-gallery-add{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-gr-item{border-radius:10px!important;}
+#Nico-Draw-Panel .nico-s-it{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-m-tmr input,#Nico-Draw-Panel .nico-m-tmr button{border-radius:7px!important;}
+#Nico-Draw-Panel .nico-theme-btn{border-radius:10px!important;}
+#Nico-Draw-Panel .nico-mono-console .nico-ne-go{border-radius:8px!important;}
+#Nico-Draw-Panel .nico-toast{border-radius:10px!important;}
 #Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:100vw;}
 #Nico-Draw-Panel.is-open{transform:translate3d(-50%,0,0);}
 @media(max-width:768px){#Nico-Draw-Panel{max-width:100%;left:0;box-shadow:none;transform:translate3d(0,-100%,0);}#Nico-Draw-Panel.is-open{transform:translate3d(0,0,0);}}
@@ -779,7 +801,7 @@ panel.innerHTML=`
         <span class="nico-danmu-ind" id="nico-audio-ind">开</span>
       </div>
       <div class="nico-danmu-body open" id="nico-audio-body">
-        <div class="nico-danmu-row"><span>后台保活</span><span class="nico-danmu-sw" id="nico-ka-sw" title="切出酒馆后循环播放一段完全静音的音轨，浏览器不会把这个页面冻结，酒馆照常在后台跑"></span></div>
+        <div class="nico-danmu-row"><span>静音保活</span><span class="nico-danmu-sw" id="nico-ka-sw" title="静音保活：切出酒馆或锁屏时，循环播放一段人耳听不见的静音音轨，浏览器不会冻结这个页面，酒馆照常在后台跑（不会发出声音、不影响你在听别的音乐）"></span></div>
         <div class="nico-danmu-row"><span>切出暂停</span><span class="nico-danmu-sw" id="nico-hp-sw" title="切到别的 App 时自动暂停本插件播放的歌曲，回来再接着放，不抢别的声音"></span></div>
       </div>
     </div>
@@ -994,6 +1016,19 @@ function nicoKaSetGain(on){
     }catch(e){}
 }
 
+var nicoKaBox = null;
+function nicoKaHost(){
+    try{
+        if(nicoKaBox && nicoKaBox.parentNode) return nicoKaBox;
+        nicoKaBox = document.createElement('div');
+        nicoKaBox.id = 'nico-ka-host';
+        nicoKaBox.setAttribute('aria-hidden', 'true');
+        nicoKaBox.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;z-index:-1;';
+        (document.body || document.documentElement).appendChild(nicoKaBox);
+    }catch(e){ nicoKaBox = null; }
+    return nicoKaBox;
+}
+var nicoKaLastT = -1, nicoKaStuck = 0;
 var nicoKA = window.__nico_ka_audio || null;
 if(nicoKA && !nicoKA.__nicoSilent){
     try{ nicoKA.pause(); nicoKA.removeAttribute('src'); }catch(e){}
@@ -1003,7 +1038,7 @@ if(nicoKA && !nicoKA.__nicoSilent){
 function nicoEnsureKA(){
     if(nicoKA) return nicoKA;
     try{
-        var sr = 48000, n = Math.floor(sr * 0.4);
+        var sr = 48000, n = Math.floor(sr * 1.2);
         var buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
         var wr = function(off, str){ for(var i=0;i<str.length;i++) dv.setUint8(off + i, str.charCodeAt(i)); };
         wr(0,'RIFF'); dv.setUint32(4, 36 + n * 2, true); wr(8,'WAVEfmt ');
@@ -1019,13 +1054,17 @@ function nicoEnsureKA(){
            的 19kHz 超声波，既过得了浏览器的「有声」判定，人耳又完全听不到。 */
 
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-        var el = new Audio();
+        var el = document.createElement('audio');
         el.src = url; el.loop = true; el.preload = 'auto'; el.volume = 1; el.muted = false;
         el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+        el.setAttribute('x5-playsinline', '');
         try{ el.__nicoSilent = true; }catch(e){}
-        el.addEventListener('pause', nicoKaRevive);
-        el.addEventListener('ended', nicoKaRevive);
-        el.addEventListener('stalled', nicoKaRevive);
+        ['pause','ended','stalled','waiting','suspend','emptied'].forEach(function(ev){
+            try{ el.addEventListener(ev, nicoKaRevive); }catch(e){}
+        });
+        var kaBox = nicoKaHost();
+        if(kaBox){ try{ kaBox.appendChild(el); }catch(e){} }
         nicoKA = el;
         try{ window.__nico_ka_audio = el; }catch(e){}
     }catch(e){ nicoKA = null; }
@@ -1045,16 +1084,26 @@ function nicoKaRevive(){
 }
 
 var nicoMediaHeld = false;
+function nicoKaMeta(){
+    try{
+        if(!navigator.mediaSession || !window.MediaMetadata) return;
+        if(typeof au !== 'undefined' && au && !au.paused) return;
+        navigator.mediaSession.metadata = new MediaMetadata({ title: '静音保活', artist: 'Nico Draw Panel', album: '后台运行中' });
+    }catch(e){}
+}
 function nicoMediaHold(on){
-    if(!nicoKeepAliveOn) return;
     try{
         if(!navigator.mediaSession) return;
         if(on){
-            if(nicoMediaHeld) return;
-            navigator.mediaSession.playbackState = 'playing';
-            nicoMediaHeld = true;
-        }else if(nicoMediaHeld){
-            navigator.mediaSession.playbackState = 'none';
+            if(!(nicoKeepAliveOn || nicoGenKeep)) return;
+            if(!nicoMediaHeld){
+                nicoKaMeta();
+                nicoMediaHeld = true;
+            }
+            try{ navigator.mediaSession.playbackState = 'playing'; }catch(e){}
+        }else{
+            if(!nicoMediaHeld) return;
+            try{ navigator.mediaSession.playbackState = 'paused'; }catch(e){}
             nicoMediaHeld = false;
         }
     }catch(e){}
@@ -1098,13 +1147,31 @@ function nicoGenKeepAlive(on){
                 nicoGenKeepTimer = 0;
                 nicoWakeRelease();
                 nicoApplyKeepAlive();
-                nicoMediaHold(false);
+                if(!nicoKeepAliveOn) nicoMediaHold(false);
             }, 2000);
         }
     }
 }
 
 var nicoKaRetry = 0, nicoKaTimer = null;
+function nicoKaRebuild(){
+    nicoKaStuck = 0; nicoKaLastT = -1;
+    try{
+        if(nicoKA){
+            nicoKA.pause();
+            nicoKA.removeAttribute('src');
+            try{ nicoKA.load(); }catch(e){}
+            if(nicoKA.parentNode) nicoKA.parentNode.removeChild(nicoKA);
+        }
+    }catch(e){}
+    nicoKA = null;
+    try{ window.__nico_ka_audio = null; }catch(e){}
+    var a2 = nicoEnsureKA();
+    if(a2){
+        try{ var p2 = a2.play(); if(p2 && p2.catch) p2.catch(function(){}); }catch(e){}
+    }
+    nicoMediaHold(true);
+}
 function nicoApplyKeepAlive(){
     var hidden = (document.visibilityState === 'hidden');
 
@@ -1120,8 +1187,10 @@ function nicoApplyKeepAlive(){
                 if(pr && pr.catch) pr.catch(function(){});
             }catch(e){}
         }
+        nicoMediaHold(true);
     }else{
         try{ if(!a.paused) a.pause(); }catch(e){}
+        if(!nicoGenKeep) nicoMediaHold(false);
     }
 
     if(nicoKaTimer){ clearTimeout(nicoKaTimer); nicoKaTimer = null; }
@@ -1137,18 +1206,33 @@ function nicoKaGuard(){
     nicoKaSetGain(true);
     var a = nicoKA;
     var ctx = nicoKaCtx;
-    var okA = !!(a && !a.paused);
-    var okC = !!(ctx && ctx.state === 'running' && nicoKaGainOn);
-    if(!okA && a){
+    if(!a){ nicoKaRebuild(); }
+    else if(a.paused){
         try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+    }else{
+        var t = a.currentTime || 0;
+        if(nicoKaLastT >= 0 && Math.abs(t - nicoKaLastT) < 0.004) nicoKaStuck++;
+        else nicoKaStuck = 0;
+        nicoKaLastT = t;
+        if(nicoKaStuck >= 2){ nicoKaRebuild(); }
     }
-    if(!okC){
+    if(!(ctx && ctx.state === 'running')){
         try{ if(ctx && ctx.state === 'suspended'){ var r2 = ctx.resume(); if(r2 && r2.catch) r2.catch(function(){}); } }catch(e){}
     }
+    nicoMediaHold(true);
     nicoKaRetry++;
     if(nicoKaRetry < 6) nicoKaTimer = setTimeout(nicoKaGuard, 1000);
     else if(nicoKaRetry < 900) nicoKaTimer = setTimeout(nicoKaGuard, 20000);
 }
+try{
+    document.addEventListener('freeze', function(){ try{ nicoKaStuck = 0; }catch(e){} });
+    document.addEventListener('resume', function(){
+        if(nicoKeepAliveOn && document.visibilityState === 'hidden'){ try{ nicoKaRebuild(); }catch(e){} }
+    });
+    document.addEventListener('pageshow', function(){
+        if(nicoKeepAliveOn && document.visibilityState === 'hidden'){ try{ nicoApplyKeepAlive(); }catch(e){} }
+    });
+}catch(e){}
 
 var nicoBgWantResume = false;
 function nicoApplyHangPause(){
@@ -6596,7 +6680,7 @@ function updAudioUI(){
         updAudioUI();
 
         nicoApplyKeepAlive();
-        nicoShowToast(nicoKeepAliveOn ? '后台保活已开：切出酒馆也会继续跑' : '后台保活已关');
+        nicoShowToast(nicoKeepAliveOn ? '静音保活已开：切出酒馆、锁屏都会继续跑' : '静音保活已关');
     });
     var hp = panel.querySelector('#nico-hp-sw');
     if(hp) hp.addEventListener('click', function(){
