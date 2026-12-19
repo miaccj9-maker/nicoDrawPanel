@@ -737,6 +737,14 @@ var CSS = `
 #Nico-Draw-Panel #nico-danmu-body .nico-danmu-row{min-height:22px!important;font-size:12.5px!important;color:var(--m-fg,#0b0b0c)!important;}
 #Nico-Draw-Panel #nico-danmu-body .nico-danmu-row>span:first-child{font-size:12.5px!important;font-weight:500!important;color:var(--m-fg,#0b0b0c)!important;}
 #Nico-Draw-Panel .nico-gallery{padding-bottom:20px!important;}
+/* ===== v1.68.0 结果区分页行加收起箭头 / 我的歌单与下方留距 ===== */
+#Nico-Draw-Panel .nico-pg-dots{position:relative!important;height:20px!important;margin:0 0 2px!important;}
+#Nico-Draw-Panel .nico-pg-dw{display:inline-flex!important;align-items:center!important;gap:5px!important;}
+#Nico-Draw-Panel .nico-pg-close{position:absolute!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;width:22px!important;height:22px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--m-sub,#71717a)!important;opacity:.62!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-pg-close svg{width:15px!important;height:15px!important;}
+#Nico-Draw-Panel .nico-pg-close:active{opacity:1!important;transform:translateY(-50%) scale(.9)!important;}
+#Nico-Draw-Panel #nico-mu-lst{max-height:150px!important;padding:2px 0 4px!important;margin:8px 0 14px!important;}
+#Nico-Draw-Panel #nico-mu-lst .nico-s-it:last-child{margin-bottom:2px!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -3585,7 +3593,14 @@ try{
   if(resDom && resDom.parentNode && !document.getElementById('nico-pg-dots')){
     var dw = document.createElement('div');
     dw.className = 'nico-pg-dots'; dw.id = 'nico-pg-dots';
-    dw.innerHTML = '<i class="on"></i><i></i>';
+    dw.innerHTML = '<span class="nico-pg-dw"><i class="on"></i><i></i></span>'
+      + '<button class="nico-pg-close" type="button" title="收起搜索结果">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"></path></svg></button>';
+    var pgc = dw.querySelector('.nico-pg-close');
+    if(pgc) pgc.addEventListener('click', function(e){
+      e.stopPropagation();
+      try{ nicoNeCollapse(); }catch(err){}
+    });
     resDom.parentNode.insertBefore(dw, resDom);
   }
 }catch(e){}
@@ -8984,7 +8999,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.67.0",
+    version: "1.68.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
