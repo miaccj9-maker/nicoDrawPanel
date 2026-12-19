@@ -273,6 +273,11 @@ var CSS = `
 #Nico-Draw-Panel .nico-s-fav.on{color:var(--m-fg,#0a0a0a)!important;}
 #Nico-Draw-Panel .nico-s-fav:active{transform:scale(.88)!important;}
 #Nico-Draw-Panel .nico-ne-top-pill{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;border-radius:0!important;gap:6px!important;max-width:100%!important;}
+#Nico-Draw-Panel:has(#nico-mu-lst.show) .nico-m-lst-hd{display:flex!important;}
+#Nico-Draw-Panel .nico-m-lst-hd{width:100%!important;box-sizing:border-box!important;}
+#Nico-Draw-Panel .nico-m-lst-fav{margin-left:auto!important;width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;border-radius:7px!important;background:none!important;color:var(--m-sub,#8e8e93)!important;font-size:15px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;transition:color .14s,transform .12s!important;}
+#Nico-Draw-Panel .nico-m-lst-fav.on{color:var(--m-fg,#0a0a0a)!important;}
+#Nico-Draw-Panel .nico-m-lst-fav:active{transform:scale(.88)!important;}
 #Nico-Draw-Panel .nico-ne-top-pill>svg{stroke:var(--m-sub,#71717a)!important;}
 #Nico-Draw-Panel .nico-ne-top-ico{margin-left:0!important;}
 #Nico-Draw-Panel .nico-ne-top>.nico-ne-top-ico:nth-of-type(1){margin-left:auto!important;}
@@ -1486,7 +1491,19 @@ function nicoCvSrc(u){
 }
 function nicoLstHdHtml(){
     var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
-    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="歌单共 ' + playlist.length + ' 首">' + ico + playlist.length + '</span><span class="nico-m-lst-ttl">我的歌单</span></div>';
+    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="歌单共 ' + playlist.length + ' 首">' + ico + playlist.length + '</span><span class="nico-m-lst-ttl">我的歌单</span>'
+        + '<button class="nico-m-lst-fav' + (nicoFavView ? ' on' : '') + '" type="button" data-favview="1" title="我的收藏（' + nicoFavs.length + ' 首）">' + (nicoFavView ? '\u2665' : '\u2661') + '</button></div>';
+}
+function nicoLstHdPaint(){
+    if(!lDomHd) return;
+    lDomHd.innerHTML = nicoLstHdHtml();
+    var fb = lDomHd.querySelector('[data-favview]');
+    if(fb) fb.addEventListener('click', function(e){ e.stopPropagation(); nicoFavToggleView(); });
+}
+function nicoFavToggleView(){
+    if(nicoFavView){ nicoFavExit(); return; }
+    nicoFavBackup = nicoNeSongs.slice();
+    nicoFavPaint();
 }
 function buildList(){
     var frag = document.createDocumentFragment();
@@ -1563,7 +1580,7 @@ function buildList(){
         d.appendChild(del);
         frag.appendChild(d);
     }
-    if(lDomHd) lDomHd.innerHTML = nicoLstHdHtml();
+    nicoLstHdPaint();
     lDom.innerHTML = '';
     lDom.appendChild(frag);
 }
@@ -3878,6 +3895,7 @@ function nicoFavPaint(){
     nicoNePaint(nicoFavs.length ? nicoNeRenderSongs() : '<div class="nico-ne-empty">还没有收藏，点列表里的 ♡ 收起来</div>');
     resDom.classList.add('show');
     nicoNeHint('收藏 ' + nicoFavs.length + ' 首');
+    try{ nicoLstHdPaint(); }catch(e){}
 }
 function nicoFavExit(){
     nicoFavView = false;
@@ -3886,8 +3904,10 @@ function nicoFavExit(){
     if(nicoNeSongs.length) nicoNePaint(nicoNeRenderSongs());
     else nicoNeCollapse(true);
     nicoNeHint(nicoSrchTab === 'pl' ? '搜歌单' : '网易云搜索');
+    try{ nicoLstHdPaint(); }catch(e){}
 }
 function nicoNeHeadHtml(){
+    return "";
     var pg = {};
     try{ pg = nicoNePage || {}; }catch(e){}
     var tab = (typeof nicoSrchTab === "string") ? nicoSrchTab : "song";
@@ -8649,7 +8669,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.59.0",
+    version: "1.60.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
