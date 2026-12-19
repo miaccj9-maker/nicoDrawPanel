@@ -693,6 +693,14 @@ var CSS = `
 #Nico-Draw-Panel:has(#nico-mu-res.show) .nico-pg-dots{display:flex!important;}
 #Nico-Draw-Panel .nico-pg-dots i{width:5px!important;height:5px!important;border-radius:50%!important;background:var(--m-sub,#71717a)!important;opacity:.26!important;transition:background .18s ease,opacity .18s ease,transform .18s ease!important;}
 #Nico-Draw-Panel .nico-pg-dots i.on{background:var(--m-sub,#71717a)!important;opacity:1!important;transform:scale(1.2)!important;}
+/* ===== v1.64.0 收藏并入我的歌单第二页 + 结果区/歌单区分隔 ===== */
+#Nico-Draw-Panel #nico-mu-lsthd{margin-top:16px!important;padding-top:2px!important;border-top:1px solid var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel.nico-mono-dark #nico-mu-lsthd{border-top-color:rgba(242,242,244,.14)!important;}
+#Nico-Draw-Panel .nico-m-lst-dots{display:inline-flex!important;align-items:center!important;gap:4px!important;margin-left:auto!important;padding-left:8px!important;}
+#Nico-Draw-Panel .nico-m-lst-dots i{width:4px!important;height:4px!important;border-radius:50%!important;background:var(--m-sub,#71717a)!important;opacity:.26!important;transition:opacity .18s ease!important;}
+#Nico-Draw-Panel .nico-m-lst-dots i.on{opacity:1!important;}
+#Nico-Draw-Panel #nico-mu-lst.nico-pg-l,#Nico-Draw-Panel #nico-mu-lst.nico-pg-r{animation:nicoPgInR .22s ease both!important;}
+#Nico-Draw-Panel #nico-mu-lst.nico-pg-r{animation-name:nicoPgInL!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -1507,10 +1515,14 @@ function nicoCvSrc(u){
     if(u.indexOf('?') < 0) u += '?param=96y96';
     return u;
 }
+var nicoLstPg = 'list';
 function nicoLstHdHtml(){
     var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
-    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="歌单共 ' + playlist.length + ' 首">' + ico + playlist.length + '</span><span class="nico-m-lst-ttl">我的歌单</span>'
-        + '</div>';
+    var hrt = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 5.7a5 5 0 0 0-7.1 0L12 7l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8.2a5 5 0 0 0 0-7.1Z"></path></svg>';
+    var fav = nicoLstPg === 'fav';
+    var cnt = fav ? (nicoFavs || []).length : playlist.length;
+    var dots = '<span class="nico-m-lst-dots"><i class="' + (fav ? '' : 'on') + '"></i><i class="' + (fav ? 'on' : '') + '"></i></span>';
+    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="' + (fav ? '收藏 ' + cnt + ' 首' : '歌单共 ' + cnt + ' 首') + '">' + (fav ? hrt : ico) + cnt + '</span><span class="nico-m-lst-ttl">' + (fav ? '我的收藏' : '我的歌单') + '</span>' + dots + '</div>';
 }
 function nicoLstHdPaint(){
     if(!lDomHd) return;
@@ -1518,12 +1530,96 @@ function nicoLstHdPaint(){
     var fb = lDomHd.querySelector('[data-favview]');
     if(fb) fb.addEventListener('click', function(e){ e.stopPropagation(); nicoPgToggleFav(); });
 }
+function nicoLstFavPaint(){
+    if(!lDom) return;
+    nicoLstPg = 'fav';
+    try{ nicoLstHdPaint(); }catch(e){}
+    var list = (nicoFavs || []);
+    if(!list.length){
+        lDom.innerHTML = '<div class="nico-ne-empty">还没有收藏，点歌曲右边的 ♡ 收起来</div>';
+        return;
+    }
+    var frag = document.createDocumentFragment();
+    for(var i = 0; i < list.length; i++){
+        (function(song){
+            var d = document.createElement('div');
+            d.className = 'nico-s-it';
+            var cv = nicoCvSrc(song.pic);
+            if(cv){
+                var img = document.createElement('img');
+                img.className = 'nico-s-cv'; img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = cv;
+                d.appendChild(img);
+            }else{
+                var ph = document.createElement('div');
+                ph.className = 'nico-s-cv ph'; ph.textContent = '♪';
+                d.appendChild(ph);
+            }
+            var tx = document.createElement('div');
+            tx.className = 'nico-s-tx';
+            var t1 = document.createElement('div');
+            t1.className = 'nico-s-t1'; t1.textContent = song.name || '';
+            var t2 = document.createElement('div');
+            t2.className = 'nico-s-t2'; t2.textContent = song.artist || '未知歌手';
+            tx.appendChild(t1); tx.appendChild(t2); d.appendChild(tx);
+            var add = document.createElement('button');
+            add.type = 'button'; add.className = 'nico-s-pl'; add.textContent = '＋'; add.title = '把这首歌加入歌单';
+            add.addEventListener('click', function(e){
+                e.stopPropagation();
+                nicoOpenPicker({name: song.name, artist: song.artist || '', url: song.url, sid: song.sid || '', src: song.src || ''});
+            });
+            d.appendChild(add);
+            var fav = document.createElement('button');
+            fav.type = 'button'; fav.className = 'nico-s-fav on'; fav.textContent = '♥'; fav.title = '取消收藏';
+            fav.addEventListener('click', function(e){
+                e.stopPropagation();
+                nicoFavToggle(song);
+                nicoLstFavPaint();
+                try{ if(resDom && resDom.classList.contains('show')) nicoPgPaint(); }catch(e2){}
+            });
+            d.appendChild(fav);
+            d.onclick = function(){ nicoNePlayItem(song, d); };
+            frag.appendChild(d);
+        })(list[i]);
+    }
+    lDom.innerHTML = '';
+    lDom.appendChild(frag);
+}
+function nicoLstGo(pg){
+    if(!pg || pg === nicoLstPg) return;
+    if(pg === 'fav'){ nicoLstFavPaint(); }
+    else{ nicoLstPg = 'list'; buildList(); }
+    try{
+        lDom.classList.remove('nico-pg-l', 'nico-pg-r');
+        void lDom.offsetWidth;
+        lDom.classList.add(pg === 'fav' ? 'nico-pg-l' : 'nico-pg-r');
+        setTimeout(function(){ try{ lDom.classList.remove('nico-pg-l', 'nico-pg-r'); }catch(e){} }, 280);
+    }catch(e){}
+}
+function nicoLstBindSwipe(){
+    if(!lDom || lDom.__nicoLs) return;
+    lDom.__nicoLs = 1;
+    var sx = 0, sy = 0;
+    lDom.addEventListener('touchstart', function(e){
+        if(e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    }, {passive: true});
+    lDom.addEventListener('touchend', function(e){
+        var t = e.changedTouches && e.changedTouches[0];
+        if(!t) return;
+        var dx = t.clientX - sx, dy = t.clientY - sy;
+        if(Math.abs(dx) < 54) return;
+        if(Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        nicoLstGo(dx < 0 ? 'fav' : 'list');
+    }, {passive: true});
+}
+try{ nicoLstBindSwipe(); }catch(e){}
 function nicoFavToggleView(){
     if(nicoFavView){ nicoFavExit(); return; }
     nicoFavBackup = nicoNeSongs.slice();
     nicoFavPaint();
 }
 function buildList(){
+    if(nicoLstPg === 'fav'){ try{ nicoLstHdPaint(); }catch(e){} return; }
     var frag = document.createDocumentFragment();
     for(var i=0; i<playlist.length; i++){
         var s = playlist[i];
@@ -3451,7 +3547,7 @@ try{
   if(resDom && resDom.parentNode && !document.getElementById('nico-pg-dots')){
     var dw = document.createElement('div');
     dw.className = 'nico-pg-dots'; dw.id = 'nico-pg-dots';
-    dw.innerHTML = '<i class="on"></i><i></i><i></i>';
+    dw.innerHTML = '<i class="on"></i><i></i>';
     resDom.parentNode.insertBefore(dw, resDom);
   }
 }catch(e){}
@@ -3965,7 +4061,7 @@ var nicoPg = 'song';
 var nicoPgStore = { song: null, pl: null };
 var nicoPgKw = '';
 var nicoPgBusyPl = false;
-var nicoPgOrder = ['song', 'pl', 'fav'];
+var nicoPgOrder = ['song', 'pl'];
 
 function nicoPgClone(o){ try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
 function nicoPgReady(pg){ return !!nicoPgStore[pg]; }
@@ -4094,8 +4190,7 @@ function nicoPgBindSwipe(){
 try{ nicoPgBindSwipe(); }catch(e){}
 
 function nicoPgToggleFav(){
-    if(nicoPg === 'fav'){ nicoPgGo('song', -1); return; }
-    nicoPgGo('fav', 1);
+    try{ nicoLstGo('fav'); }catch(e){}
 }
 
 function nicoNePaint(body, keepScroll){
@@ -8851,7 +8946,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.63.0",
+    version: "1.64.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
