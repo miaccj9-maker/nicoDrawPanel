@@ -732,6 +732,11 @@ var CSS = `
 #Nico-Draw-Panel .nico-danmu-color{border:0!important;box-shadow:none!important;}
 #Nico-Draw-Panel .nico-danmu-slbl{font-size:11.5px!important;font-weight:500!important;color:var(--m-sub,#71717a)!important;}
 #Nico-Draw-Panel .nico-danmu-v{font-size:11.5px!important;font-weight:500!important;opacity:.9!important;}
+/* ===== v1.67.0 设置区合并 ===== */
+#Nico-Draw-Panel #nico-audio-set,#Nico-Draw-Panel #nico-ncm-set,#Nico-Draw-Panel #nico-api-set{display:none!important;}
+#Nico-Draw-Panel #nico-danmu-body .nico-danmu-row{min-height:22px!important;font-size:12.5px!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel #nico-danmu-body .nico-danmu-row>span:first-child{font-size:12.5px!important;font-weight:500!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-gallery{padding-bottom:20px!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -3560,6 +3565,18 @@ var sIn = panel.querySelector('#nico-mu-search-in');
 var aIn = panel.querySelector('#nico-mu-artist-in');
 var sBtn = panel.querySelector('#nico-mu-search-btn');
 var resDom = document.getElementById('nico-mu-res');
+try{
+  var dmBodyMv = document.getElementById('nico-danmu-body');
+  var kaSwMv = document.getElementById('nico-ka-sw');
+  var hpSwMv = document.getElementById('nico-hp-sw');
+  if(dmBodyMv && kaSwMv && hpSwMv){
+    var kaRowMv = kaSwMv.parentNode, hpRowMv = hpSwMv.parentNode;
+    if(kaRowMv && hpRowMv && kaRowMv !== dmBodyMv && hpRowMv !== dmBodyMv){
+      dmBodyMv.insertBefore(hpRowMv, dmBodyMv.firstChild);
+      dmBodyMv.insertBefore(kaRowMv, dmBodyMv.firstChild);
+    }
+  }
+}catch(e){}
 try{
   var barIco = panel.querySelector('.nico-ne-bar-ico');
   if(barIco) barIco.addEventListener('click', function(){ nicoNeSearchRun(); });
@@ -8967,7 +8984,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.66.0",
+    version: "1.67.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
