@@ -127,7 +127,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-ne-add{border:1px solid var(--m-line,#d4d4d8)!important;background:transparent!important;color:var(--m-fg,#0b0b0c)!important;border-radius:999px!important;font-size:10px!important;font-weight:500!important;padding:3px 11px!important;}
 #Nico-Draw-Panel .nico-ne-add.added{background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;border-color:var(--m-ink,#0a0a0a)!important;}
 #Nico-Draw-Panel .nico-ne-rl{color:var(--m-sub,#71717a)!important;opacity:.75!important;background:none!important;border:0!important;}
-#Nico-Draw-Panel .nico-ne-top{position:sticky!important;top:0!important;z-index:3!important;display:flex!important;align-items:center!important;gap:8px!important;padding:2px 2px 9px!important;margin:0 0 9px!important;background:var(--m-bg,#fff)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;border:0!important;}
+#Nico-Draw-Panel .nico-ne-top{position:sticky!important;top:0!important;z-index:3!important;display:flex!important;align-items:center!important;gap:8px!important;padding:2px 2px 9px!important;margin:0 0 9px!important;background:var(--m-panel,#fafafa)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;}
 #Nico-Draw-Panel .nico-ne-top-kw{font-size:12px!important;font-weight:600!important;color:var(--m-fg,#0b0b0c)!important;}
 #Nico-Draw-Panel .nico-ne-top-cnt{font-size:11px!important;color:var(--m-sub,#71717a)!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-ne-top-x{background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;border:1px solid transparent!important;border-radius:999px!important;font-size:11px!important;font-weight:500!important;padding:5px 12px!important;opacity:1!important;}
@@ -263,6 +263,14 @@ var CSS = `
 #Nico-Draw-Panel .nico-ne-empty{padding:26px 10px!important;text-align:center!important;font-size:11.5px!important;line-height:1.6!important;color:var(--m-sub,#71717a)!important;border:1px dashed var(--m-line,#e4e4e7)!important;border-radius:10px!important;}
 #Nico-Draw-Panel .nico-ne-act{gap:1px!important;}
 #Nico-Draw-Panel .nico-ne-add{font-size:14px!important;}
+#Nico-Draw-Panel .nico-m-lst{max-height:156px!important;}
+#Nico-Draw-Panel .nico-m-lst-hd{position:sticky!important;top:0!important;z-index:2!important;display:flex!important;align-items:center!important;gap:7px!important;padding:0 2px 8px!important;margin:0 0 2px!important;background:var(--m-panel,#fafafa)!important;}
+#Nico-Draw-Panel .nico-m-lst-num{display:inline-flex!important;align-items:center!important;gap:4px!important;height:24px!important;padding:0 9px!important;border-radius:8px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:11px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important;letter-spacing:0!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-m-lst-num svg{width:12px!important;height:12px!important;flex:0 0 12px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;opacity:.82!important;}
+#Nico-Draw-Panel .nico-m-lst-ttl{font-size:10.5px!important;color:var(--m-sub,#71717a)!important;opacity:.9!important;}
+#Nico-Draw-Panel .nico-s-fav{flex-shrink:0!important;width:24px!important;height:24px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:14px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;color:var(--m-sub,#8e8e93)!important;background:none!important;border:0!important;border-radius:7px!important;cursor:pointer!important;padding:0!important;transition:color .14s,transform .12s!important;}
+#Nico-Draw-Panel .nico-s-fav.on{color:var(--m-fg,#0a0a0a)!important;}
+#Nico-Draw-Panel .nico-s-fav:active{transform:scale(.88)!important;}
 #Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:100vw;}
 #Nico-Draw-Panel.is-open{transform:translate3d(-50%,0,0);}
 @media(max-width:768px){#Nico-Draw-Panel{max-width:100%;left:0;box-shadow:none;transform:translate3d(0,-100%,0);}#Nico-Draw-Panel.is-open{transform:translate3d(0,0,0);}}
@@ -1438,6 +1446,10 @@ function nicoCvSrc(u){
     if(u.indexOf('?') < 0) u += '?param=96y96';
     return u;
 }
+function nicoLstHdHtml(){
+    var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
+    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="歌单共 ' + playlist.length + ' 首">' + ico + playlist.length + '</span><span class="nico-m-lst-ttl">我的歌单</span></div>';
+}
 function buildList(){
     var frag = document.createDocumentFragment();
     for(var i=0; i<playlist.length; i++){
@@ -1482,6 +1494,22 @@ function buildList(){
         })(s);
         d.appendChild(pladd);
 
+        var fav = document.createElement('button'); fav.type = 'button';
+        var isFav = nicoFavHas(s) >= 0;
+        fav.className = 'nico-s-fav' + (isFav ? ' on' : '');
+        fav.textContent = isFav ? '\u2665' : '\u2661';
+        fav.title = isFav ? '取消收藏' : '收藏这首歌';
+        (function(song, btn){
+            btn.addEventListener('click', function(e){
+                e.stopPropagation();
+                nicoFavToggle(song);
+                var has = nicoFavHas(song) >= 0;
+                btn.textContent = has ? '\u2665' : '\u2661';
+                btn.classList.toggle('on', has);
+                btn.title = has ? '取消收藏' : '收藏这首歌';
+            });
+        })(s, fav);
+        d.appendChild(fav);
         var rf = document.createElement('button'); rf.type = 'button';
         rf.className = 'nico-s-rf'; rf.textContent = '↻';
         rf.title = '重新搜索这首歌的原唱音源（失效时一键更新，不换翻唱/试听版）';
@@ -1496,7 +1524,7 @@ function buildList(){
         d.appendChild(del);
         frag.appendChild(d);
     }
-    lDom.innerHTML = '';
+    lDom.innerHTML = nicoLstHdHtml();
     lDom.appendChild(frag);
 }
 var nicoCvAsked = {};
@@ -3865,12 +3893,10 @@ function nicoNeHeadHtml(){
     if(nicoFavView) n = nicoFavs.length;
     var kwTxt = nicoFavView ? '我的收藏' : (nicoNeKwNow() || '搜索结果');
     var icoS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.6-3.6"/></svg>';
-    var icoF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
     var icoH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4c-.3 0-.6-.1-.8-.3C6.8 16.5 3.5 13.2 3.5 9.4A4.6 4.6 0 0 1 8.1 4.8c1.5 0 2.9.7 3.9 1.9 1-1.2 2.4-1.9 3.9-1.9a4.6 4.6 0 0 1 4.6 4.6c0 3.8-3.3 7.1-7.7 10.7-.2.2-.5.3-.8.3Z"></path></svg>';
     var icoL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16"></path><path d="M4 12h11"></path><path d="M4 17h7"></path></svg>';
     return "<div class=\"nico-ne-top\">"
         + "<span class=\"nico-ne-top-pill\">" + (nicoFavView ? icoH : icoS) + "<span class=\"nico-ne-top-kw\">" + nicoNeEsc(kwTxt) + "</span></span>"
-        + "<span class=\"nico-ne-top-num\" title=\"当前列表 " + n + " 首\">" + icoF + n + "</span>"
         + "<button class=\"nico-ne-top-ico" + (nicoFavView ? " on" : "") + "\" type=\"button\" data-favview=\"1\" title=\"我的收藏（" + nicoFavs.length + " 首）\">" + icoH + "</button>"
         + "<button class=\"nico-ne-top-ico\" type=\"button\" data-neclose=\"1\" title=\"收起搜索结果\">" + icoL + "</button>"
         + "</div>";
@@ -8631,7 +8657,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.49.0",
+    version: "1.56.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
