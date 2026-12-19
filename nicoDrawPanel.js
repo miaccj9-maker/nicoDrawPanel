@@ -776,6 +776,9 @@ var CSS = `
 #Nico-Draw-Panel .nico-pg-close{top:50%!important;right:2px!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-go{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;height:30px!important;padding:0 14px!important;margin:0 0 0 4px!important;border:0!important;border-radius:9px!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#ffffff)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;line-height:1!important;box-shadow:none!important;cursor:pointer!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-ne-bar .nico-ne-go:active{opacity:.7!important;}
+
+/* ===== v1.76.0 底部上滑键上方不再有线 ===== */
+#Nico-Draw-Panel .nico-drg{border-top:0!important;box-shadow:none!important;background:transparent!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -9069,7 +9072,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.75.0",
+    version: "1.76.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
