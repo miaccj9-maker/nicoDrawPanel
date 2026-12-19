@@ -180,6 +180,49 @@ var CSS = `
 #Nico-Draw-Panel.nico-theme-reset{background:var(--m-bg,#fff)!important;color:var(--m-fg,#0b0b0c)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mono-banner{background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.10),transparent 52%),radial-gradient(circle at 84% 16%,rgba(255,255,255,.06),transparent 46%),linear-gradient(155deg,#26282d 0%,#3c4048 55%,#141518 100%)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mono-banner::after{background:linear-gradient(to bottom,rgba(0,0,0,0) 56%,var(--m-bg,#101012) 100%);}
+#Nico-Draw-Panel .nico-handle-row{display:none!important;}
+#Nico-Draw-Panel .nico-idrow{margin:0 0 12px!important;}
+#Nico-Draw-Panel .nico-danmu-prow{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;border:0!important;min-height:0!important;padding:0!important;}
+#Nico-Draw-Panel .nico-danmu-tgl{display:flex!important;align-items:center!important;gap:8px!important;font-size:12px!important;color:var(--m-fg,#18181b)!important;min-width:0!important;}
+#Nico-Draw-Panel .nico-danmu-lbl{display:inline-flex!important;align-items:center!important;gap:5px!important;font-size:12px!important;font-weight:500!important;letter-spacing:0!important;color:var(--m-fg,#18181b)!important;white-space:nowrap!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-danmu-lbl svg{width:15px!important;height:15px!important;flex:0 0 15px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.6!important;}
+#Nico-Draw-Panel .nico-danmu-size{flex:1!important;display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;margin:0!important;}
+#Nico-Draw-Panel .nico-danmu-slbl{font-size:11px!important;font-weight:400!important;letter-spacing:0!important;color:var(--m-sub,#71717a)!important;white-space:nowrap!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-danmu-hex{display:flex!important;align-items:center!important;gap:6px!important;width:108px!important;flex:0 0 108px!important;border:1px solid var(--m-line,#d4d4d8)!important;background:var(--m-bg,#fff)!important;border-radius:10px!important;padding:4px 8px!important;margin:0!important;transition:border-color .16s,box-shadow .16s!important;}
+#Nico-Draw-Panel .nico-danmu-hex:focus-within{border-color:var(--m-fg,#0a0a0a)!important;box-shadow:0 0 0 3px rgba(127,127,127,.14)!important;}
+#Nico-Draw-Panel .nico-danmu-swatch{width:13px!important;height:13px!important;flex:0 0 13px!important;border-radius:50%!important;border:1px solid rgba(127,127,127,.4)!important;background:#fff;display:block!important;}
+#Nico-Draw-Panel .nico-danmu-hex .nico-danmu-color{flex:1!important;width:100%!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:11px!important;line-height:1.4!important;letter-spacing:.4px!important;}
+#Nico-Draw-Panel .nico-danmu-hex .nico-danmu-color:focus{box-shadow:none!important;border:0!important;}
+#Nico-Draw-Panel .nico-danmu-more{display:flex!important;flex-direction:column!important;gap:9px!important;margin-top:0!important;padding-top:10px!important;border-top:1px dashed var(--m-line,#e4e4e7)!important;}
+#Nico-Draw-Panel #nico-danmu-size-v::after{content:"px"!important;}
+#Nico-Draw-Panel .nico-danmu-body.open>.nico-danmu-more>.nico-danmu-prow .nico-danmu-sw{margin-left:0!important;}
+#Nico-Draw-Panel .nico-danmu-more .nico-danmu-prow>.nico-danmu-sw{margin-left:auto!important;}
+#Nico-Draw-Panel .nico-ne-row{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 10px!important;border:1px solid var(--m-line,#ececef)!important;border-radius:14px!important;background:var(--m-bg,#fff)!important;margin:0 0 6px!important;cursor:pointer!important;transition:border-color .18s,background .18s,box-shadow .18s!important;}
+#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-sub,#d4d4d8)!important;}
+#Nico-Draw-Panel .nico-ne-row .nico-ne-cv{width:36px!important;height:36px!important;min-width:36px!important;border-radius:50%!important;object-fit:cover!important;border:1px solid rgba(127,127,127,.24)!important;background:var(--m-fill,#f4f4f5)!important;display:flex!important;align-items:center!important;justify-content:center!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;flex:0 0 36px!important;}
+#Nico-Draw-Panel .nico-ne-main{flex:1!important;min-width:0!important;display:block!important;}
+#Nico-Draw-Panel .nico-ne-t1{display:flex!important;align-items:center!important;gap:4px!important;font-size:13px!important;font-weight:500!important;letter-spacing:-.1px!important;line-height:1.3!important;color:var(--m-fg,#0b0b0c)!important;min-width:0!important;}
+#Nico-Draw-Panel .nico-ne-nm{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+#Nico-Draw-Panel .nico-ne-t2{display:flex!important;align-items:center!important;gap:4px!important;font-size:11px!important;line-height:1.3!important;color:var(--m-sub,#71717a)!important;opacity:1!important;margin-top:2px!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;}
+#Nico-Draw-Panel .nico-ne-mi{width:11px!important;height:11px!important;flex:0 0 11px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;opacity:.75!important;}
+#Nico-Draw-Panel .nico-ne-act{display:inline-flex!important;align-items:center!important;gap:2px!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-ne-rl{width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--m-sub,#8e8e93)!important;font-size:13px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;transition:background .14s,color .14s,transform .12s!important;}
+#Nico-Draw-Panel .nico-ne-rl:hover{background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-ne-add{width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--m-sub,#8e8e93)!important;font-size:15px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;transition:background .14s,color .14s,transform .12s!important;}
+#Nico-Draw-Panel .nico-ne-add:hover{background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-ne-add:active{transform:scale(.9)!important;}
+#Nico-Draw-Panel .nico-ne-add.added{background:transparent!important;border-color:transparent!important;color:var(--m-fg,#0a0a0a)!important;pointer-events:none!important;}
+#Nico-Draw-Panel .nico-ne-dur{display:inline-flex!important;align-items:center!important;gap:3px!important;flex:0 0 auto!important;font-size:10px!important;color:var(--m-sub,#8e8e93)!important;opacity:1!important;font-variant-numeric:tabular-nums!important;letter-spacing:0!important;}
+#Nico-Draw-Panel .nico-ne-dur svg{width:11px!important;height:11px!important;flex:0 0 11px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;opacity:.8!important;}
+#Nico-Draw-Panel .nico-ne-vip{margin-left:1px!important;}
+#Nico-Draw-Panel .nico-ne-alt{margin-left:1px!important;font-size:9px!important;}
+#Nico-Draw-Panel .nico-ne-top{display:flex!important;align-items:center!important;gap:8px!important;padding:2px 2px 9px!important;margin:0 0 9px!important;border:0!important;border-bottom:1px solid var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel .nico-ne-top-pill{display:inline-flex!important;align-items:center!important;gap:5px!important;height:28px!important;padding:0 11px!important;border-radius:999px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;}
+#Nico-Draw-Panel .nico-ne-top-pill>svg{width:13px!important;height:13px!important;flex:0 0 13px!important;stroke:var(--m-sub,#71717a)!important;fill:none!important;stroke-width:1.8!important;}
+#Nico-Draw-Panel .nico-ne-top .nico-ne-top-kw{flex:1 1 auto!important;min-width:0!important;font-size:11.5px!important;font-weight:500!important;color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-ne-top .nico-ne-top-cnt{flex:0 0 auto!important;font-size:10.5px!important;color:var(--m-sub,#71717a)!important;opacity:1!important;}
+#Nico-Draw-Panel .nico-ne-top .nico-ne-top-x{flex:0 0 auto!important;width:auto!important;height:28px!important;padding:0 13px!important;border-radius:999px!important;border:0!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;font-size:11px!important;font-weight:500!important;font-variant-numeric:normal!important;}
+#Nico-Draw-Panel .nico-ne-top .nico-ne-top-x:active{opacity:.7!important;transform:scale(.95)!important;}
 #Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:100vw;}
 #Nico-Draw-Panel.is-open{transform:translate3d(-50%,0,0);}
 @media(max-width:768px){#Nico-Draw-Panel{max-width:100%;left:0;box-shadow:none;transform:translate3d(0,-100%,0);}#Nico-Draw-Panel.is-open{transform:translate3d(0,0,0);}}
@@ -616,7 +659,6 @@ panel.innerHTML=`
         <div class="nico-idrow">
           <div class="nico-ident">
             <div class="nico-name-row"><span class="nico-nav-txt" data-edit="navid" data-fs="16" title="点击编辑">@Nicole_id_here</span><svg class="nico-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.8 12.2 2.2 2.2 4.3-4.6"></path></svg></div>
-            <div class="nico-handle-row"><span class="nico-b-id nico-ed" data-edit="id" title="点击编辑 ID">YY</span><span class="nico-sep">·</span><span class="nico-ed nico-sign" data-edit="sign" title="点击编辑签名">。</span></div>
           </div>
           <button id="nico-mu-pl-btn" type="button" class="nico-ne-pl-btn nico-follow-btn" title="打开歌单中心（角色歌单 / 我的歌单）">歌单</button>
         </div>
@@ -695,14 +737,40 @@ panel.innerHTML=`
         <span class="nico-danmu-ind" id="nico-danmu-ind"></span>
       </div>
       <div class="nico-danmu-body" id="nico-danmu-body">
-        <div class="nico-danmu-row"><span>弹幕开关</span><span class="nico-danmu-sw" id="nico-danmu-sw"></span></div>
-        <div class="nico-danmu-row"><span>歌词翻译</span><span class="nico-danmu-sw" id="nico-danmu-tr" title="外语歌在当前句下面多显示一行中文译文（用官方译词，不影响播放）"></span></div>
-        <div class="nico-danmu-row"><span>彩虹渐变</span><span class="nico-danmu-sw" id="nico-danmu-rb"></span></div>
-        <div class="nico-danmu-row"><span>颜色HEX</span><input class="nico-danmu-color" id="nico-danmu-color" type="text" value="#ffffff" placeholder="#RRGGBB"></div>
-        <div class="nico-danmu-row"><span>字号</span><input class="nico-danmu-range" id="nico-danmu-size" type="range" min="10" max="40" value="20"><span class="nico-danmu-v" id="nico-danmu-size-v">20</span></div>
-        <div class="nico-danmu-row"><span>不透明</span><input class="nico-danmu-range" id="nico-danmu-op" type="range" min="20" max="100" value="100"><span class="nico-danmu-v" id="nico-danmu-op-v">100%</span></div>
-        <div class="nico-danmu-row"><span>歌词偏移</span><input class="nico-danmu-range" id="nico-danmu-off" type="range" min="-20" max="20" step="1" value="0"><span class="nico-danmu-v" id="nico-danmu-off-v">0.0s</span></div>
-        <button class="nico-danmu-reset" id="nico-danmu-reset" type="button">恢复默认</button>
+        <div class="nico-danmu-prow">
+          <div class="nico-danmu-tgl">
+            <span class="nico-danmu-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="13" rx="3"></rect><path d="M7 10h6"></path><path d="M11 13.5h6"></path></svg><span>弹幕</span></span>
+            <span class="nico-danmu-sw" id="nico-danmu-sw" title="弹幕歌词总开关"></span>
+          </div>
+          <div class="nico-danmu-tgl">
+            <span class="nico-danmu-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10"></path><path d="M9 4v2"></path><path d="M6.5 6c.4 3.4 2.4 6.2 5.4 7.7"></path><path d="M11.5 6c-.8 3.6-2.9 6.5-6.2 8.2"></path><path d="m14.5 20 3.2-7.5 3.3 7.5"></path><path d="M15.8 17.5h4"></path></svg><span>翻译</span></span>
+            <span class="nico-danmu-sw" id="nico-danmu-tr" title="外语歌在当前句下面多显示一行中文译文（用官方译词，不影响播放）"></span>
+          </div>
+        </div>
+        <div class="nico-danmu-prow">
+          <div class="nico-danmu-size">
+            <span class="nico-danmu-slbl">字号</span>
+            <input class="nico-danmu-range" id="nico-danmu-size" type="range" min="10" max="40" value="20" aria-label="弹幕字号">
+            <span class="nico-danmu-v" id="nico-danmu-size-v">20</span>
+          </div>
+          <label class="nico-danmu-hex" title="输入弹幕十六进制色号">
+            <span class="nico-danmu-swatch" id="nico-danmu-swatch"></span>
+            <input class="nico-danmu-color" id="nico-danmu-color" type="text" value="#FFFFFF" maxlength="7" spellcheck="false" placeholder="#RRGGBB" aria-label="弹幕色号">
+          </label>
+        </div>
+        <div class="nico-danmu-more">
+          <div class="nico-danmu-prow">
+            <span class="nico-danmu-slbl">彩虹渐变</span>
+            <span class="nico-danmu-sw" id="nico-danmu-rb" title="弹幕文字做七彩流动效果"></span>
+          </div>
+          <div class="nico-danmu-prow">
+            <div class="nico-danmu-size"><span class="nico-danmu-slbl">不透明</span><input class="nico-danmu-range" id="nico-danmu-op" type="range" min="20" max="100" value="100" aria-label="弹幕不透明度"><span class="nico-danmu-v" id="nico-danmu-op-v">100%</span></div>
+          </div>
+          <div class="nico-danmu-prow">
+            <div class="nico-danmu-size"><span class="nico-danmu-slbl">歌词偏移</span><input class="nico-danmu-range" id="nico-danmu-off" type="range" min="-20" max="20" step="1" value="0" aria-label="歌词时间偏移"><span class="nico-danmu-v" id="nico-danmu-off-v">0.0s</span></div>
+          </div>
+          <button class="nico-danmu-reset" id="nico-danmu-reset" type="button">恢复默认</button>
+        </div>
       </div>
     </div>
     <div class="nico-danmu-set" id="nico-audio-set">
@@ -3292,15 +3360,17 @@ function nicoNeRenderSongs(){
         s = nicoNeSongs[i];
         sub = nicoNeEsc(s.artist);
         if(s.album) sub += ' · ' + nicoNeEsc(s.album);
-        if(s.dur) sub += ' · ' + nicoNeTime(s.dur);
         badge = (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '')
             + ((s.cov === 2 || nicoNeBadName(s.name)) ? '<span class="nico-ne-alt">翻唱</span>' : '');
         h.push('<div class="nico-ne-row" data-i="' + i + '">'
             + (s.pic ? '<img class="nico-ne-cv" src="' + nicoNeEsc(s.pic) + '" loading="lazy" alt="">' : '<div class="nico-ne-cv ph">♪</div>')
-            + '<div class="nico-ne-main"><div class="nico-ne-t1">' + nicoNeEsc(s.name) + badge + '</div>'
-            + '<div class="nico-ne-t2">' + sub + '</div></div>'
+            + '<div class="nico-ne-main"><div class="nico-ne-t1"><span class="nico-ne-nm">' + nicoNeEsc(s.name) + '</span>' + badge + '</div>'
+            + '<div class="nico-ne-t2"><svg class="nico-ne-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub + '</span></div></div>'
+            + '<div class="nico-ne-act">'
             + '<button class="nico-ne-rl" type="button" data-rl="' + i + '" title="重新读取这首歌的全曲音源">↻</button>'
-            + '<button class="nico-ne-add' + (nicoNeAdded[s.id] ? ' added' : '') + '" type="button" data-add="' + i + '">' + (nicoNeAdded[s.id] ? '已加' : '＋') + '</button>'
+            + '<button class="nico-ne-add' + (nicoNeAdded[s.id] ? ' added' : '') + '" type="button" data-add="' + i + '" title="' + (nicoNeAdded[s.id] ? '已在歌单里' : '加入歌单') + '">' + (nicoNeAdded[s.id] ? '♥' : '♡') + '</button>'
+            + '</div>'
+            + (s.dur ? '<span class="nico-ne-dur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5v4.8l3 1.7"></path></svg>' + nicoNeTime(s.dur) + '</span>' : '')
             + '</div>');
     }
     return h.join('');
@@ -3439,7 +3509,8 @@ function nicoNeMarkAdded(id){
         s = nicoNeSongs[parseInt(d, 10)];
         if(s && String(s.id) === String(id)){
             nodes[i].className = 'nico-ne-add added';
-            nodes[i].textContent = '已加';
+            nodes[i].textContent = '♥';
+            nodes[i].title = '已在歌单里';
         }
     }
     var trs = resDom.querySelectorAll('.nico-ne-tr');
@@ -3625,7 +3696,7 @@ function nicoNeHeadHtml(){
     var tot = Number(pg.total) || 0;
     if(!n && !tot) return "";
     return "<div class=\"nico-ne-top\">"
-        + "<span class=\"nico-ne-top-kw\">" + nicoNeEsc(nicoNeKwNow() || "搜索结果") + "</span>"
+        + "<span class=\"nico-ne-top-pill\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7.5\"/><path d=\"m20 20-3.6-3.6\"/></svg><span class=\"nico-ne-top-kw\">" + nicoNeEsc(nicoNeKwNow() || "搜索结果") + "</span></span>"
         + "<span class=\"nico-ne-top-cnt\">" + n + (tot ? " / " + tot : "") + (tab === "pl" ? " 个" : " 首") + "</span>"
         + "<button class=\"nico-ne-top-x\" type=\"button\" data-neclose=\"1\" title=\"收起搜索结果\">收起</button>"
         + "</div>";
@@ -5294,6 +5365,7 @@ function updDanmuUI(){
     var trBtn = panel.querySelector('#nico-danmu-tr');
     if(trBtn) trBtn.className = 'nico-danmu-sw' + (danmuSettings.tr ? ' on' : '');
     var ci = panel.querySelector('#nico-danmu-color'); if(ci) ci.value = nicoHexOf();
+    var sw0 = panel.querySelector('#nico-danmu-swatch'); if(sw0) sw0.style.background = nicoHexOf();
     var si = panel.querySelector('#nico-danmu-size'); if(si) si.value = danmuSettings.size;
     var sv = panel.querySelector('#nico-danmu-size-v'); if(sv) sv.textContent = danmuSettings.size;
     var oi = panel.querySelector('#nico-danmu-op'); if(oi) oi.value = Math.round(danmuSettings.opacity * 100);
@@ -5351,6 +5423,7 @@ function nicoApplyHexInput(el){
         localStorage.setItem('nico-danmu-b', String(rgb[2]));
         localStorage.setItem('nico-danmu-color-manual', '1');
     }catch(e){}
+    var swx = panel.querySelector('#nico-danmu-swatch'); if(swx) swx.style.background = nicoHexOf();
     nicoQueueStyle();
     return true;
 }
@@ -8357,7 +8430,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.51.0",
+    version: "1.49.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
