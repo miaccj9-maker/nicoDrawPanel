@@ -721,7 +721,7 @@ panel.innerHTML=`
         </div>
       </div>
       <div class="nico-mono-stage">
-        <img class="nico-stage-cover" alt="">
+        <img class="nico-stage-cover" alt="" decoding="async">
         <div class="nico-mono-disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="17.5" cy="16" r="2.5"></circle></svg></div>
         <div class="nico-mono-meta">
           <div class="nico-m-inf">
@@ -940,18 +940,7 @@ document.addEventListener('mousedown', handlers.md, {passive: true});
 document.addEventListener('mousemove', handlers.mm, {passive: true});
 document.addEventListener('mouseup', handlers.mu, {passive: true});
 
-var pl = [
-    {name: "Track 01 Placeholder", url: "https://audio.pagehost.icu/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260622/TT9y/d62fba3246d9a1ee33f90df1321b00a8.mp3"},
-    {name: "Track 02 Placeholder", url: "https://audio.pagehost.icu/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260622/HGj4/a9a7adbcf899c4899493bacdec8af627.mp3"},
-    {name: "Track 03 Placeholder", url: "https://audio.pagehost.icu/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260622/RVRU/1dc2edca46f3d300e6a6d559fba32963.mp3"},
-    {name: "Track 04 Placeholder", url: "https://img.tofaka.com/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260701/0Hbk/44d2b98e683e43d4cf61d784c806b04e.mp3"},
-    {name: "Track 05 Placeholder", url: "https://img.tofaka.com/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260701/hboX/e27636f98eaf0d6cb6191fdc1b825083.mp3"},
-    {name: "Track 06 Placeholder", url: "https://img.tofaka.com/autoupload/f/JmxT7XRO2cXoE72TQtNCRdiO_OyvX7mIgxFBfDMDErs/20260701/Vx9J/d1bc9557dd14030789cebf1d7f2e3519.mp3"},
-    {name: "Track 07 Placeholder", url: "https://img.tofaka.com/autoupload/fr/Cslxmk1KzKSuA4THx1elGvcpOHyK6V0IAFjL2GI0nE-yl5f0KlZfm6UsKj-HyTuv/20260730/AEzR/c0a9903ddbb527b4470bdb1c2c4d0a6d.mp3"},
-    {name: "Track 08 Placeholder", url: "https://img.tofaka.com/autoupload/fr/957y0qQKVntRx85S54gMqzq7X3kxu9aZSP_IiwcPIKGyl5f0KlZfm6UsKj-HyTuv/20260727/eyCA/WeChat_20260716133111.mp3"},
-    {name: "Track 09 Placeholder", url: "https://img.tofaka.com/autoupload/fr/FEa8MSJpCzGxfJi7iutvFIt1IPL8766yrPDdOXw-v_Gyl5f0KlZfm6UsKj-HyTuv/20260710/p0sY/fbeb6ae52fc3e760622f341158564a53.mp3"},
-    {name: "Track 10 Placeholder", url: "https://audio.fukit.cn/autoupload/fr/3lyysLt8HlYD3oCqq_5mOcarSs0VkS4Csbn57vFrcEuyl5f0KlZfm6UsKj-HyTuv/20260528/bAFN/b9131f77872ab510b1f8c4910041ddf6.mp3"}
-];
+var pl = [];
 if(!window.__nico_sys_audio) window.__nico_sys_audio = new window.Audio();
 var au = window.__nico_sys_audio;
 au.loop = false;
@@ -1338,15 +1327,32 @@ var iPause = panel.querySelector('.nico-ic-pause');
 var nicoStageEl = panel.querySelector('.nico-mono-stage');
 var nicoStageImg = panel.querySelector('.nico-stage-cover');
 var nicoStageArtist = document.getElementById('nico-stage-artist');
+function nicoHiPic(u){
+    var h = String(u || '');
+    if(!h) return '';
+    try{
+        if(h.indexOf('joox.com') >= 0){ return h.replace(/\/\d{2,4}(?=$|\?)/, '/300'); }
+        if(h.indexOf('126.net') >= 0 || h.indexOf('163.com') >= 0){
+            if(/[?&]param=/.test(h)) return h.replace(/param=[^&]*/, 'param=800y800');
+            return h + (h.indexOf('?') < 0 ? '?' : '&') + 'param=800y800';
+        }
+    }catch(e){}
+    return h;
+}
 function nicoStageSync(){
     try{
         var tr = (typeof playlist !== 'undefined' && playlist && typeof cIdx === 'number') ? playlist[cIdx] : null;
-        var pic = (tr && tr.pic) ? String(tr.pic) : '';
+        var pic = (tr && tr.pic) ? nicoHiPic(tr.pic) : '';
         if(nicoStageEl){
             if(pic){
                 if(nicoStageImg && nicoStageImg.getAttribute('data-src') !== pic){
-                    nicoStageImg.src = pic;
                     nicoStageImg.setAttribute('data-src', pic);
+                    var _himg = new Image();
+                    try{ _himg.decoding = 'async'; }catch(e){}
+                    _himg.onload = function(){
+                        try{ if(nicoStageImg && nicoStageImg.getAttribute('data-src') === pic) nicoStageImg.src = pic; }catch(e){}
+                    };
+                    _himg.src = pic;
                 }
                 nicoStageEl.classList.add('has-cover');
             }else{
@@ -1367,6 +1373,17 @@ try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.p
 var playlist = [];
 if(savedPl && savedPl.length){
     for(var _si=0; _si<savedPl.length; _si++){ playlist.push({name: savedPl[_si].name || '', artist: savedPl[_si].artist || '', url: savedPl[_si].url || '', sid: savedPl[_si].sid || '', src: savedPl[_si].src || '', dur: savedPl[_si].dur || 0, pic: savedPl[_si].pic || ''}); }
+    /* v1.54.0：老存档里如果全是插件自带的占位曲，一次性清掉 */
+    if(playlist.length){
+        var _allPh = playlist.every(function(x){
+            var t = String(x.name || '') + ' ' + String(x.url || '');
+            return !x.sid && /Placeholder|pagehost\.icu|tofaka\.com|fukit\.cn/i.test(t);
+        });
+        if(_allPh){
+            playlist = [];
+            try{ localStorage.removeItem('nico-playlist'); }catch(e){}
+        }
+    }
 } else {
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
@@ -1680,6 +1697,7 @@ var muPlayIntent = false;
 var nicoPlayRetryT = null;
 function pPlay(){
     muPlayIntent = true;
+    if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
 
     var p = au.play();
     if(p !== undefined) p.then(function(){ uIcon(true); }).catch(function(err){
