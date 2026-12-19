@@ -278,6 +278,10 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-lst-fav{margin-left:auto!important;width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;border-radius:7px!important;background:none!important;color:var(--m-sub,#8e8e93)!important;font-size:15px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;transition:color .14s,transform .12s!important;}
 #Nico-Draw-Panel .nico-m-lst-fav.on{color:var(--m-fg,#0a0a0a)!important;}
 #Nico-Draw-Panel .nico-m-lst-fav:active{transform:scale(.88)!important;}
+@keyframes nicoPgInL{from{opacity:.35;transform:translateX(28px);}to{opacity:1;transform:none;}}
+@keyframes nicoPgInR{from{opacity:.35;transform:translateX(-28px);}to{opacity:1;transform:none;}}
+#Nico-Draw-Panel .nico-m-res.nico-pg-l{animation:nicoPgInL .22s ease!important;}
+#Nico-Draw-Panel .nico-m-res.nico-pg-r{animation:nicoPgInR .22s ease!important;}
 #Nico-Draw-Panel .nico-ne-top-pill>svg{stroke:var(--m-sub,#71717a)!important;}
 #Nico-Draw-Panel .nico-ne-top-ico{margin-left:0!important;}
 #Nico-Draw-Panel .nico-ne-top>.nico-ne-top-ico:nth-of-type(1){margin-left:auto!important;}
@@ -738,6 +742,7 @@ panel.innerHTML=`
         <div class="nico-m-tabs" id="nico-mu-tabs">
           <button class="nico-m-tab on" type="button" data-tab="song">单曲</button>
           <button class="nico-m-tab" type="button" data-tab="pl">歌单</button>
+          <button class="nico-m-tab" type="button" data-tab="fav">收藏</button>
           <span class="nico-m-id-status" id="nico-mu-hint">网易云搜索</span>
         </div>
       </div>
@@ -1498,7 +1503,7 @@ function nicoLstHdPaint(){
     if(!lDomHd) return;
     lDomHd.innerHTML = nicoLstHdHtml();
     var fb = lDomHd.querySelector('[data-favview]');
-    if(fb) fb.addEventListener('click', function(e){ e.stopPropagation(); nicoFavToggleView(); });
+    if(fb) fb.addEventListener('click', function(e){ e.stopPropagation(); nicoPgToggleFav(); });
 }
 function nicoFavToggleView(){
     if(nicoFavView){ nicoFavExit(); return; }
@@ -3890,6 +3895,8 @@ function nicoNeKwNow(){
 function nicoFavPaint(){
     if(!resDom) return;
     nicoFavView = true;
+    nicoPg = 'fav';
+    try{ nicoPgTabs(); }catch(e){}
     nicoNeSongs = nicoFavs.slice();
     nicoNePls = [];
     nicoNePaint(nicoFavs.length ? nicoNeRenderSongs() : '<div class="nico-ne-empty">还没有收藏，点列表里的 ♡ 收起来</div>');
@@ -3899,6 +3906,8 @@ function nicoFavPaint(){
 }
 function nicoFavExit(){
     nicoFavView = false;
+    nicoPg = 'song';
+    try{ nicoPgTabs(); }catch(e){}
     nicoNeSongs = nicoFavBackup ? nicoFavBackup.slice() : [];
     nicoFavBackup = null;
     if(nicoNeSongs.length) nicoNePaint(nicoNeRenderSongs());
@@ -3925,6 +3934,137 @@ function nicoNeHeadHtml(){
         + "<button class=\"nico-ne-top-ico\" type=\"button\" data-neclose=\"1\" title=\"收起搜索结果\">" + icoL + "</button>"
         + "</div>";
 }
+
+/* ===== v1.61.0 歌曲 / 歌单 / 收藏 三页滑页 ===== */
+var nicoPg = 'song';
+var nicoPgStore = { song: null, pl: null };
+var nicoPgKw = '';
+var nicoPgBusyPl = false;
+var nicoPgOrder = ['song', 'pl', 'fav'];
+
+function nicoPgClone(o){ try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
+function nicoPgReady(pg){ return !!nicoPgStore[pg]; }
+
+function nicoPgStash(tab){
+    try{
+        if(tab === 'pl') nicoPgStore.pl = { pls: (nicoNePls || []).slice(), page: nicoPgClone(nicoNePage) };
+        else nicoPgStore.song = { songs: (nicoNeSongs || []).slice(), page: nicoPgClone(nicoNePage) };
+    }catch(e){}
+}
+
+function nicoPgReset(kw){
+    nicoPgKw = kw || '';
+    nicoPgStore = { song: null, pl: null };
+    nicoPgBusyPl = false;
+    nicoPg = 'song';
+    nicoSrchTab = 'song';
+    try{ nicoPgTabs(); }catch(e){}
+}
+
+function nicoPgSync(pg){
+    var st = nicoPgStore[pg];
+    if(pg === 'pl'){
+        nicoSrchTab = 'pl';
+        nicoNePls = st ? st.pls.slice() : [];
+        nicoNePage = st ? nicoPgClone(st.page) : { kw: nicoPgKw, tab: 'pl', offset: 0, raw: 0, total: 0, more: false, busy: false };
+    }else{
+        nicoSrchTab = 'song';
+        nicoNeSongs = st ? st.songs.slice() : [];
+        nicoNePage = st ? nicoPgClone(st.page) : { kw: nicoPgKw, tab: 'song', offset: 0, raw: 0, total: 0, more: false, busy: false };
+    }
+}
+
+function nicoPgPaint(){
+    if(!resDom) return;
+    if(nicoPg === 'fav'){
+        nicoNeSongs = (nicoFavs || []).slice();
+        nicoNePaint(nicoFavs.length ? nicoNeRenderSongs() : '<div class="nico-ne-empty">还没有收藏，点列表里的 ♡ 收起来</div>');
+    }else if(nicoPg === 'pl'){
+        nicoPgSync('pl');
+        nicoNePaint(nicoNePls.length ? (nicoNeRenderPls() + nicoNeFootHtml('pl')) : '<div class="nico-ne-empty">还没有歌单结果</div>');
+    }else{
+        nicoPgSync('song');
+        nicoNePaint(nicoNeSongs.length ? (nicoNeRenderSongs() + nicoNeFootHtml('song')) : '<div class="nico-ne-empty">还没有搜索结果</div>');
+    }
+    resDom.classList.add('show');
+    nicoPgTabs();
+}
+
+function nicoPgTabs(){
+    var all = document.querySelectorAll('#nico-mu-tabs .nico-m-tab'), i;
+    for(i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i].getAttribute('data-tab') === nicoPg);
+}
+
+function nicoPgAnim(dir){
+    if(!resDom || !dir) return;
+    resDom.classList.remove('nico-pg-l', 'nico-pg-r');
+    void resDom.offsetWidth;
+    resDom.classList.add(dir > 0 ? 'nico-pg-l' : 'nico-pg-r');
+    setTimeout(function(){ try{ resDom.classList.remove('nico-pg-l', 'nico-pg-r'); }catch(e){} }, 280);
+}
+
+function nicoPgGo(pg, dir){
+    if(!pg) return;
+    if(pg !== nicoPg){
+        nicoPg = pg;
+        nicoFavView = (pg === 'fav');
+        nicoPgPaint();
+        nicoPgAnim(typeof dir === 'number' ? dir : 0);
+        if(resDom) resDom.scrollTop = 0;
+        nicoNeHint(pg === 'pl' ? '歌单' : (pg === 'fav' ? '我的收藏' : '歌曲'));
+    }
+    if(pg !== 'fav' && nicoPgKw && !nicoPgReady(pg)){
+        if(pg === 'pl') nicoPgSearchPl(nicoPgKw);
+    }
+    try{ nicoLstHdPaint(); }catch(e){}
+}
+
+function nicoPgSearchPl(kw){
+    if(!kw || nicoPgBusyPl || nicoPgStore.pl) return;
+    nicoPgBusyPl = true;
+    nicoNeSearch(kw, 'pl', 0, NICO_NE_PAGE).then(function(list){
+        nicoPgBusyPl = false;
+        if(!list || !list.length){
+            nicoPgStore.pl = { pls: [], page: { kw: kw, tab: 'pl', offset: 0, raw: 0, total: 0, more: false, busy: false } };
+        }else{
+            nicoPgStore.pl = { pls: list.map(nicoNePlOf), page: { kw: kw, tab: 'pl', offset: list.length, raw: list.length, total: 0, more: list.length >= NICO_NE_PAGE, busy: false } };
+        }
+        if(nicoPg === 'pl') nicoPgPaint();
+    }).catch(function(){ nicoPgBusyPl = false; });
+}
+
+function nicoPgStep(d){
+    var i = nicoPgOrder.indexOf(nicoPg);
+    if(i < 0) i = 0;
+    var j = i + d;
+    if(j < 0 || j >= nicoPgOrder.length) return;
+    nicoPgGo(nicoPgOrder[j], d);
+}
+
+function nicoPgBindSwipe(){
+    if(!resDom || resDom.__nicoSwipe) return;
+    resDom.__nicoSwipe = 1;
+    var sx = 0, sy = 0;
+    resDom.addEventListener('touchstart', function(e){
+        if(e.touches.length !== 1) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    }, { passive: true });
+    resDom.addEventListener('touchend', function(e){
+        var t = e.changedTouches && e.changedTouches[0];
+        if(!t) return;
+        var dx = t.clientX - sx, dy = t.clientY - sy;
+        if(Math.abs(dx) < 54) return;
+        if(Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        nicoPgStep(dx < 0 ? 1 : -1);
+    }, { passive: true });
+}
+try{ nicoPgBindSwipe(); }catch(e){}
+
+function nicoPgToggleFav(){
+    if(nicoPg === 'fav'){ nicoPgGo('song', -1); return; }
+    nicoPgGo('fav', 1);
+}
+
 function nicoNePaint(body, keepScroll){
     if(!resDom) return;
     var st = keepScroll ? resDom.scrollTop : 0;
@@ -3987,6 +4127,8 @@ function nicoNeCollapse(silent){
         }
         nicoNeSongs = []; nicoNePls = [];
         nicoFavView = false; nicoFavBackup = null;
+        nicoPg = 'song'; nicoPgStore = { song: null, pl: null };
+        try{ nicoPgTabs(); }catch(e){}
         nicoNePlTracks = {}; nicoNePlOpen = {};
         nicoNePage = { kw: "", tab: (typeof nicoSrchTab === "string" ? nicoSrchTab : "song"), offset: 0, raw: 0, total: 0, more: false, busy: false };
         try{ muAbortAll(); }catch(e){}
@@ -4012,6 +4154,8 @@ function nicoNeSearchRun(){
     var q = (sIn.value || '').trim();
     nicoFavView = false; nicoFavBackup = null;
     if(!q) return;
+    try{ nicoPgReset(q); }catch(e){}
+    setTimeout(function(){ try{ if(nicoSrchTab !== 'pl') nicoPgSearchPl(q); }catch(e){} }, 80);
     var tab = nicoSrchTab;
     var art = '';
     var kw = q;
@@ -4089,12 +4233,14 @@ function nicoNeRenderList(list, tab, kw){
         nicoNePage.offset = nicoNePage.raw;
         if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
         nicoNePaint(nicoNeRenderPls() + nicoNeFootHtml('pl'));
+        nicoPgStash('pl');
     }else{
         nicoNeSongs = nicoNeRank(list.map(nicoNeSongOf), kw);
         if(!nicoNePage.raw) nicoNePage.raw = list.length;
         nicoNePage.offset = nicoNePage.raw;
         if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
         nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'));
+        nicoPgStash('song');
     }
     if(nicoNePage.offset <= NICO_NE_PAGE){ try{ resDom.scrollTop = 0; }catch(e){} }
     nicoNeHint(tab === 'pl' ? '网易云歌单' : '网易云单曲');
@@ -4119,11 +4265,13 @@ function nicoNeLoadMore(){
             nicoNePage.offset = nicoNePage.raw;
             if(nicoNePage.total && nicoNePls.length >= nicoNePage.total) nicoNePage.more = false;
             nicoNePaint(nicoNeRenderPls() + nicoNeFootHtml('pl'), true);
+            nicoPgStash('pl');
         }else{
             nicoNeSongs = nicoNeDedup(nicoNeSongs.concat(list.map(nicoNeSongOf)));
             nicoNePage.offset = nicoNePage.raw;
             if(nicoNePage.total && nicoNeSongs.length >= nicoNePage.total) nicoNePage.more = false;
             nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'), true);
+            nicoPgStash('song');
         }
     }).catch(function(){
         nicoNePage.busy = false;
@@ -4137,8 +4285,9 @@ if(nicoNeTabs) nicoNeTabs.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('.nico-m-tab') : null;
     if(!b) return;
     var tab = b.getAttribute('data-tab');
-    if(!tab || tab === nicoSrchTab) return;
-    nicoSrchTab = tab;
+    if(!tab || tab === nicoPg) return;
+    nicoPgGo(tab);
+    return;
     var all = nicoNeTabs.querySelectorAll('.nico-m-tab'), i;
     for(i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
     nicoNeHint(tab === 'pl' ? '搜歌单' : '网易云搜索');
@@ -8669,7 +8818,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.60.0",
+    version: "1.61.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
