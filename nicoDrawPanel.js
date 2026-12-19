@@ -779,6 +779,12 @@ var CSS = `
 
 /* ===== v1.76.0 底部上滑键上方不再有线 ===== */
 #Nico-Draw-Panel .nico-drg{border-top:0!important;box-shadow:none!important;background:transparent!important;}
+
+/* ===== v1.77.0 分割线改为不同大小的一串实心星星 ===== */
+#Nico-Draw-Panel .nico-gallery{border-top:0!important;box-shadow:none!important;padding-top:19px!important;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='14' viewBox='0 0 150 14'%3E%3Cg fill='%23bcbcc6'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(9,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(29,7) scale(0.52)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(45,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(63,7) scale(0.62)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(81,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(98,7) scale(0.5)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(115,7) scale(0.26)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(134,7) scale(0.44)'/%3E%3C/g%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center 4px!important;background-size:150px 14px!important;}
+#Nico-Draw-Panel #nico-danmu-body{border-top:0!important;box-shadow:none!important;padding-top:22px!important;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='14' viewBox='0 0 150 14'%3E%3Cg fill='%23bcbcc6'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(9,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(29,7) scale(0.52)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(45,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(63,7) scale(0.62)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(81,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(98,7) scale(0.5)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(115,7) scale(0.26)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(134,7) scale(0.44)'/%3E%3C/g%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center 5px!important;background-size:150px 14px!important;background-color:transparent!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-gallery{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='14' viewBox='0 0 150 14'%3E%3Cg fill='rgba(242,242,244,0.40)'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(9,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(29,7) scale(0.52)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(45,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(63,7) scale(0.62)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(81,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(98,7) scale(0.5)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(115,7) scale(0.26)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(134,7) scale(0.44)'/%3E%3C/g%3E%3C/svg%3E")!important;}
+#Nico-Draw-Panel.nico-mono-dark #nico-danmu-body{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='14' viewBox='0 0 150 14'%3E%3Cg fill='rgba(242,242,244,0.40)'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(9,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(29,7) scale(0.52)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(45,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(63,7) scale(0.62)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(81,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(98,7) scale(0.5)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(115,7) scale(0.26)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' transform='translate(134,7) scale(0.44)'/%3E%3C/g%3E%3C/svg%3E")!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -1215,10 +1221,30 @@ function nicoKaRevive(){
 }
 
 var nicoMediaHeld = false;
+function nicoSongMeta(s){
+    try{
+        if(!navigator.mediaSession || !window.MediaMetadata) return;
+        if(!s || !s.name) return;
+        var art = [];
+        try{
+            var p = s.pic || '';
+            if(p.indexOf('//') === 0) p = 'https:' + p;
+            if(/^https?:\/\//.test(p)) art = [{ src: p, sizes: '512x512', type: 'image/jpeg' }];
+        }catch(e){}
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: s.name,
+            artist: s.artist || '',
+            album: 'Nico Draw Panel',
+            artwork: art
+        });
+    }catch(e){}
+}
 function nicoKaMeta(){
     try{
         if(!navigator.mediaSession || !window.MediaMetadata) return;
         if(typeof au !== 'undefined' && au && !au.paused) return;
+        var cur = (typeof playlist !== 'undefined' && playlist && typeof cIdx === 'number') ? playlist[cIdx] : null;
+        if(cur && cur.name){ nicoSongMeta(cur); return; }
         navigator.mediaSession.metadata = new MediaMetadata({ title: '静音保活', artist: 'Nico Draw Panel', album: '后台运行中' });
     }catch(e){}
 }
@@ -1970,6 +1996,7 @@ function loadP(){
     var src = nicoAuSrcOf(s);
     if(src && au.src !== src) { au.src = src; au.load(); }
     titD.textContent = s.name + (s.artist ? ' - '+s.artist : '');
+    try{ nicoSongMeta(s); }catch(e){}
     var items = lDom.querySelectorAll('.nico-s-it');
     for(var i=0;i<items.length;i++){ items[i].className = 'nico-s-it' + (i===cIdx ? ' on':''); }
     try{ nicoAuTrySwap(s); }catch(e){}
@@ -9072,7 +9099,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.76.0",
+    version: "1.77.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
