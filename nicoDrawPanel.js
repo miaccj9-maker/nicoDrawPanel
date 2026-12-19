@@ -674,6 +674,8 @@ var CSS = `
 .nico-m-vol input[type="range"]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--nico-ink,#111);}
 .nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
 .nico-m-vol.mute svg{opacity:.22;}
+#Nico-Draw-Panel .nico-st-v:empty::before{content:"—";color:var(--m-sub,#8a8a8e);font-weight:400;}
+#Nico-Draw-Panel .nico-nav-txt:empty::before{content:"@";color:var(--m-sub,#8a8a8e);font-weight:400;}
 /* ===== v1.62.0 搜索条与识别按钮对齐组件视觉 / 去掉页签按钮 ===== */
 #Nico-Draw-Panel .nico-mono-console{border:0!important;background:transparent!important;border-radius:0!important;overflow:visible!important;padding:0!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-src{margin:0 0 8px!important;}
@@ -794,17 +796,17 @@ panel.innerHTML=`
     </div>
     <div class="nico-mono-profile">
       <div class="nico-hdr">
-        <div class="nico-av-bx" data-edit="avatar" title="点击更换头像"><img class="nico-av-in" src="https://tuchuang.org.cn/imgs/2026/06/23/9469ffe03eb9e93a.png"></div>
+        <div class="nico-av-bx" data-edit="avatar" title="点击更换头像"><img class="nico-av-in" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%23d9d9de'/%3E%3Ccircle cx='48' cy='36' r='15' fill='%23fbfbfd'/%3E%3Cellipse cx='48' cy='83' rx='27' ry='22' fill='%23fbfbfd'/%3E%3C/svg%3E"></div>
         <div class="nico-stats">
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="name" title="点击编辑昵称">沈又青</span><span class="nico-st-l">NAME</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="height" title="点击编辑身高">193</span><span class="nico-st-l">HEIGHT</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="age" title="点击编辑年龄">27</span><span class="nico-st-l">AGE</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="name" title="点击编辑昵称"></span><span class="nico-st-l">NAME</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="height" title="点击编辑身高"></span><span class="nico-st-l">HEIGHT</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="age" title="点击编辑年龄"></span><span class="nico-st-l">AGE</span></div>
         </div>
       </div>
       <div class="nico-bio">
         <div class="nico-idrow">
           <div class="nico-ident">
-            <div class="nico-name-row"><span class="nico-nav-txt" data-edit="navid" data-fs="16" title="点击编辑">@Nicole_id_here</span><svg class="nico-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.8 12.2 2.2 2.2 4.3-4.6"></path></svg></div>
+            <div class="nico-name-row"><span class="nico-nav-txt" data-edit="navid" data-fs="16" title="点击编辑"></span><svg class="nico-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.8 12.2 2.2 2.2 4.3-4.6"></path></svg></div>
           </div>
           <button id="nico-mu-pl-btn" type="button" class="nico-ne-pl-btn nico-follow-btn" title="打开歌单中心（角色歌单 / 我的歌单）">歌单</button>
         </div>
@@ -6602,7 +6604,7 @@ function nicoSaveProfile(){
         age: nicoProfileEls.age ? nicoProfileEls.age.textContent : '',
         id: nicoProfileEls.id ? nicoProfileEls.id.textContent : '',
         sign: nicoProfileEls.sign ? nicoProfileEls.sign.textContent : '',
-        avatar: (nicoProfileEls.avatar && nicoProfileEls.avatar.src.indexOf('data:') === 0) ? nicoProfileEls.avatar.src : '',
+        avatar: (nicoProfileEls.avatar && nicoProfileEls.avatar.src.indexOf('data:') === 0 && nicoProfileEls.avatar.src.indexOf('data:image/svg') !== 0) ? nicoProfileEls.avatar.src : '',
         navid: (nicoProfileEls.navid && nicoProfileEls.navid.textContent) ? nicoProfileEls.navid.textContent : '',
         cover: (nicoProfileEls.cover && nicoProfileEls.cover.src && nicoProfileEls.cover.src.indexOf('data:') === 0) ? nicoProfileEls.cover.src : ''
     };
@@ -6735,6 +6737,15 @@ try{
         nicoReset170 = true;
         try{ nicoProfileSet('profile', {}).catch(function(){}); }catch(e){}
         try{ nicoProfileSet('quickpics', []).catch(function(){}); }catch(e){}
+        try{
+            nicoDB().then(function(db){
+                try{
+                    var tx = db.transaction('gallery', 'readwrite');
+                    tx.objectStore('gallery').clear();
+                    tx.oncomplete = function(){ try{ if(typeof nicoRenderGallery==='function') nicoRenderGallery([]); }catch(e){} };
+                }catch(e){}
+            }).catch(function(){});
+        }catch(e){}
     }
 }catch(e){}
 nicoProfileGet('profile').then(function(p){
