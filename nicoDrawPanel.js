@@ -674,8 +674,12 @@ var CSS = `
 .nico-m-vol input[type="range"]::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--nico-ink,#111);}
 .nico-m-vol-v{font-size:10px;color:var(--nico-ink2);min-width:32px;text-align:right;font-variant-numeric:tabular-nums;}
 .nico-m-vol.mute svg{opacity:.22;}
+/* ===== v1.74.0 收紧识别按钮行与「正在播放」之间的留白 ===== */
+#Nico-Draw-Panel .nico-m-box{margin:6px 0 0!important;padding:8px 20px 14px!important;}
 /* ===== v1.73.0 三个按钮对齐 IG 关注/私信/加好友；ID 下加蓝色链接 ===== */
-#Nico-Draw-Panel .nico-bio-link{display:inline-block!important;max-width:100%!important;margin:3px 0 0!important;font-size:12px!important;font-weight:500!important;line-height:1.45!important;color:#0095f6!important;text-decoration:none!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;cursor:default!important;user-select:none!important;}
+#Nico-Draw-Panel .nico-bio-link{display:inline-flex!important;align-items:center!important;gap:5px!important;max-width:100%!important;margin:3px 0 0!important;font-size:12px!important;font-weight:500!important;line-height:1.45!important;color:#0095f6!important;text-decoration:none!important;white-space:nowrap!important;cursor:default!important;user-select:none!important;overflow:hidden!important;}
+#Nico-Draw-Panel .nico-bio-link>span{overflow:hidden!important;text-overflow:ellipsis!important;}
+#Nico-Draw-Panel .nico-bio-link svg{width:13px!important;height:13px!important;flex:0 0 13px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-bio-link{color:#4aa0ff!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id #nico-mu-pl-btn{flex:0 0 40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;padding:0!important;border:0!important;border-radius:10px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-shadow:none!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mono-console .nico-m-id #nico-mu-pl-btn{background:rgba(255,255,255,.07)!important;color:#f2f2f4!important;}
@@ -817,7 +821,7 @@ panel.innerHTML=`
         <div class="nico-idrow">
           <div class="nico-ident">
             <div class="nico-name-row"><span class="nico-nav-txt" data-edit="navid" data-fs="16" title="点击编辑"></span><svg class="nico-verified" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.8 12.2 2.2 2.2 4.3-4.6"></path></svg></div>
-            <span class="nico-bio-link" title="nico22@gmail.com">nico22@gmail.com</span>
+            <span class="nico-bio-link" title="nico22@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>nico22@gmail.com</span></span>
           </div>
         </div>
         <div class="nico-mono-console">
@@ -9059,7 +9063,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.73.0",
+    version: "1.74.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
