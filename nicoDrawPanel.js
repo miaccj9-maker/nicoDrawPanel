@@ -8330,7 +8330,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.49.0",
+    version: "1.50.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
