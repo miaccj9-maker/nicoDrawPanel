@@ -701,6 +701,16 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-lst-dots i.on{opacity:1!important;}
 #Nico-Draw-Panel #nico-mu-lst.nico-pg-l,#Nico-Draw-Panel #nico-mu-lst.nico-pg-r{animation:nicoPgInR .22s ease both!important;}
 #Nico-Draw-Panel #nico-mu-lst.nico-pg-r{animation-name:nicoPgInL!important;}
+/* ===== v1.65.0 去多余竖条 / 分割线改内凹淡线 ===== */
+#Nico-Draw-Panel .nico-ne-pl-body{border-left:0!important;padding-left:0!important;}
+#Nico-Draw-Panel .nico-ne-row{border-bottom:0!important;box-shadow:inset 0 -1px 0 var(--m-line,#ececef),inset 0 -3px 4px -3px rgba(0,0,0,.05)!important;}
+#Nico-Draw-Panel .nico-ne-more-btn{border-bottom:0!important;box-shadow:inset 0 1px 0 var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel .nico-m-box{border-top:0!important;box-shadow:inset 0 1px 0 var(--m-line,#ececef),inset 0 3px 4px -3px rgba(0,0,0,.05)!important;}
+#Nico-Draw-Panel #nico-mu-lsthd{border-top:0!important;box-shadow:inset 0 1px 0 var(--m-line,#ececef),inset 0 3px 4px -3px rgba(0,0,0,.05)!important;}
+#Nico-Draw-Panel .nico-m-lst{border-top:0!important;}
+#Nico-Draw-Panel .nico-danmu-set,#Nico-Draw-Panel .nico-gallery,#Nico-Draw-Panel .nico-drg,#Nico-Draw-Panel .nico-danmu-body{border-top:0!important;box-shadow:inset 0 1px 0 var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel .nico-nav{border-bottom:0!important;box-shadow:inset 0 -1px 0 var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel .nico-pl-hd,#Nico-Draw-Panel .nico-pl-song{border-bottom:0!important;box-shadow:inset 0 -1px 0 var(--m-line,#ececef)!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -755,7 +765,7 @@ panel.innerHTML=`
           <div class="nico-m-src">
             <div class="nico-ne-bar">
               <svg class="nico-ne-bar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-              <input type="text" id="nico-mu-search-in" placeholder="在简介中搜索曲目、歌手或注释" autocomplete="off" />
+              <input type="text" id="nico-mu-search-in" placeholder="我们的故事开始" autocomplete="off" />
               <button id="nico-mu-search-btn" type="button" class="nico-ne-go">搜索</button>
             </div>
             <input type="text" id="nico-mu-artist-in" class="nico-m-artist" style="display:none;" autocomplete="off" />
@@ -1653,16 +1663,6 @@ function buildList(){
         tx.appendChild(t1);
         tx.appendChild(t2);
         d.appendChild(tx);
-        var pladd = document.createElement('button'); pladd.type = 'button';
-        pladd.className = 'nico-s-pl'; pladd.textContent = '＋'; pladd.title = '把这首歌加入歌单';
-        (function(song){
-            pladd.addEventListener('click', function(e){
-                e.stopPropagation();
-                nicoOpenPicker({name:song.name, artist:song.artist||'', url:song.url, sid:song.sid||'', src:song.src||''});
-            });
-        })(s);
-        d.appendChild(pladd);
-
         var fav = document.createElement('button'); fav.type = 'button';
         var isFav = false;
         try{ isFav = nicoFavHas(s) >= 0; }catch(e){ isFav = false; }
@@ -8946,7 +8946,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.64.0",
+    version: "1.65.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
