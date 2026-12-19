@@ -6608,6 +6608,7 @@ function nicoSaveProfile(){
         navid: (nicoProfileEls.navid && nicoProfileEls.navid.textContent) ? nicoProfileEls.navid.textContent : '',
         cover: (nicoProfileEls.cover && nicoProfileEls.cover.src && nicoProfileEls.cover.src.indexOf('data:') === 0) ? nicoProfileEls.cover.src : ''
     };
+    try{ localStorage.setItem('nico-prof-v171', JSON.stringify(p)); }catch(e){}
     nicoProfileSet('profile', p).then(function(){
         nicoShowToast('已保存');
     }).catch(function(){ nicoShowToast('保存失败'); });
@@ -6720,7 +6721,9 @@ function nicoBindQuickPics(){
         rd.onload = function(){
             nicoCompress(rd.result, function(dataURL){
                 img.src = dataURL;
-                nicoProfileSet('quickpics', nicoQuickPicsArr()).then(function(){
+                var _qArr = nicoQuickPicsArr();
+                try{ localStorage.setItem('nico-quick-v171', JSON.stringify(_qArr)); }catch(e){}
+                nicoProfileSet('quickpics', _qArr).then(function(){
                     nicoShowToast('快拍已替换');
                 }).catch(function(){ nicoShowToast('保存失败'); });
             }, 1024);
@@ -6730,11 +6733,14 @@ function nicoBindQuickPics(){
 }
 nicoBindQuickPics();
 
-var nicoReset170 = false;
+var nicoReset171 = false;
 try{
-    if(!localStorage.getItem('nico-reset-170')){
-        localStorage.setItem('nico-reset-170', '1');
-        nicoReset170 = true;
+    if(!localStorage.getItem('nico-reset-171')){
+        localStorage.setItem('nico-reset-171', '1');
+        nicoReset171 = true;
+        try{ localStorage.removeItem('nico-prof-v171'); }catch(e){}
+        try{ localStorage.removeItem('nico-quick-v171'); }catch(e){}
+        try{ localStorage.removeItem('nico-reset-170'); }catch(e){}
         try{ nicoProfileSet('profile', {}).catch(function(){}); }catch(e){}
         try{ nicoProfileSet('quickpics', []).catch(function(){}); }catch(e){}
         try{
@@ -6748,8 +6754,12 @@ try{
         }catch(e){}
     }
 }catch(e){}
+function nicoProfLs(){
+    try{ var raw = localStorage.getItem('nico-prof-v171'); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
 nicoProfileGet('profile').then(function(p){
-    if(nicoReset170) return;
+    if(nicoReset171) return;
+    if(!p || (!p.name && !p.navid && !p.avatar && !p.cover && !p.height && !p.age)) p = nicoProfLs();
     if(!p) return;
     if(p.name && nicoProfileEls.name){ nicoProfileEls.name.textContent = p.name; nicoFitText(nicoProfileEls.name); }
     if(p.height && nicoProfileEls.height){ nicoProfileEls.height.textContent = p.height; nicoFitText(nicoProfileEls.height); }
@@ -6762,7 +6772,11 @@ nicoProfileGet('profile').then(function(p){
 }).catch(function(){});
 
 nicoProfileGet('quickpics').then(function(arr){
-    if(nicoReset170 || !arr || !arr.length) return;
+    if(nicoReset171) return;
+    if(!arr || !arr.length){
+        try{ var _rq = localStorage.getItem('nico-quick-v171'); arr = _rq ? JSON.parse(_rq) : null; }catch(e){ arr = null; }
+    }
+    if(!arr || !arr.length) return;
     for(var qi=0; qi<nicoQuickImgs.length && qi<arr.length; qi++){
         if(arr[qi] && arr[qi].indexOf('data:') === 0) nicoQuickImgs[qi].src = arr[qi];
     }
@@ -9034,7 +9048,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.70.0",
+    version: "1.71.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
