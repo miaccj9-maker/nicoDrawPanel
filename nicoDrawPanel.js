@@ -860,14 +860,13 @@ var CSS = `
 /* ===== v1.87.1 让背景图透到每一块大区域（容器去底色，内容卡仍可读） ===== */
 #Nico-Draw-Panel.nico-has-cover .nico-m-box,
 #Nico-Draw-Panel.nico-has-cover .nico-danmu-set,
-#Nico-Draw-Panel.nico-has-cover .nico-gallery,
 #Nico-Draw-Panel.nico-has-cover .nico-m-lst{background:transparent!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-m-box,
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-danmu-set,
-#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery,
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-m-lst{background:transparent!important;}
-#Nico-Draw-Panel.nico-has-cover .nico-gallery{border-top:1px solid rgba(0,0,0,.07)!important;}
-#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery{border-top:1px solid rgba(255,255,255,.09)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-gallery{background-color:transparent!important;border-top:1px solid rgba(0,0,0,.07)!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery{background-color:transparent!important;border-top:1px solid rgba(255,255,255,.09)!important;}
+#Nico-Draw-Panel:not(.is-open).nico-has-cover{background-image:none!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.46)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.07)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-pl{background:rgba(255,255,255,.78)!important;}
@@ -7897,16 +7896,59 @@ function nicoMonoScheme(){
         nicoSetPalette(dark);
     }catch(e){}
 }
+var nicoCoverThumb = null, nicoCoverSeq = 0, NICO_COVER_W = 900;
+function nicoCoverDown(src, cb){
+    try{
+        var img = new window.Image();
+        img.onload = function(){
+            try{
+                var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                if(!w || !h || w <= NICO_COVER_W){ cb({ src: src, data: src }); return; }
+                var nw = NICO_COVER_W, nh = Math.round(h * NICO_COVER_W / w);
+                var cv = document.createElement('canvas');
+                cv.width = nw; cv.height = nh;
+                cv.getContext('2d').drawImage(img, 0, 0, nw, nh);
+                var out = '';
+                try{ out = cv.toDataURL('image/jpeg', 0.82); }catch(e){ out = ''; }
+                cb({ src: src, data: out || src });
+            }catch(e){ cb({ src: src, data: src }); }
+        };
+        img.onerror = function(){ cb({ src: src, data: src }); };
+        img.src = src;
+    }catch(e){ cb(null); }
+}
 function nicoCoverApply(src){
     try{
         var pn = document.getElementById(PANEL_ID) || panel;
         if(!pn) return;
-        if(src && String(src).indexOf('data:') === 0){
-            pn.style.setProperty('--nico-cover', 'url("' + String(src) + '")');
-            pn.classList.add('nico-has-cover');
-        }else{
+        if(!(src && String(src).indexOf('data:') === 0)){
+            nicoCoverSeq++;
+            nicoCoverThumb = null;
             pn.style.removeProperty('--nico-cover');
             pn.classList.remove('nico-has-cover');
+            return;
+        }
+        var key = String(src);
+        var paint = function(u){
+            pn.style.setProperty('--nico-cover', 'url("' + u + '")');
+            pn.classList.add('nico-has-cover');
+        };
+        if(nicoCoverThumb && nicoCoverThumb.src === key && nicoCoverThumb.data){ paint(nicoCoverThumb.data); return; }
+        var seq = ++nicoCoverSeq;
+        var settle = function(t){
+            if(seq !== nicoCoverSeq || !t || !t.data) return;
+            nicoCoverThumb = t;
+            paint(t.data);
+            try{ nicoProfileSet('coverbg', t).catch(function(){}); }catch(e){}
+        };
+        if(nicoCoverThumb === null){
+            nicoProfileGet('coverbg').then(function(t){
+                if(seq !== nicoCoverSeq) return;
+                if(t && t.src === key && t.data){ nicoCoverThumb = t; paint(t.data); return; }
+                nicoCoverDown(key, settle);
+            }).catch(function(){ if(seq === nicoCoverSeq) nicoCoverDown(key, settle); });
+        }else{
+            nicoCoverDown(key, settle);
         }
     }catch(e){}
 }
@@ -7940,7 +7982,7 @@ function nicoMcardsPaint(){
     for(i = 0; i < NICO_MCARD_N; i++){
         var it = nicoMcards[i];
         h += '<div class="nico-mc' + (it.img ? '' : ' ph') + '" data-mc="' + i + '">'
-            + (it.img ? '<img class="nico-mc-img" src="' + it.img + '" alt="">' : '<div class="nico-mc-ph">＋</div>')
+            + (it.img ? '<img class="nico-mc-img" src="' + it.img + '" alt="" decoding="async">' : '<div class="nico-mc-ph">＋</div>')
             + '<div class="nico-mc-cap">' + nicoNeEsc(it.cap || '') + '</div>'
             + '</div>';
     }
@@ -7981,7 +8023,7 @@ function nicoMcardsInit(){
                         nicoMcards[i].img = dataURL;
                         nicoMcardsPaint();
                         nicoMcardsSave();
-                    }, 720);
+                    }, 480);
                 };
                 rd.readAsDataURL(f);
             };
