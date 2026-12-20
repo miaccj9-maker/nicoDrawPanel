@@ -867,8 +867,11 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-gallery{background-color:transparent!important;border-top:1px solid rgba(0,0,0,.07)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery{background-color:transparent!important;border-top:1px solid rgba(255,255,255,.09)!important;}
 #Nico-Draw-Panel:not(.is-open).nico-has-cover{background-image:none!important;}
-#Nico-Draw-Panel.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.46)!important;}
-#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.07)!important;}
+#Nico-Draw-Panel:not(.is-open) *, #Nico-Draw-Panel:not(.is-open) *::before, #Nico-Draw-Panel:not(.is-open) *::after{animation-play-state:paused!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-theme-btn,
+#Nico-Draw-Panel.nico-has-cover .nico-mono-disc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.44)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-av-bx .nico-theme-btn{background:rgba(14,14,16,.68)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-disc{background:rgba(10,10,10,.46)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-pl{background:rgba(255,255,255,.78)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-pl{background:rgba(9,9,11,.8)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;}
@@ -880,9 +883,15 @@ var CSS = `
 #Nico-Draw-Panel .nico-mc:active{transform:scale(.97)!important;}
 #Nico-Draw-Panel .nico-mc-img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;pointer-events:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #Nico-Draw-Panel .nico-mc-ph{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:30%!important;display:flex!important;align-items:center!important;justify-content:center!important;color:rgba(127,127,127,.8)!important;font-size:18px!important;font-weight:300!important;line-height:1!important;}
-#Nico-Draw-Panel .nico-mc-cap{position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:30%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 5px!important;background:rgba(58,58,62,.56)!important;color:#fff!important;font-size:9px!important;line-height:1.12!important;letter-spacing:.12em!important;font-weight:600!important;text-align:center!important;text-transform:uppercase!important;text-shadow:0 1px 2px rgba(0,0,0,.4)!important;overflow:hidden!important;}
+#Nico-Draw-Panel .nico-mc-cap{position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:30%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 5px!important;background:rgba(52,52,56,.5)!important;color:#fff!important;font-size:9px!important;line-height:1.12!important;letter-spacing:.12em!important;font-weight:600!important;text-align:center!important;text-transform:uppercase!important;text-shadow:0 1px 2px rgba(0,0,0,.45)!important;overflow:hidden!important;border-top:1px solid rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -6px 10px -8px rgba(0,0,0,.5)!important;}
+#Nico-Draw-Panel .nico-mc-frost{position:absolute!important;left:-12%!important;right:-12%!important;bottom:-12%!important;height:352%!important;background-size:cover!important;background-position:center!important;background-color:rgba(120,120,126,.5)!important;filter:blur(7px) saturate(125%)!important;-webkit-filter:blur(7px) saturate(125%)!important;transform:translateZ(0)!important;pointer-events:none!important;z-index:0!important;}
+#Nico-Draw-Panel .nico-mc-tint{position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:0!important;background:rgba(46,46,50,.44)!important;pointer-events:none!important;z-index:1!important;}
+#Nico-Draw-Panel .nico-mc-cap::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")!important;background-size:120px 120px!important;opacity:.16!important;pointer-events:none!important;z-index:2!important;}
+#Nico-Draw-Panel .nico-mc-txt{position:relative!important;z-index:3!important;display:block!important;width:100%!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc{background:rgba(255,255,255,.1)!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap{background:rgba(26,26,28,.62)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap{background:rgba(24,24,27,.56)!important;border-top:1px solid rgba(255,255,255,.13)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-tint{background:rgba(18,18,20,.5)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-frost{background-color:rgba(90,90,96,.42)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc-ph{color:rgba(255,255,255,.48)!important;}
 `;
 
@@ -7983,7 +7992,11 @@ function nicoMcardsPaint(){
         var it = nicoMcards[i];
         h += '<div class="nico-mc' + (it.img ? '' : ' ph') + '" data-mc="' + i + '">'
             + (it.img ? '<img class="nico-mc-img" src="' + it.img + '" alt="" decoding="async">' : '<div class="nico-mc-ph">＋</div>')
-            + '<div class="nico-mc-cap">' + nicoNeEsc(it.cap || '') + '</div>'
+            + '<div class="nico-mc-cap">'
+            + '<i class="nico-mc-frost"' + (it.img ? ' style="background-image:url(' + it.img + ')"' : '') + '></i>'
+            + '<i class="nico-mc-tint"></i>'
+            + '<span class="nico-mc-txt">' + nicoNeEsc(it.cap || '') + '</span>'
+            + '</div>'
             + '</div>';
     }
     wrap.innerHTML = h;
