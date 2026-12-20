@@ -787,36 +787,39 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-gallery{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='14' viewBox='0 0 230 14'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.66)' transform='translate(11,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.60)' transform='translate(34,7) scale(0.56)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.54)' transform='translate(52,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.48)' transform='translate(74,7) scale(0.66)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.42)' transform='translate(96,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.37)' transform='translate(118,7) scale(0.54)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.31)' transform='translate(138,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.25)' transform='translate(158,7) scale(0.6)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.19)' transform='translate(180,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.13)' transform='translate(200,7) scale(0.46)'/%3E%3C/svg%3E")!important;}
 #Nico-Draw-Panel.nico-mono-dark #nico-danmu-body{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='14' viewBox='0 0 230 14'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.66)' transform='translate(11,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.60)' transform='translate(34,7) scale(0.56)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.54)' transform='translate(52,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.48)' transform='translate(74,7) scale(0.66)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.42)' transform='translate(96,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.37)' transform='translate(118,7) scale(0.54)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.31)' transform='translate(138,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.25)' transform='translate(158,7) scale(0.6)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.19)' transform='translate(180,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.13)' transform='translate(200,7) scale(0.46)'/%3E%3C/svg%3E")!important;}
 
-/* ===== v1.79.0 GALLERY 改为 IG 帖子样式 ===== */
+
+/* ===== v1.80.0 帖子图等比例完整显示 + 黑白图标 + 头像名称可改 ===== */
 #Nico-Draw-Panel .nico-gallery{padding:19px 16px 18px!important;}
 #Nico-Draw-Panel .nico-gal-post{background:var(--m-bg,#fff)!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 22px -14px rgba(0,0,0,.18)!important;}
-#Nico-Draw-Panel .nico-gal-head{display:flex!important;align-items:center!important;gap:10px!important;padding:12px 14px!important;}
-#Nico-Draw-Panel .nico-gal-ava{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:50%!important;background-color:var(--m-fill,#f4f4f5)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;box-shadow:inset 0 0 0 1px var(--m-line,#ececef)!important;position:relative!important;}
+#Nico-Draw-Panel .nico-gal-head{display:flex!important;align-items:center!important;gap:10px!important;padding:11px 14px!important;}
+#Nico-Draw-Panel .nico-gal-ava{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:50%!important;background-color:var(--m-fill,#f4f4f5)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;box-shadow:inset 0 0 0 1px var(--m-line,#ececef)!important;position:relative!important;cursor:pointer!important;transition:transform .15s!important;overflow:hidden!important;}
+#Nico-Draw-Panel .nico-gal-ava:active{transform:scale(.93)!important;}
 #Nico-Draw-Panel .nico-gal-ava::after{content:''!important;position:absolute!important;inset:0!important;border-radius:50%!important;background:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23b9b9c2'%3E%3Ccircle cx='12' cy='8.2' r='3.8'/%3E%3Cpath d='M4.4 20.2c0-3.9 3.4-6.3 7.6-6.3s7.6 2.4 7.6 6.3z'/%3E%3C/svg%3E") center/19px 19px no-repeat!important;}
 #Nico-Draw-Panel .nico-gal-ava.has-pic::after{display:none!important;}
 #Nico-Draw-Panel .nico-gal-who{flex:1!important;min-width:0!important;}
-#Nico-Draw-Panel .nico-gal-name{font-size:13px!important;font-weight:700!important;line-height:1.25!important;color:var(--m-fg,#0b0b0c)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+#Nico-Draw-Panel .nico-gal-name{font-size:13px!important;font-weight:700!important;line-height:1.4!important;color:var(--m-fg,#0b0b0c)!important;cursor:text!important;outline:none!important;border-radius:5px!important;padding:0 3px!important;margin:0 -3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;}
+#Nico-Draw-Panel .nico-gal-name:focus{background:var(--m-fill,#f4f4f5)!important;white-space:normal!important;word-break:break-all!important;text-overflow:clip!important;}
 #Nico-Draw-Panel .nico-gal-sub{font-size:11px!important;line-height:1.3!important;color:var(--m-sub,#71717a)!important;margin-top:1px!important;}
 #Nico-Draw-Panel .nico-gallery-add{height:31px!important;padding:0 15px!important;border:0!important;border-radius:999px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;cursor:pointer!important;flex:0 0 auto!important;}
 #Nico-Draw-Panel .nico-gal-more{width:auto!important;min-width:30px!important;height:31px!important;padding:0 4px!important;border:0!important;background:transparent!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;font-weight:600!important;line-height:1!important;letter-spacing:.5px!important;cursor:pointer!important;flex:0 0 auto!important;}
 #Nico-Draw-Panel .nico-gal-more.on{color:var(--m-sub,#71717a)!important;font-size:12px!important;letter-spacing:0!important;}
-#Nico-Draw-Panel .nico-gallery-roll{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;-ms-overflow-style:none!important;-webkit-overflow-scrolling:touch!important;background:#000!important;gap:0!important;padding:0!important;}
+#Nico-Draw-Panel .nico-gallery-roll{display:flex!important;align-items:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;-ms-overflow-style:none!important;-webkit-overflow-scrolling:touch!important;background:transparent!important;gap:0!important;padding:0!important;transition:height .2s ease!important;}
 #Nico-Draw-Panel .nico-gallery-roll::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
-#Nico-Draw-Panel .nico-gal-slide{flex:0 0 100%!important;width:100%!important;scroll-snap-align:center!important;scroll-snap-stop:always!important;position:relative!important;aspect-ratio:1/1!important;background:#000!important;overflow:hidden!important;}
-#Nico-Draw-Panel .nico-gal-slide img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;user-select:none!important;}
+#Nico-Draw-Panel .nico-gal-slide{flex:0 0 100%!important;width:100%!important;scroll-snap-align:center!important;scroll-snap-stop:always!important;position:relative!important;background:transparent!important;overflow:hidden!important;}
+#Nico-Draw-Panel .nico-gal-slide img{width:100%!important;height:auto!important;display:block!important;object-fit:contain!important;background:transparent!important;user-select:none!important;}
 #Nico-Draw-Panel .nico-gal-del{position:absolute!important;top:10px!important;right:10px!important;width:27px!important;height:27px!important;border-radius:50%!important;border:0!important;background:rgba(0,0,0,.58)!important;color:#fff!important;font-size:16px!important;line-height:1!important;padding:0!important;opacity:0!important;pointer-events:none!important;transform:scale(.86)!important;transition:opacity .18s,transform .18s!important;cursor:pointer!important;}
 #Nico-Draw-Panel .nico-gal-manage .nico-gal-del{opacity:1!important;pointer-events:auto!important;transform:scale(1)!important;}
-#Nico-Draw-Panel .nico-gal-empty{width:100%!important;min-height:130px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important;color:var(--m-sub,#71717a)!important;background:var(--m-fill,#f4f4f5)!important;border:0!important;opacity:1!important;border-radius:0!important;padding:0 20px!important;text-align:center!important;}
+#Nico-Draw-Panel .nico-gal-empty{width:100%!important;min-height:132px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important;color:var(--m-sub,#71717a)!important;background:var(--m-fill,#f4f4f5)!important;border:0!important;opacity:1!important;border-radius:0!important;padding:0 20px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-gal-dots{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;height:17px!important;}
-#Nico-Draw-Panel .nico-gal-dots:empty{height:6px!important;}
+#Nico-Draw-Panel .nico-gal-dots:empty{height:4px!important;}
 #Nico-Draw-Panel .nico-gal-dot{width:4px!important;height:4px!important;border-radius:50%!important;background:var(--m-line,#dcdce1)!important;transition:background .2s,width .2s!important;}
 #Nico-Draw-Panel .nico-gal-dot.on{background:var(--m-sub,#71717a)!important;width:12px!important;border-radius:2px!important;}
 #Nico-Draw-Panel .nico-gal-bar{display:flex!important;align-items:center!important;gap:4px!important;padding:6px 12px 12px!important;background:var(--m-bg,#fff)!important;}
 #Nico-Draw-Panel .nico-gal-ico{width:27px!important;height:27px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;background:transparent!important;color:var(--m-fg,#0b0b0c)!important;padding:0!important;cursor:pointer!important;border-radius:50%!important;transition:transform .15s!important;}
 #Nico-Draw-Panel .nico-gal-ico:active{transform:scale(.9)!important;}
 #Nico-Draw-Panel .nico-gal-ico svg{width:19px!important;height:19px!important;display:block!important;}
-#Nico-Draw-Panel .nico-gal-ico.on{color:#e0245e!important;}
-#Nico-Draw-Panel .nico-gal-ico.on svg{fill:currentColor!important;}
+#Nico-Draw-Panel .nico-gal-ico.on{color:var(--m-fg,#0b0b0c)!important;}
+#Nico-Draw-Panel .nico-gal-ico.on svg{fill:currentColor!important;stroke:currentColor!important;}
 #Nico-Draw-Panel .nico-gal-num{font-size:11px!important;font-weight:600!important;color:var(--m-fg,#0b0b0c)!important;margin:0 7px 0 1px!important;letter-spacing:-.1px!important;}
 #Nico-Draw-Panel .nico-gal-gap{flex:1!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-gal-post{background:#151517!important;box-shadow:0 1px 2px rgba(0,0,0,.55),0 8px 22px -14px rgba(0,0,0,.9)!important;}
@@ -6628,7 +6631,30 @@ var galLikeN = panel.querySelector('#nico-gal-like-n');
 var galSave = panel.querySelector('.nico-gal-save');
 var galName = panel.querySelector('#nico-gal-name');
 var nicoGalTick = false;
+var nicoGalAvaKey = 'nico-galava-v180';
+var nicoGalNameKey = 'nico-galname-v180';
 
+function nicoGalAvaGet(){ try{ return localStorage.getItem(nicoGalAvaKey) || ''; }catch(e){ return ''; } }
+function nicoGalAvaSet(v){ try{ if(v) localStorage.setItem(nicoGalAvaKey, v); else localStorage.removeItem(nicoGalAvaKey); }catch(e){} }
+function nicoGalNameGet(){ try{ return localStorage.getItem(nicoGalNameKey) || ''; }catch(e){ return ''; } }
+
+/* 让滚动容器高度贴合当前这一张，避免短图下方留白 / 长图被截 */
+function nicoGalFit(){
+    if(!galleryRoll) return;
+    var n = galleryRoll.children.length;
+    if(!n){ galleryRoll.style.height = 'auto'; return; }
+    var w = galleryRoll.clientWidth || 1;
+    var idx = Math.round(galleryRoll.scrollLeft / w);
+    if(idx < 0) idx = 0;
+    if(idx > n - 1) idx = n - 1;
+    var sl = galleryRoll.children[idx];
+    if(!sl) return;
+    var h = sl.offsetHeight;
+    if(h > 0){
+        var cur = parseFloat(galleryRoll.style.height) || 0;
+        if(Math.abs(cur - h) > 1) galleryRoll.style.height = h + 'px';
+    }
+}
 function nicoGalDots(n, idx){
     if(!galDots) return;
     if(n < 2){ galDots.innerHTML = ''; return; }
@@ -6636,13 +6662,36 @@ function nicoGalDots(n, idx){
     for(var i = 0; i < n; i++) h += '<span class="nico-gal-dot' + (i === idx ? ' on' : '') + '"></span>';
     galDots.innerHTML = h;
 }
+function nicoGalPaintAva(firstPic){
+    if(!galAva) return;
+    var av = nicoGalAvaGet();
+    var src = av || firstPic || '';
+    if(src){
+        galAva.style.backgroundImage = 'url("' + src + '")';
+        galAva.classList.add('has-pic');
+    }else{
+        galAva.style.backgroundImage = '';
+        galAva.classList.remove('has-pic');
+    }
+}
+function nicoGalPaintName(){
+    if(!galName) return;
+    var v = nicoGalNameGet();
+    if(!v){
+        var el = panel.querySelector('.nico-st-v[data-edit="name"]');
+        v = el ? (el.textContent || '').trim() : '';
+    }
+    if(v) galName.textContent = v;
+}
 function nicoRenderGallery(list){
     if(!galleryRoll) return;
     galleryRoll.innerHTML = '';
+    galleryRoll.style.height = '';
     if(!list || !list.length){
         galleryRoll.innerHTML = '<div class="nico-gal-empty">还没有图片，点「上传」添加</div>';
         nicoGalDots(0, 0);
-        if(galAva){ galAva.style.backgroundImage = ''; galAva.classList.remove('has-pic'); }
+        if(galAva) galAva.classList.remove('has-pic');
+        if(galAva) galAva.style.backgroundImage = '';
         return;
     }
     var firstPic = '';
@@ -6652,7 +6701,9 @@ function nicoRenderGallery(list){
             var sl = document.createElement('div');
             sl.className = 'nico-gal-slide';
             var im = document.createElement('img');
-            im.src = item.value; im.alt = ''; im.loading = 'lazy'; im.draggable = false;
+            im.alt = ''; im.draggable = false;
+            im.onload = function(){ try{ nicoGalFit(); }catch(e){} };
+            im.src = item.value;
             var db = document.createElement('button');
             db.type = 'button'; db.className = 'nico-gal-del'; db.textContent = '×'; db.title = '删除这张图';
             db.onclick = function(ev){
@@ -6668,35 +6719,72 @@ function nicoRenderGallery(list){
     }
     nicoGalDots(list.length, 0);
     try{ galleryRoll.scrollLeft = 0; }catch(e){}
-    if(galAva){
-        if(firstPic){ galAva.style.backgroundImage = 'url("' + firstPic + '")'; galAva.classList.add('has-pic'); }
-        else { galAva.style.backgroundImage = ''; galAva.classList.remove('has-pic'); }
-    }
+    nicoGalPaintAva(firstPic);
+    nicoGalFit();
+    setTimeout(function(){ try{ nicoGalFit(); }catch(e){} }, 60);
+    setTimeout(function(){ try{ nicoGalFit(); }catch(e){} }, 320);
 }
 function nicoLoadGallery(){
     nicoIdbAll('gallery').then(function(list){ nicoRenderGallery(list); }).catch(function(){ nicoRenderGallery([]); });
 }
 
-/* 左右滑页 -> 圆点跟随 */
+/* ---- 上传（补回绑定，兼容 iOS：input 需挂在文档里） ---- */
+if(galleryAdd){
+    galleryAdd.addEventListener('click', function(ev){
+        ev.preventDefault();
+        ev.stopPropagation();
+        var inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+        inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(inp);
+        inp.addEventListener('change', function(){
+            var files = inp.files;
+            if(!files || !files.length){ try{ inp.remove(); }catch(e){} return; }
+            var n = files.length, done = 0;
+            Array.prototype.forEach.call(files, function(f){
+                var rd = new FileReader();
+                rd.onload = function(){
+                    nicoCompress(rd.result, function(dataURL){
+                        var key = 'gallery_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+                        nicoIdbSet('gallery', key, dataURL).then(function(){
+                            done++;
+                            if(done === n){ nicoShowToast('已上传 ' + done + ' 张'); nicoLoadGallery(); try{ inp.remove(); }catch(e){} }
+                        }).catch(function(){
+                            done++;
+                            if(done === n){ nicoShowToast('上传失败'); try{ inp.remove(); }catch(e){} }
+                        });
+                    }, 2000);
+                };
+                rd.readAsDataURL(f);
+            });
+        });
+        inp.click();
+    });
+}
+
+/* ---- 左右滑页：圆点跟随 + 高度贴合 ---- */
 if(galleryRoll){
     galleryRoll.addEventListener('scroll', function(){
         if(nicoGalTick) return;
         nicoGalTick = true;
         setTimeout(function(){
             nicoGalTick = false;
-            if(!galDots) return;
-            var ds = galDots.children;
-            if(!ds.length) return;
-            var w = galleryRoll.clientWidth || 1;
-            var idx = Math.round(galleryRoll.scrollLeft / w);
-            if(idx < 0) idx = 0;
-            if(idx > ds.length - 1) idx = ds.length - 1;
-            for(var i = 0; i < ds.length; i++) ds[i].className = 'nico-gal-dot' + (i === idx ? ' on' : '');
-        }, 90);
+            try{
+                if(galDots){
+                    var ds = galDots.children;
+                    var w = galleryRoll.clientWidth || 1;
+                    var idx = Math.round(galleryRoll.scrollLeft / w);
+                    if(idx < 0) idx = 0;
+                    if(idx > ds.length - 1) idx = ds.length - 1;
+                    for(var i = 0; i < ds.length; i++) ds[i].className = 'nico-gal-dot' + (i === idx ? ' on' : '');
+                }
+                nicoGalFit();
+            }catch(e){}
+        }, 80);
     }, { passive: true });
 }
 
-/* ··· 进入 / 退出删除界面 */
+/* ---- ··· 进入 / 退出删除界面 ---- */
 if(galMore){
     galMore.addEventListener('click', function(ev){
         ev.stopPropagation();
@@ -6708,7 +6796,7 @@ if(galMore){
     });
 }
 
-/* 点赞 / 收藏 */
+/* ---- 点赞 / 收藏：黑白极简，仅填色不换色 ---- */
 if(galLike && galLikeN){
     galLike.addEventListener('click', function(ev){
         ev.stopPropagation();
@@ -6723,15 +6811,51 @@ if(galSave){
         galSave.classList.toggle('on');
     });
 }
-/* 帖子作者名跟随主页昵称（延后执行，避免取到未就绪的节点） */
-setTimeout(function(){
-    try{
-        if(!galName) return;
-        var el = panel.querySelector('.nico-st-v[data-edit="name"]');
-        var nm = el ? (el.textContent || '').trim() : '';
-        if(nm) galName.textContent = nm;
-    }catch(e){}
-}, 400);
+
+/* ---- 点头像换图 ---- */
+if(galAva){
+    galAva.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*';
+        inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(inp);
+        inp.addEventListener('change', function(){
+            var f = inp.files && inp.files[0];
+            if(!f){ try{ inp.remove(); }catch(e){} return; }
+            var rd = new FileReader();
+            rd.onload = function(){
+                nicoCompress(rd.result, function(u){
+                    nicoGalAvaSet(u);
+                    galAva.style.backgroundImage = 'url("' + u + '")';
+                    galAva.classList.add('has-pic');
+                    nicoShowToast('头像已更换');
+                    try{ inp.remove(); }catch(e){}
+                }, 300);
+            };
+            rd.readAsDataURL(f);
+        });
+        inp.click();
+    });
+}
+
+/* ---- 点名称直接改 ---- */
+if(galName){
+    galName.setAttribute('contenteditable', 'true');
+    galName.setAttribute('spellcheck', 'false');
+    galName.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    galName.addEventListener('keydown', function(ev){
+        if(ev.key === 'Enter'){ ev.preventDefault(); galName.blur(); }
+    });
+    galName.addEventListener('blur', function(){
+        var v = (galName.textContent || '').replace(/\s+/g, ' ').trim();
+        if(!v) v = 'Nico';
+        galName.textContent = v;
+        try{ localStorage.setItem(nicoGalNameKey, v); }catch(e){}
+    });
+}
+
+setTimeout(function(){ try{ nicoGalPaintName(); }catch(e){} }, 400);
 nicoLoadGallery();
 
 function nicoProfileGet(key){
@@ -9222,7 +9346,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.79.0",
+    version: "1.80.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
