@@ -840,7 +840,9 @@ var CSS = `
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gallery-roll{scroll-snap-type:none!important;}
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide{touch-action:pan-y!important;cursor:grab!important;}
 #Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging{transition:none!important;z-index:6!important;cursor:grabbing!important;will-change:transform!important;}
-#Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging img{opacity:.94!important;border-radius:14px!important;box-shadow:0 16px 36px -14px rgba(0,0,0,.45)!important;}
+#Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging img{opacity:.96!important;border-radius:14px!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-gallery.nico-gal-manage{-webkit-user-select:none!important;user-select:none!important;-webkit-tap-highlight-color:transparent!important;}
+#Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide img{pointer-events:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none!important;user-drag:none!important;}
 #Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging .nico-gal-del{opacity:0!important;pointer-events:none!important;}
 `;
 
@@ -6721,27 +6723,31 @@ function nicoGalSaveOrder(){
 }
 /* 管理态：长按 250ms 激活拖动，松手按位移换位 */
 function nicoGalDragBind(sl){
+    sl.addEventListener('contextmenu', function(e){ try{ e.preventDefault(); e.stopPropagation(); }catch(err){} });
     sl.addEventListener('pointerdown', function(ev){
         if(ev.button != null && ev.button !== 0) return;
         if(!galleryRoll || !galleryRoll.children || galleryRoll.children.length < 2) return;
         var t = ev.target;
         if(t && t.closest && t.closest('.nico-gal-del')) return;
-        var s0 = { sl: sl, x0: ev.clientX, y0: ev.clientY, w: galleryRoll.clientWidth || 1, active: false, dx: 0, id: ev.pointerId, timer: 0 };
+        var s0 = { sl: sl, x0: ev.clientX, y0: ev.clientY, w: galleryRoll.clientWidth || 1, active: false, dx: 0, timer: 0 };
+        var winMove = null, winUp = null;
+        function teardown(){
+            clearTimeout(s0.timer);
+            if(winMove) window.removeEventListener('pointermove', winMove, false);
+            if(winUp){
+                window.removeEventListener('pointerup', winUp, false);
+                window.removeEventListener('pointercancel', winUp, false);
+            }
+            winMove = null; winUp = null;
+        }
         s0.timer = setTimeout(function(){
             s0.active = true;
             sl.classList.add('nico-gal-dragging');
-            try{ sl.setPointerCapture(s0.id); }catch(e){}
             try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
         }, 250);
-        function end(){ 
-            clearTimeout(s0.timer);
-            sl.removeEventListener('pointermove', mv);
-            sl.removeEventListener('pointerup', up);
-            sl.removeEventListener('pointercancel', up);
-        }
-        function mv(e){
+        winMove = function(e){
             if(!s0.active){
-                if(Math.abs(e.clientX - s0.x0) > 8 || Math.abs(e.clientY - s0.y0) > 8) end();
+                if(Math.abs(e.clientX - s0.x0) > 8 || Math.abs(e.clientY - s0.y0) > 8) teardown();
                 return;
             }
             if(e.cancelable) e.preventDefault();
@@ -6753,13 +6759,13 @@ function nicoGalDragBind(sl){
             if(dx > maxR) dx = maxR;
             if(dx < maxL) dx = maxL;
             s0.dx = dx;
-            sl.style.transform = 'translateX(' + dx + 'px)';
-        }
-        function up(){
+            sl.style.transform = 'translate3d(' + dx + 'px,0,0)';
+        };
+        winUp = function(){
             var was = s0.active;
             sl.classList.remove('nico-gal-dragging');
             sl.style.transform = '';
-            end();
+            teardown();
             if(!was) return;
             var kids = galleryRoll.children;
             var idx = Array.prototype.indexOf.call(kids, sl);
@@ -6777,10 +6783,10 @@ function nicoGalDragBind(sl){
             try{ nicoGalDots(galleryRoll.children.length, target); }catch(e){}
             try{ nicoGalFit(); }catch(e){}
             nicoShowToast('已移到第 ' + (target + 1) + ' 张');
-        }
-        sl.addEventListener('pointermove', mv);
-        sl.addEventListener('pointerup', up);
-        sl.addEventListener('pointercancel', up);
+        };
+        window.addEventListener('pointermove', winMove, { passive: false });
+        window.addEventListener('pointerup', winUp, { passive: true });
+        window.addEventListener('pointercancel', winUp, { passive: true });
     });
 }
 
