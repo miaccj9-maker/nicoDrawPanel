@@ -844,6 +844,18 @@ var CSS = `
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage{-webkit-user-select:none!important;user-select:none!important;-webkit-tap-highlight-color:transparent!important;}
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide img{pointer-events:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none!important;user-drag:none!important;}
 #Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging .nico-gal-del{opacity:0!important;pointer-events:none!important;}
+
+
+/* ===== v1.87.0 封面全屏铺满（作为 UI 底层背景，不遮挡任何按钮） ===== */
+#Nico-Draw-Panel.nico-has-cover{background-image:var(--nico-cover,none)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;}
+#Nico-Draw-Panel.nico-has-cover::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.5) 42%,rgba(255,255,255,.8) 100%);}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover::before{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.46) 42%,rgba(0,0,0,.8) 100%);}
+#Nico-Draw-Panel.nico-has-cover .nico-p-in{background:transparent!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-app{background:transparent!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-banner{background:transparent!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-banner .nico-cover-in{display:none!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -2113,7 +2125,9 @@ async function nicoRefreshTrack(idx, btn){
     }
 }
 
+var nicoPlaySeq = 0;
 function loadP(){
+    nicoPlaySeq++;
     var s = playlist[cIdx];
     if(!s) return;
     try{ if(s.sid && nicoAuKnown[String(s.sid)]) nicoSwapGuardUntil = Date.now() + 2600; }catch(e){}
@@ -2135,6 +2149,7 @@ var muPlayIntent = false;
 var nicoPlayRetryT = null;
 function pPlay(){
     muPlayIntent = true;
+    var nicoSeqP = nicoPlaySeq;
     if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
 
     var p = au.play();
@@ -2153,6 +2168,7 @@ function pPlay(){
         nicoPlayRetryT = setTimeout(function(){
             nicoPlayRetryT = null;
             if(!muPlayIntent || !au.paused || !au.src) return;
+            if(nicoSeqP !== nicoPlaySeq) return;
             try{ var p2 = au.play(); if(p2 !== undefined) p2.then(function(){ uIcon(true); }).catch(function(){}); }catch(e){}
         }, 700);
     });
@@ -3919,6 +3935,28 @@ function nicoNePlOf(p){
     };
 }
 
+function nicoNeRowSong(row){
+    if(!row) return null;
+    var sid = row.getAttribute('data-sid');
+    if(sid){
+        for(var i = 0; i < nicoNeSongs.length; i++){
+            if(nicoNeSongs[i] && String(nicoNeSongs[i].id) === sid) return nicoNeSongs[i];
+        }
+        return null;
+    }
+    var k = parseInt(row.getAttribute('data-i'), 10);
+    return (isFinite(k) && nicoNeSongs[k]) ? nicoNeSongs[k] : null;
+}
+function nicoNeTrackSong(arr, row, ti){
+    if(!arr) return null;
+    var sid = row ? row.getAttribute('data-tsid') : '';
+    if(sid){
+        for(var i = 0; i < arr.length; i++){
+            if(arr[i] && String(arr[i].id) === sid) return arr[i];
+        }
+    }
+    return arr[ti] || null;
+}
 function nicoNeRenderSongs(){
     var h = [], i, s, sub, badge;
     for(i = 0; i < nicoNeSongs.length; i++){
@@ -3927,7 +3965,7 @@ function nicoNeRenderSongs(){
         if(s.album) sub += ' · ' + nicoNeEsc(s.album);
         badge = (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '')
             + ((s.cov === 2 || nicoNeBadName(s.name)) ? '<span class="nico-ne-alt">翻唱</span>' : '');
-        h.push('<div class="nico-ne-row" data-i="' + i + '">'
+        h.push('<div class="nico-ne-row" data-i="' + i + '" data-sid="' + nicoNeEsc(String(s.id || '')) + '">'
             + (s.pic ? '<img class="nico-ne-cv" src="' + nicoNeEsc(s.pic) + '" loading="lazy" alt="">' : '<div class="nico-ne-cv ph">♪</div>')
             + '<div class="nico-ne-main"><div class="nico-ne-t1"><span class="nico-ne-nm">' + nicoNeEsc(s.name) + '</span>' + badge + '</div>'
             + '<div class="nico-ne-t2"><svg class="nico-ne-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub + '</span></div></div>'
@@ -3953,7 +3991,7 @@ function nicoNePlBodyHtml(pid){
     var i, s;
     for(i = 0; i < arr.length; i++){
         s = arr[i];
-        h.push('<div class="nico-ne-tr' + (nicoNeAdded[s.id] ? ' done' : '') + '" data-pid="' + pid + '" data-ti="' + i + '">'
+        h.push('<div class="nico-ne-tr' + (nicoNeAdded[s.id] ? ' done' : '') + '" data-pid="' + pid + '" data-ti="' + i + '" data-tsid="' + nicoNeEsc(String(s.id || '')) + '">'
             + '<span class="idx">' + (i + 1) + '</span>'
             + '<span class="nm">' + nicoNeEsc(s.name) + (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '') + '</span>'
             + (s.artist ? '<span class="ar">' + nicoNeEsc(s.artist) + '</span>' : '')
@@ -4091,12 +4129,14 @@ function nicoNeMarkAdded(id){
 function nicoNePlayItem(s, rowEl, wantCache){
     if(!s || !s.id) return;
     if(nicoNeBusy[s.id]) return;
+    var nicoSeq = ++nicoPlaySeq;
     nicoNeBusy[s.id] = 1;
     var oldOp = rowEl ? rowEl.style.opacity : '';
     if(rowEl) rowEl.style.opacity = '.5';
     nicoNeUrlDeep(s).then(function(u){
         nicoNeBusy[s.id] = 0;
         if(rowEl) rowEl.style.opacity = oldOp;
+        if(nicoSeq !== nicoPlaySeq) return;
         if(!u){
             nicoShowToast('这个音源拿不到，换一首试试');
             return;
@@ -4127,6 +4167,7 @@ function nicoNePlayItem(s, rowEl, wantCache){
 function nicoNeReloadItem(s, btn){
     if(!s || !s.id) return;
     if(nicoNeBusy[s.id]){ nicoShowToast('这首正在解析，稍等一下'); return; }
+    var nicoSeq = ++nicoPlaySeq;
     nicoNeBusy[s.id] = 1;
     var oldCls = btn ? btn.className : '';
     if(btn){ btn.textContent = '…'; btn.className = oldCls + ' on'; }
@@ -4138,6 +4179,7 @@ function nicoNeReloadItem(s, btn){
     work.then(function(o){
         nicoNeBusy[s.id] = 0;
         if(btn){ btn.textContent = '↻'; btn.className = oldCls; }
+        if(nicoSeq !== nicoPlaySeq) return;
         if(!o || !o.url){ nicoShowToast('重新读取没拿到「' + (s.name || '') + '」的音源，稍后再点一次'); return; }
         var d = (o.dur && isFinite(o.dur)) ? Math.round(o.dur) : 0;
         if(idx < 0){
@@ -4698,12 +4740,12 @@ if(resDom) resDom.addEventListener('click', function(e){
         e.stopPropagation();
         var rAttr = rlBtn.getAttribute('data-rl');
         var sRl = null;
-        if(rAttr !== null){ sRl = nicoNeSongs[parseInt(rAttr, 10)]; }
+        if(rAttr !== null){ sRl = nicoNeRowSong(rlBtn.closest('.nico-ne-row')); }
         else{
             var trl = rlBtn.getAttribute('data-trl') || '';
             var pp = trl.split('|');
             var arrRl = nicoNePlTracks[pp[0]] || [];
-            sRl = arrRl[parseInt(pp[1], 10)];
+            sRl = nicoNeTrackSong(arrRl, rlBtn.closest('.nico-ne-tr'), parseInt(pp[1], 10));
         }
         if(sRl) nicoNeReloadItem(sRl, rlBtn);
         return;
@@ -4711,8 +4753,7 @@ if(resDom) resDom.addEventListener('click', function(e){
     var favBtn = t.closest('.nico-ne-fav');
     if(favBtn){
         e.stopPropagation();
-        var fIdx = parseInt(favBtn.getAttribute('data-fav'), 10);
-        var fSong = nicoNeSongs[fIdx];
+        var fSong = nicoNeRowSong(favBtn.closest('.nico-ne-row'));
         if(fSong){
             nicoFavToggle(fSong);
             var fOn = nicoFavHas(fSong) >= 0;
@@ -4728,8 +4769,7 @@ if(resDom) resDom.addEventListener('click', function(e){
     var addBtn = t.closest('.nico-ne-add');
     if(addBtn){
         e.stopPropagation();
-        var ai = addBtn.getAttribute('data-add');
-        var s = ai === null ? null : nicoNeSongs[parseInt(ai, 10)];
+        var s = addBtn.getAttribute('data-add') === null ? null : nicoNeRowSong(addBtn.closest('.nico-ne-row'));
         if(s) nicoNePlayItem(s, addBtn.closest('.nico-ne-row'), true);
         return;
     }
@@ -4743,13 +4783,13 @@ if(resDom) resDom.addEventListener('click', function(e){
         var pid = tr.getAttribute('data-pid');
         var ti = parseInt(tr.getAttribute('data-ti'), 10);
         var arr = nicoNePlTracks[pid] || [];
-        var ts = arr[ti];
+        var ts = nicoNeTrackSong(arr, tr, ti);
         if(ts) nicoNePlayItem(ts, tr);
         return;
     }
     var row = t.closest('.nico-ne-row');
     if(row && row.getAttribute('data-i') !== null){
-        var song = nicoNeSongs[parseInt(row.getAttribute('data-i'), 10)];
+        var song = nicoNeRowSong(row);
         if(song) nicoNePlayItem(song, row);
     }
 });
@@ -7232,6 +7272,7 @@ nicoProfileGet('profile').then(function(p){
     if(p.avatar && p.avatar.indexOf('data:') === 0 && nicoProfileEls.avatar) nicoProfileEls.avatar.src = p.avatar;
     if(p.navid && nicoProfileEls.navid){ nicoProfileEls.navid.textContent = p.navid; nicoFitText(nicoProfileEls.navid); }
     if(p.cover && p.cover.indexOf('data:') === 0 && nicoProfileEls.cover){ nicoProfileEls.cover.src = p.cover; var _bn = panel.querySelector('.nico-mono-banner'); if(_bn) _bn.classList.add('has-cover'); }
+    try{ nicoCoverApply(p.cover); }catch(e){}
     if(p.link && nicoProfileEls.link){ nicoProfileEls.link.textContent = p.link; }
 }).catch(function(){});
 
@@ -7826,6 +7867,20 @@ function nicoMonoScheme(){
         nicoSetPalette(dark);
     }catch(e){}
 }
+function nicoCoverApply(src){
+    try{
+        var pn = document.getElementById(PANEL_ID) || panel;
+        if(!pn) return;
+        if(src && String(src).indexOf('data:') === 0){
+            pn.style.setProperty('--nico-cover', 'url("' + String(src) + '")');
+            pn.classList.add('nico-has-cover');
+        }else{
+            pn.style.removeProperty('--nico-cover');
+            pn.classList.remove('nico-has-cover');
+        }
+    }catch(e){}
+}
+
 function nicoBindCoverEdit(){
     var b = panel.querySelector('.nico-mono-banner[data-edit="cover"]');
     if(!b) return;
@@ -7844,6 +7899,7 @@ function nicoBindCoverEdit(){
                     var img = panel.querySelector('.nico-cover-in');
                     if(img) img.src = dataURL;
                     b.classList.add('has-cover');
+                    try{ nicoCoverApply(dataURL); }catch(e){}
                     nicoSaveProfile();
                 });
             };
