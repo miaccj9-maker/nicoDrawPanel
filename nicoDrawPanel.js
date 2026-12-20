@@ -1376,9 +1376,22 @@ function nicoSongMeta(s){
         if(!s || !s.name) return;
         var art = [];
         try{
-            var p = s.pic || '';
+            var p = String(s.pic || '');
             if(p.indexOf('//') === 0) p = 'https:' + p;
-            if(/^https?:\/\//.test(p)) art = [{ src: p, sizes: '512x512', type: 'image/jpeg' }];
+            p = p.replace(/^http:\/\//, 'https://');
+            if(/^https?:\/\//.test(p)){
+                if(/126\.net|163\.com/.test(p)){
+                    var szs = [192, 384, 512], zi;
+                    for(zi = 0; zi < szs.length; zi++){
+                        var u = /[?&]param=/.test(p)
+                            ? p.replace(/param=[^&]*/, 'param=' + szs[zi] + 'y' + szs[zi])
+                            : p + (p.indexOf('?') < 0 ? '?' : '&') + 'param=' + szs[zi] + 'y' + szs[zi];
+                        art.push({ src: u, sizes: szs[zi] + 'x' + szs[zi], type: 'image/jpeg' });
+                    }
+                }else{
+                    art = [{ src: p, sizes: '512x512', type: 'image/jpeg' }];
+                }
+            }
         }catch(e){}
         navigator.mediaSession.metadata = new MediaMetadata({
             title: s.name,
@@ -1672,6 +1685,7 @@ function nicoStagePicFetch(tr){
                 tr.pic = String(p).replace(/^http:\/\//, 'https://');
                 try{ nicoSavePlaylist(); }catch(e){}
                 try{ nicoStageSync(); }catch(e){}
+                try{ if(typeof nicoSongMeta === 'function') nicoSongMeta(tr); }catch(e){}
             }).catch(function(){});
     }catch(e){}
 }
@@ -2222,7 +2236,7 @@ function pPlay(){
     if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
 
     var p = au.play();
-    if(p !== undefined) p.then(function(){ uIcon(true); }).catch(function(err){
+    if(p !== undefined) p.then(function(){ uIcon(true); try{ nicoSongMeta(playlist[cIdx]); }catch(e){} }).catch(function(err){
         uIcon(false);
         var nm = '';
         try{ nm = (err && err.name) ? String(err.name) : ''; }catch(e){}
