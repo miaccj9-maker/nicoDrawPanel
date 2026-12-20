@@ -822,8 +822,8 @@ var CSS = `
 #Nico-Draw-Panel .nico-gal-ico.on svg{fill:currentColor!important;stroke:currentColor!important;}
 #Nico-Draw-Panel .nico-gal-num{font-size:11px!important;font-weight:600!important;color:var(--m-fg,#0b0b0c)!important;margin:0 7px 0 1px!important;letter-spacing:-.1px!important;}
 #Nico-Draw-Panel .nico-gal-gap{flex:1!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-gal-post{background:#151517!important;box-shadow:0 1px 2px rgba(0,0,0,.55),0 8px 22px -14px rgba(0,0,0,.9)!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-gal-bar{background:#151517!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-gal-post{background:var(--m-bg,#0b0b0c)!important;box-shadow:0 1px 2px rgba(0,0,0,.55),0 8px 22px -14px rgba(0,0,0,.9)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-gal-bar{background:transparent!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -9346,7 +9346,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.80.0",
+    version: "1.81.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
