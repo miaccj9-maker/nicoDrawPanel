@@ -838,7 +838,7 @@ var CSS = `
 
 /* v1.86.0 管理态长按拖动排序 */
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gallery-roll{scroll-snap-type:none!important;}
-#Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide{touch-action:pan-y!important;cursor:grab!important;}
+#Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide{touch-action:auto!important;cursor:grab!important;}
 #Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging{transition:none!important;z-index:6!important;cursor:grabbing!important;will-change:transform!important;}
 #Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging img{opacity:.96!important;border-radius:14px!important;box-shadow:none!important;}
 #Nico-Draw-Panel .nico-gallery.nico-gal-manage{-webkit-user-select:none!important;user-select:none!important;-webkit-tap-highlight-color:transparent!important;}
@@ -6730,7 +6730,7 @@ function nicoGalDragBind(sl){
         var t = ev.target;
         if(t && t.closest && t.closest('.nico-gal-del')) return;
         var s0 = { sl: sl, x0: ev.clientX, y0: ev.clientY, w: galleryRoll.clientWidth || 1, active: false, dx: 0, timer: 0 };
-        var winMove = null, winUp = null;
+        var winMove = null, winUp = null, onTouch = null;
         function teardown(){
             clearTimeout(s0.timer);
             if(winMove) window.removeEventListener('pointermove', winMove, false);
@@ -6738,13 +6738,20 @@ function nicoGalDragBind(sl){
                 window.removeEventListener('pointerup', winUp, false);
                 window.removeEventListener('pointercancel', winUp, false);
             }
-            winMove = null; winUp = null;
+            if(onTouch) sl.removeEventListener('touchmove', onTouch, false);
+            winMove = null; winUp = null; onTouch = null;
         }
         s0.timer = setTimeout(function(){
             s0.active = true;
             sl.classList.add('nico-gal-dragging');
             try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
         }, 250);
+        /* 只有长按激活后才拦截滚动；平时放行，短滑照常翻页 */
+        onTouch = function(e){
+            if(!s0.active) return;
+            if(e.cancelable) e.preventDefault();
+        };
+        sl.addEventListener('touchmove', onTouch, { passive: false });
         winMove = function(e){
             if(!s0.active){
                 if(Math.abs(e.clientX - s0.x0) > 8 || Math.abs(e.clientY - s0.y0) > 8) teardown();
