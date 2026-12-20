@@ -786,6 +786,41 @@ var CSS = `
 #Nico-Draw-Panel #nico-danmu-body{border-top:0!important;box-shadow:none!important;padding-top:23px!important;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='14' viewBox='0 0 230 14'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23888894' transform='translate(11,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%2391919c' transform='translate(34,7) scale(0.56)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%239999a5' transform='translate(52,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23a2a2ad' transform='translate(74,7) scale(0.66)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23ababb5' transform='translate(96,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23b3b3be' transform='translate(118,7) scale(0.54)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23bcbcc6' transform='translate(138,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23c5c5ce' transform='translate(158,7) scale(0.6)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23cdcdd7' transform='translate(180,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='%23d6d6df' transform='translate(200,7) scale(0.46)'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center 5px!important;background-size:230px 14px!important;background-color:transparent!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-gallery{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='14' viewBox='0 0 230 14'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.66)' transform='translate(11,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.60)' transform='translate(34,7) scale(0.56)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.54)' transform='translate(52,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.48)' transform='translate(74,7) scale(0.66)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.42)' transform='translate(96,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.37)' transform='translate(118,7) scale(0.54)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.31)' transform='translate(138,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.25)' transform='translate(158,7) scale(0.6)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.19)' transform='translate(180,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.13)' transform='translate(200,7) scale(0.46)'/%3E%3C/svg%3E")!important;}
 #Nico-Draw-Panel.nico-mono-dark #nico-danmu-body{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='14' viewBox='0 0 230 14'%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.66)' transform='translate(11,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.60)' transform='translate(34,7) scale(0.56)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.54)' transform='translate(52,7) scale(0.3)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.48)' transform='translate(74,7) scale(0.66)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.42)' transform='translate(96,7) scale(0.32)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.37)' transform='translate(118,7) scale(0.54)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.31)' transform='translate(138,7) scale(0.28)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.25)' transform='translate(158,7) scale(0.6)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.19)' transform='translate(180,7) scale(0.34)'/%3E%3Cpath d='M0-10L2.94-3.09L10-3.09L4.05 1.18L6.18 8.09L0 3.82L-6.18 8.09L-4.05 1.18L-10-3.09L-2.94-3.09Z' fill='rgba(242,242,244,0.13)' transform='translate(200,7) scale(0.46)'/%3E%3C/svg%3E")!important;}
+
+/* ===== v1.79.0 GALLERY 改为 IG 帖子样式 ===== */
+#Nico-Draw-Panel .nico-gallery{padding:19px 16px 18px!important;}
+#Nico-Draw-Panel .nico-gal-post{background:var(--m-bg,#fff)!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 22px -14px rgba(0,0,0,.18)!important;}
+#Nico-Draw-Panel .nico-gal-head{display:flex!important;align-items:center!important;gap:10px!important;padding:12px 14px!important;}
+#Nico-Draw-Panel .nico-gal-ava{width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:50%!important;background-color:var(--m-fill,#f4f4f5)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;box-shadow:inset 0 0 0 1px var(--m-line,#ececef)!important;position:relative!important;}
+#Nico-Draw-Panel .nico-gal-ava::after{content:''!important;position:absolute!important;inset:0!important;border-radius:50%!important;background:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23b9b9c2'%3E%3Ccircle cx='12' cy='8.2' r='3.8'/%3E%3Cpath d='M4.4 20.2c0-3.9 3.4-6.3 7.6-6.3s7.6 2.4 7.6 6.3z'/%3E%3C/svg%3E") center/19px 19px no-repeat!important;}
+#Nico-Draw-Panel .nico-gal-ava.has-pic::after{display:none!important;}
+#Nico-Draw-Panel .nico-gal-who{flex:1!important;min-width:0!important;}
+#Nico-Draw-Panel .nico-gal-name{font-size:13px!important;font-weight:700!important;line-height:1.25!important;color:var(--m-fg,#0b0b0c)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+#Nico-Draw-Panel .nico-gal-sub{font-size:11px!important;line-height:1.3!important;color:var(--m-sub,#71717a)!important;margin-top:1px!important;}
+#Nico-Draw-Panel .nico-gallery-add{height:31px!important;padding:0 15px!important;border:0!important;border-radius:999px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;cursor:pointer!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-gal-more{width:auto!important;min-width:30px!important;height:31px!important;padding:0 4px!important;border:0!important;background:transparent!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;font-weight:600!important;line-height:1!important;letter-spacing:.5px!important;cursor:pointer!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-gal-more.on{color:var(--m-sub,#71717a)!important;font-size:12px!important;letter-spacing:0!important;}
+#Nico-Draw-Panel .nico-gallery-roll{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important;-ms-overflow-style:none!important;-webkit-overflow-scrolling:touch!important;background:#000!important;gap:0!important;padding:0!important;}
+#Nico-Draw-Panel .nico-gallery-roll::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}
+#Nico-Draw-Panel .nico-gal-slide{flex:0 0 100%!important;width:100%!important;scroll-snap-align:center!important;scroll-snap-stop:always!important;position:relative!important;aspect-ratio:1/1!important;background:#000!important;overflow:hidden!important;}
+#Nico-Draw-Panel .nico-gal-slide img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;user-select:none!important;}
+#Nico-Draw-Panel .nico-gal-del{position:absolute!important;top:10px!important;right:10px!important;width:27px!important;height:27px!important;border-radius:50%!important;border:0!important;background:rgba(0,0,0,.58)!important;color:#fff!important;font-size:16px!important;line-height:1!important;padding:0!important;opacity:0!important;pointer-events:none!important;transform:scale(.86)!important;transition:opacity .18s,transform .18s!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-gal-manage .nico-gal-del{opacity:1!important;pointer-events:auto!important;transform:scale(1)!important;}
+#Nico-Draw-Panel .nico-gal-empty{width:100%!important;min-height:130px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important;color:var(--m-sub,#71717a)!important;background:var(--m-fill,#f4f4f5)!important;border:0!important;opacity:1!important;border-radius:0!important;padding:0 20px!important;text-align:center!important;}
+#Nico-Draw-Panel .nico-gal-dots{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;height:17px!important;}
+#Nico-Draw-Panel .nico-gal-dots:empty{height:6px!important;}
+#Nico-Draw-Panel .nico-gal-dot{width:4px!important;height:4px!important;border-radius:50%!important;background:var(--m-line,#dcdce1)!important;transition:background .2s,width .2s!important;}
+#Nico-Draw-Panel .nico-gal-dot.on{background:var(--m-sub,#71717a)!important;width:12px!important;border-radius:2px!important;}
+#Nico-Draw-Panel .nico-gal-bar{display:flex!important;align-items:center!important;gap:4px!important;padding:6px 12px 12px!important;background:var(--m-bg,#fff)!important;}
+#Nico-Draw-Panel .nico-gal-ico{width:27px!important;height:27px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:0!important;background:transparent!important;color:var(--m-fg,#0b0b0c)!important;padding:0!important;cursor:pointer!important;border-radius:50%!important;transition:transform .15s!important;}
+#Nico-Draw-Panel .nico-gal-ico:active{transform:scale(.9)!important;}
+#Nico-Draw-Panel .nico-gal-ico svg{width:19px!important;height:19px!important;display:block!important;}
+#Nico-Draw-Panel .nico-gal-ico.on{color:#e0245e!important;}
+#Nico-Draw-Panel .nico-gal-ico.on svg{fill:currentColor!important;}
+#Nico-Draw-Panel .nico-gal-num{font-size:11px!important;font-weight:600!important;color:var(--m-fg,#0b0b0c)!important;margin:0 7px 0 1px!important;letter-spacing:-.1px!important;}
+#Nico-Draw-Panel .nico-gal-gap{flex:1!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-gal-post{background:#151517!important;box-shadow:0 1px 2px rgba(0,0,0,.55),0 8px 22px -14px rgba(0,0,0,.9)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-gal-bar{background:#151517!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -978,11 +1013,41 @@ panel.innerHTML=`
       </div>
     </div>
     <div class="nico-gallery">
-      <div class="nico-gallery-hdr">
-        <span class="nico-gallery-tit">GALLERY</span>
-        <button class="nico-gallery-add" type="button">+ 上传</button>
+      <div class="nico-gal-post">
+        <div class="nico-gal-head">
+          <div class="nico-gal-ava" id="nico-gal-ava"></div>
+          <div class="nico-gal-who">
+            <div class="nico-gal-name" id="nico-gal-name">Nico</div>
+            <div class="nico-gal-sub">为你推荐</div>
+          </div>
+          <button class="nico-gallery-add" type="button">上传</button>
+          <button class="nico-gal-more" id="nico-gal-more" type="button" title="管理图片">···</button>
+        </div>
+        <div class="nico-gallery-roll" id="nico-gallery-roll"></div>
+        <div class="nico-gal-dots" id="nico-gal-dots"></div>
+        <div class="nico-gal-bar">
+          <button class="nico-gal-ico nico-gal-like" type="button" aria-label="赞">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3S4.6 15.7 4.6 10.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.4 2.4c0 5.3-7.4 9.9-7.4 9.9z"/></svg>
+          </button>
+          <span class="nico-gal-num" id="nico-gal-like-n">12,483</span>
+          <button class="nico-gal-ico" type="button" aria-label="评论">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 11.6c0 4.1-3.7 7.4-8.2 7.4-1 0-2-.2-2.9-.5L4.6 20l1.3-3.4a7 7 0 0 1-1.9-5c0-4.1 3.7-7.4 8.2-7.4s8 3.3 8 7.4z"/></svg>
+          </button>
+          <span class="nico-gal-num">328</span>
+          <button class="nico-gal-ico" type="button" aria-label="转发">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h12.5M13.5 4l3.5 3.5-3.5 3.5"/><path d="M20 16.5H7.5M10.5 13 7 16.5l3.5 3.5"/></svg>
+          </button>
+          <span class="nico-gal-num">87</span>
+          <button class="nico-gal-ico" type="button" aria-label="分享">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 3.2 3.6 9.9l6.8 2.9 2.9 6.8 7.5-16.4z"/><path d="M10.4 12.8 14.6 8.6"/></svg>
+          </button>
+          <span class="nico-gal-num">156</span>
+          <span class="nico-gal-gap"></span>
+          <button class="nico-gal-ico nico-gal-save" type="button" aria-label="收藏">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4.2-5.5 4.2v-17z"/></svg>
+          </button>
+        </div>
       </div>
-      <div class="nico-gallery-roll" id="nico-gallery-roll"></div>
     </div>
     <input type="file" id="nico-quick-file" accept="image/*" style="display:none">
   </div>
@@ -6554,62 +6619,119 @@ function nicoCompress(imgData, cb, max){
 
 var galleryRoll = panel.querySelector('#nico-gallery-roll');
 var galleryAdd = panel.querySelector('.nico-gallery-add');
+var galleryRoot = panel.querySelector('.nico-gallery');
+var galMore = panel.querySelector('#nico-gal-more');
+var galDots = panel.querySelector('#nico-gal-dots');
+var galAva = panel.querySelector('#nico-gal-ava');
+var galLike = panel.querySelector('.nico-gal-like');
+var galLikeN = panel.querySelector('#nico-gal-like-n');
+var galSave = panel.querySelector('.nico-gal-save');
+var galName = panel.querySelector('#nico-gal-name');
+var nicoGalTick = false;
+
+function nicoGalDots(n, idx){
+    if(!galDots) return;
+    if(n < 2){ galDots.innerHTML = ''; return; }
+    var h = '';
+    for(var i = 0; i < n; i++) h += '<span class="nico-gal-dot' + (i === idx ? ' on' : '') + '"></span>';
+    galDots.innerHTML = h;
+}
 function nicoRenderGallery(list){
+    if(!galleryRoll) return;
     galleryRoll.innerHTML = '';
     if(!list || !list.length){
-        galleryRoll.innerHTML = '<div class="nico-gallery-empty">还没有图片，点上方"上传"添加</div>';
+        galleryRoll.innerHTML = '<div class="nico-gal-empty">还没有图片，点「上传」添加</div>';
+        nicoGalDots(0, 0);
+        if(galAva){ galAva.style.backgroundImage = ''; galAva.classList.remove('has-pic'); }
         return;
     }
-    for(var i=0; i<list.length; i++){
+    var firstPic = '';
+    for(var i = 0; i < list.length; i++){
         (function(item){
-            var it = document.createElement('div');
-            it.className = 'nico-gr-item';
-            var img = document.createElement('img');
-            img.src = item.value; img.alt = '';
-            var del = document.createElement('button');
-            del.type = 'button'; del.className = 'nico-gr-del'; del.textContent = '× 删除'; del.title = '删除这张图';
-            del.onclick = function(){
+            if(!firstPic) firstPic = item.value;
+            var sl = document.createElement('div');
+            sl.className = 'nico-gal-slide';
+            var im = document.createElement('img');
+            im.src = item.value; im.alt = ''; im.loading = 'lazy'; im.draggable = false;
+            var db = document.createElement('button');
+            db.type = 'button'; db.className = 'nico-gal-del'; db.textContent = '×'; db.title = '删除这张图';
+            db.onclick = function(ev){
+                ev.stopPropagation();
                 nicoIdbDel('gallery', item.key).then(function(){
                     nicoShowToast('已删除');
                     nicoLoadGallery();
                 }).catch(function(){ nicoShowToast('删除失败'); });
             };
-            it.appendChild(img); it.appendChild(del);
-            galleryRoll.appendChild(it);
+            sl.appendChild(im); sl.appendChild(db);
+            galleryRoll.appendChild(sl);
         })(list[i]);
+    }
+    nicoGalDots(list.length, 0);
+    try{ galleryRoll.scrollLeft = 0; }catch(e){}
+    if(galAva){
+        if(firstPic){ galAva.style.backgroundImage = 'url("' + firstPic + '")'; galAva.classList.add('has-pic'); }
+        else { galAva.style.backgroundImage = ''; galAva.classList.remove('has-pic'); }
     }
 }
 function nicoLoadGallery(){
     nicoIdbAll('gallery').then(function(list){ nicoRenderGallery(list); }).catch(function(){ nicoRenderGallery([]); });
 }
-galleryAdd.onclick = function(){
-    var inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    inp.multiple = true;
-    inp.onchange = function(){
-        var files = inp.files;
-        if(!files || !files.length) return;
-        var n = files.length, done = 0;
-        Array.prototype.forEach.call(files, function(f){
-            var rd = new FileReader();
-            rd.onload = function(){
-                nicoCompress(rd.result, function(dataURL){
-                    var key = 'gallery_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-                    nicoIdbSet('gallery', key, dataURL).then(function(){
-                        done++;
-                        if(done === n){ nicoShowToast('已上传 ' + done + ' 张'); nicoLoadGallery(); }
-                    }).catch(function(){
-                        done++;
-                        if(done === n) nicoLoadGallery();
-                    });
-                });
-            };
-            rd.readAsDataURL(f);
-        });
-    };
-    inp.click();
-};
+
+/* 左右滑页 -> 圆点跟随 */
+if(galleryRoll){
+    galleryRoll.addEventListener('scroll', function(){
+        if(nicoGalTick) return;
+        nicoGalTick = true;
+        setTimeout(function(){
+            nicoGalTick = false;
+            if(!galDots) return;
+            var ds = galDots.children;
+            if(!ds.length) return;
+            var w = galleryRoll.clientWidth || 1;
+            var idx = Math.round(galleryRoll.scrollLeft / w);
+            if(idx < 0) idx = 0;
+            if(idx > ds.length - 1) idx = ds.length - 1;
+            for(var i = 0; i < ds.length; i++) ds[i].className = 'nico-gal-dot' + (i === idx ? ' on' : '');
+        }, 90);
+    }, { passive: true });
+}
+
+/* ··· 进入 / 退出删除界面 */
+if(galMore){
+    galMore.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        if(!galleryRoot) return;
+        var on = galleryRoot.classList.toggle('nico-gal-manage');
+        galMore.classList.toggle('on', on);
+        galMore.textContent = on ? '完成' : '···';
+        nicoShowToast(on ? '点图片右上角 × 删除' : '已退出管理');
+    });
+}
+
+/* 点赞 / 收藏 */
+if(galLike && galLikeN){
+    galLike.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var on = galLike.classList.toggle('on');
+        var base = 12483;
+        galLikeN.textContent = (on ? base + 1 : base).toLocaleString('en-US');
+    });
+}
+if(galSave){
+    galSave.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        galSave.classList.toggle('on');
+    });
+}
+/* 帖子作者名跟随主页昵称（延后执行，避免取到未就绪的节点） */
+setTimeout(function(){
+    try{
+        if(!galName) return;
+        var el = panel.querySelector('.nico-st-v[data-edit="name"]');
+        var nm = el ? (el.textContent || '').trim() : '';
+        if(nm) galName.textContent = nm;
+    }catch(e){}
+}, 400);
 nicoLoadGallery();
 
 function nicoProfileGet(key){
@@ -9100,7 +9222,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.78.0",
+    version: "1.79.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
