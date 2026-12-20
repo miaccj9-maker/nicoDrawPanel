@@ -835,6 +835,13 @@ var CSS = `
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn svg{width:15px!important;height:15px!important;display:block!important;fill:#ffffff!important;stroke:none!important;color:#ffffff!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-av-bx .nico-theme-btn{background:rgba(14,14,16,.52)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-av-bx .nico-theme-btn:hover{background:rgba(14,14,16,.68)!important;}
+
+/* v1.86.0 管理态长按拖动排序 */
+#Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gallery-roll{scroll-snap-type:none!important;}
+#Nico-Draw-Panel .nico-gallery.nico-gal-manage .nico-gal-slide{touch-action:pan-y!important;cursor:grab!important;}
+#Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging{transition:none!important;z-index:6!important;cursor:grabbing!important;will-change:transform!important;}
+#Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging img{opacity:.94!important;border-radius:14px!important;box-shadow:0 16px 36px -14px rgba(0,0,0,.45)!important;}
+#Nico-Draw-Panel .nico-gal-slide.nico-gal-dragging .nico-gal-del{opacity:0!important;pointer-events:none!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -6684,6 +6691,98 @@ var galName = panel.querySelector('#nico-gal-name');
 var nicoGalTick = false;
 var nicoGalAvaKey = 'nico-galava-v180';
 var nicoGalNameKey = 'nico-galname-v180';
+var nicoGalOrderKey = 'nico-gal-order-v190';
+function nicoGalOrderGet(){
+    try{ var v = JSON.parse(localStorage.getItem(nicoGalOrderKey) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+function nicoGalOrderSet(arr){ try{ localStorage.setItem(nicoGalOrderKey, JSON.stringify(arr || [])); }catch(e){} }
+/* 按本地顺序重排；不在顺序表里的新图追加到末尾 */
+function nicoGalSort(list){
+    list = list || [];
+    var ord = nicoGalOrderGet();
+    if(!ord.length) return list;
+    var map = {}, out = [], i, k;
+    for(i = 0; i < list.length; i++) map[String(list[i].key)] = list[i];
+    for(i = 0; i < ord.length; i++){
+        k = String(ord[i]);
+        if(map[k]){ out.push(map[k]); delete map[k]; }
+    }
+    for(k in map){ if(Object.prototype.hasOwnProperty.call(map, k)) out.push(map[k]); }
+    return out;
+}
+function nicoGalSaveOrder(){
+    if(!galleryRoll) return;
+    var kids = galleryRoll.children, arr = [], i, k;
+    for(i = 0; i < kids.length; i++){
+        k = kids[i].getAttribute ? kids[i].getAttribute('data-key') : '';
+        if(k) arr.push(k);
+    }
+    nicoGalOrderSet(arr);
+}
+/* 管理态：长按 250ms 激活拖动，松手按位移换位 */
+function nicoGalDragBind(sl){
+    sl.addEventListener('pointerdown', function(ev){
+        if(ev.button != null && ev.button !== 0) return;
+        if(!galleryRoll || !galleryRoll.children || galleryRoll.children.length < 2) return;
+        var t = ev.target;
+        if(t && t.closest && t.closest('.nico-gal-del')) return;
+        var s0 = { sl: sl, x0: ev.clientX, y0: ev.clientY, w: galleryRoll.clientWidth || 1, active: false, dx: 0, id: ev.pointerId, timer: 0 };
+        s0.timer = setTimeout(function(){
+            s0.active = true;
+            sl.classList.add('nico-gal-dragging');
+            try{ sl.setPointerCapture(s0.id); }catch(e){}
+            try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
+        }, 250);
+        function end(){ 
+            clearTimeout(s0.timer);
+            sl.removeEventListener('pointermove', mv);
+            sl.removeEventListener('pointerup', up);
+            sl.removeEventListener('pointercancel', up);
+        }
+        function mv(e){
+            if(!s0.active){
+                if(Math.abs(e.clientX - s0.x0) > 8 || Math.abs(e.clientY - s0.y0) > 8) end();
+                return;
+            }
+            if(e.cancelable) e.preventDefault();
+            var kids = galleryRoll.children;
+            var idx = Array.prototype.indexOf.call(kids, sl);
+            var w = galleryRoll.clientWidth || s0.w;
+            var maxR = (kids.length - 1 - idx) * w, maxL = -idx * w;
+            var dx = e.clientX - s0.x0;
+            if(dx > maxR) dx = maxR;
+            if(dx < maxL) dx = maxL;
+            s0.dx = dx;
+            sl.style.transform = 'translateX(' + dx + 'px)';
+        }
+        function up(){
+            var was = s0.active;
+            sl.classList.remove('nico-gal-dragging');
+            sl.style.transform = '';
+            end();
+            if(!was) return;
+            var kids = galleryRoll.children;
+            var idx = Array.prototype.indexOf.call(kids, sl);
+            var w = galleryRoll.clientWidth || s0.w;
+            var steps = Math.round(s0.dx / w);
+            var target = idx + steps;
+            if(target < 0) target = 0;
+            if(target > kids.length - 1) target = kids.length - 1;
+            if(target === idx) return;
+            var ref = kids[target];
+            if(target > idx){ if(ref && ref.nextSibling) galleryRoll.insertBefore(sl, ref.nextSibling); else galleryRoll.appendChild(sl); }
+            else { galleryRoll.insertBefore(sl, ref); }
+            nicoGalSaveOrder();
+            try{ galleryRoll.scrollLeft = (galleryRoll.clientWidth || w) * target; }catch(e){}
+            try{ nicoGalDots(galleryRoll.children.length, target); }catch(e){}
+            try{ nicoGalFit(); }catch(e){}
+            nicoShowToast('已移到第 ' + (target + 1) + ' 张');
+        }
+        sl.addEventListener('pointermove', mv);
+        sl.addEventListener('pointerup', up);
+        sl.addEventListener('pointercancel', up);
+    });
+}
 
 function nicoGalAvaGet(){ try{ return localStorage.getItem(nicoGalAvaKey) || ''; }catch(e){ return ''; } }
 function nicoGalAvaSet(v){ try{ if(v) localStorage.setItem(nicoGalAvaKey, v); else localStorage.removeItem(nicoGalAvaKey); }catch(e){} }
@@ -6751,6 +6850,7 @@ function nicoRenderGallery(list){
             if(!firstPic) firstPic = item.value;
             var sl = document.createElement('div');
             sl.className = 'nico-gal-slide';
+            sl.setAttribute('data-key', String(item.key));
             var im = document.createElement('img');
             im.alt = ''; im.draggable = false;
             im.onload = function(){ try{ nicoGalFit(); }catch(e){} };
@@ -6764,6 +6864,7 @@ function nicoRenderGallery(list){
                     nicoLoadGallery();
                 }).catch(function(){ nicoShowToast('删除失败'); });
             };
+            if(galleryRoot && galleryRoot.classList.contains('nico-gal-manage')) nicoGalDragBind(sl);
             sl.appendChild(im); sl.appendChild(db);
             galleryRoll.appendChild(sl);
         })(list[i]);
@@ -6776,7 +6877,7 @@ function nicoRenderGallery(list){
     setTimeout(function(){ try{ nicoGalFit(); }catch(e){} }, 320);
 }
 function nicoLoadGallery(){
-    nicoIdbAll('gallery').then(function(list){ nicoRenderGallery(list); }).catch(function(){ nicoRenderGallery([]); });
+    nicoIdbAll('gallery').then(function(list){ nicoRenderGallery(nicoGalSort(list)); }).catch(function(){ nicoRenderGallery([]); });
 }
 
 /* ---- 上传（补回绑定，兼容 iOS：input 需挂在文档里） ---- */
@@ -6843,7 +6944,8 @@ if(galMore){
         var on = galleryRoot.classList.toggle('nico-gal-manage');
         galMore.classList.toggle('on', on);
         galMore.textContent = on ? '完成' : '···';
-        nicoShowToast(on ? '点图片右上角 × 删除' : '已退出管理');
+        nicoShowToast(on ? '长按图片拖动排序，点 × 删除' : '已退出管理');
+        nicoLoadGallery();
     });
 }
 
