@@ -826,8 +826,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-gal-bar{background:transparent!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-gallery{background:var(--m-bg,#0b0b0c)!important;}
 
-/* ===== v1.83.0 主题按钮缩成毛玻璃信息点，落在头像右下角 ===== */
-#Nico-Draw-Panel .nico-st-l{font-size:11.5px!important;letter-spacing:.2px!important;font-weight:500!important;}
+/* ===== v1.83.0 主题按钮缩成毛玻璃信息点 / v1.84.0 资料栏英文版 ===== */
+#Nico-Draw-Panel .nico-st-l{font-size:12px!important;letter-spacing:0!important;font-weight:400!important;text-transform:none!important;color:var(--m-sub,#8a8a8e)!important;}
 #Nico-Draw-Panel .nico-av-bx{position:relative!important;}
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn{position:absolute!important;left:auto!important;top:auto!important;right:-2px!important;bottom:-2px!important;transform:none!important;width:24px!important;height:24px!important;min-width:24px!important;border-radius:50%!important;clip-path:circle(50%)!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(14,14,16,.52)!important;backdrop-filter:blur(14px) saturate(170%)!important;-webkit-backdrop-filter:blur(14px) saturate(170%)!important;box-shadow:0 2px 7px rgba(0,0,0,.32)!important;opacity:1!important;z-index:7!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;cursor:pointer!important;}
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn:hover{background:rgba(14,14,16,.68)!important;}
@@ -873,9 +873,9 @@ panel.innerHTML=`
       <div class="nico-hdr">
         <div class="nico-av-bx" data-edit="avatar" title="点击更换头像"><img class="nico-av-in" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%23d9d9de'/%3E%3Ccircle cx='48' cy='36' r='15' fill='%23fbfbfd'/%3E%3Cellipse cx='48' cy='83' rx='27' ry='22' fill='%23fbfbfd'/%3E%3C/svg%3E"></div>
         <div class="nico-stats">
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="posts" title="点击编辑帖子数">0</span><span class="nico-st-l">帖子</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="followers" title="点击编辑粉丝数">0</span><span class="nico-st-l">粉丝</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="following" title="点击编辑关注数">0</span><span class="nico-st-l">关注</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="posts" title="Edit posts">0</span><span class="nico-st-l">posts</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="followers" title="Edit followers">0</span><span class="nico-st-l">followers</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="following" title="Edit following">0</span><span class="nico-st-l">following</span></div>
         </div>
       </div>
       <div class="nico-bio">
@@ -9361,7 +9361,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.83.0",
+    version: "1.84.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
