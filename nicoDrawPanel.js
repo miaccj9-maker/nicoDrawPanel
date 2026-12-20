@@ -12,7 +12,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-p-in{padding:0!important;background:var(--m-bg,#fff)!important;}
 #Nico-Draw-Panel .nico-mono-app{background:var(--m-bg,#fff);}
 #Nico-Draw-Panel{--nico-ig-h:48px;}
-#Nico-Draw-Panel .nico-ig-bar{position:sticky;top:0;z-index:7;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;height:var(--nico-ig-h);padding:0 14px 0 16px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#0f0f11 0%,#131316 100%);}
+#Nico-Draw-Panel .nico-ig-bar{position:relative;z-index:2;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;height:var(--nico-ig-h);padding:0 14px 0 16px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#0f0f11 0%,#131316 100%);}
 #Nico-Draw-Panel .nico-ig-l{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;flex:1 1 auto!important;}
 #Nico-Draw-Panel .nico-ig-bar .nico-ig-id:empty::before{color:#fff!important;content:"@"!important;font-weight:700!important;}
 #Nico-Draw-Panel .nico-ig-bar .nico-ig-id{font-size:17px!important;font-weight:700!important;letter-spacing:-.4px!important;line-height:1.1!important;max-width:60%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;cursor:pointer!important;color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.5)!important;}
@@ -28,7 +28,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-ig-bar .nico-ig-id:empty::before{color:rgba(255,255,255,.88)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-ig-cv{color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
 #Nico-Draw-Panel.nico-has-cover .nico-ig-btn{color:#fff!important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
-#Nico-Draw-Panel .nico-mono-banner{position:relative;height:86px!important;background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.16),transparent 52%),radial-gradient(circle at 84% 16%,rgba(255,255,255,.08),transparent 46%),linear-gradient(155deg,#101012 0%,#26262a 58%,#09090b 100%)!important;background-size:cover!important;background-position:center!important;cursor:pointer;overflow:visible!important;}
+#Nico-Draw-Panel .nico-mono-banner{position:relative;height:66px!important;background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.16),transparent 52%),radial-gradient(circle at 84% 16%,rgba(255,255,255,.08),transparent 46%),linear-gradient(155deg,#101012 0%,#26262a 58%,#09090b 100%)!important;background-size:cover!important;background-position:center!important;cursor:pointer;overflow:visible!important;}
 #Nico-Draw-Panel .nico-cover-in{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;opacity:0;transition:opacity .25s;}
 #Nico-Draw-Panel .nico-mono-banner.has-cover .nico-cover-in{opacity:1;}
 #Nico-Draw-Panel .nico-mono-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,0) 56%,var(--m-bg,#fff) 100%);pointer-events:none;}
