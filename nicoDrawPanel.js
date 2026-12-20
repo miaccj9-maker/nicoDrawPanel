@@ -856,6 +856,24 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner .nico-cover-in{display:none!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
+
+/* ===== v1.87.1 让背景图透到每一块大区域（容器去底色，内容卡仍可读） ===== */
+#Nico-Draw-Panel.nico-has-cover .nico-m-box,
+#Nico-Draw-Panel.nico-has-cover .nico-danmu-set,
+#Nico-Draw-Panel.nico-has-cover .nico-gallery,
+#Nico-Draw-Panel.nico-has-cover .nico-m-lst{background:transparent!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-m-box,
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-danmu-set,
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery,
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-m-lst{background:transparent!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-gallery{border-top:1px solid rgba(0,0,0,.07)!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-gallery{border-top:1px solid rgba(255,255,255,.09)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.46)!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-console{background:rgba(255,255,255,.07)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-pl{background:rgba(255,255,255,.78)!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-pl{background:rgba(9,9,11,.8)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;}
+#Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(24,24,27,.56) 0%,rgba(6,6,8,.66) 100%)!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
