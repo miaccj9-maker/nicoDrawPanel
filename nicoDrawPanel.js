@@ -893,6 +893,16 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-mc-tint{background:rgba(18,18,20,.5)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc-frost{background-color:rgba(90,90,96,.42)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc-ph{color:rgba(255,255,255,.48)!important;}
+
+/* ===== v1.88.3 点击与滚动优化 ===== */
+#Nico-Draw-Panel, #Nico-Draw-Panel *{-webkit-tap-highlight-color:transparent;}
+#Nico-Draw-Panel button, #Nico-Draw-Panel .nico-mc, #Nico-Draw-Panel .nico-ne-row,
+#Nico-Draw-Panel .nico-ne-tr, #Nico-Draw-Panel .nico-gal-slide, #Nico-Draw-Panel .nico-gal-ico,
+#Nico-Draw-Panel .nico-pl-rows > *, #Nico-Draw-Panel .nico-m-id button{touch-action:manipulation;}
+#Nico-Draw-Panel .nico-gal-post{contain:layout style;}
+#Nico-Draw-Panel .nico-gal-slide{contain:layout style;}
+#Nico-Draw-Panel .nico-m-box{contain:layout style;}
+#Nico-Draw-Panel .nico-mcards{contain:layout style;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -1647,6 +1657,24 @@ function nicoHiPic(u){
     }catch(e){}
     return h;
 }
+function nicoStagePicFetch(tr){
+    if(!tr || !tr.sid || tr._picTried) return;
+    tr._picTried = 1;
+    try{
+        var base = (typeof NICO_NCM_API === 'string' && NICO_NCM_API) ? NICO_NCM_API : '';
+        if(!base) return;
+        fetch(base + 'song/detail?ids=' + encodeURIComponent(String(tr.sid)))
+            .then(function(r){ return r && r.ok ? r.json() : null; })
+            .then(function(j){
+                var s0 = j && j.songs && j.songs[0];
+                var p = s0 && s0.al && s0.al.picUrl;
+                if(!p) return;
+                tr.pic = String(p).replace(/^http:\/\//, 'https://');
+                try{ nicoSavePlaylist(); }catch(e){}
+                try{ nicoStageSync(); }catch(e){}
+            }).catch(function(){});
+    }catch(e){}
+}
 function nicoStageSync(){
     try{
         var tr = (typeof playlist !== 'undefined' && playlist && typeof cIdx === 'number') ? playlist[cIdx] : null;
@@ -1666,6 +1694,7 @@ function nicoStageSync(){
             }else{
                 nicoStageEl.classList.remove('has-cover');
                 if(nicoStageImg){ nicoStageImg.removeAttribute('src'); nicoStageImg.removeAttribute('data-src'); }
+                try{ nicoStagePicFetch(tr); }catch(e){}
             }
         }
         if(nicoStageArtist){ nicoStageArtist.textContent = (tr && tr.artist) ? String(tr.artist) : ''; }
@@ -2172,6 +2201,7 @@ function loadP(){
     var src = nicoAuSrcOf(s);
     if(src && au.src !== src) { au.src = src; au.load(); }
     titD.textContent = s.name + (s.artist ? ' - '+s.artist : '');
+    try{ if(typeof nicoStageSync === 'function') nicoStageSync(); }catch(e){}
     nicoCtxSid = s.sid ? String(s.sid) : '';
     try{ nicoSongMeta(s); }catch(e){}
     var items = lDom.querySelectorAll('.nico-s-it');
@@ -2180,6 +2210,7 @@ function loadP(){
 }
 function uIcon(isP){
     try{ if(typeof nicoStageSync === 'function') nicoStageSync(); }catch(e){}
+    try{ if(isP && typeof nicoLyrRafKick === 'function') nicoLyrRafKick(); }catch(e){}
     iPlay.style.display = isP ? 'none':'block';
     iPause.style.display = isP ? 'block':'none';
 }
@@ -6313,22 +6344,32 @@ try{ createLyricBand(); }catch(e){}
 try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
-function nicoLyrRafLoop(){
+function nicoLyrRafNeed(){
     try{
-        var playing = au && !au.paused && document.visibilityState !== 'hidden'
-            && danmuEnabled && nicoLyrics.length && LBl.els.length;
-        if(playing) updLyric();
-    }catch(e){}
-    requestAnimationFrame(nicoLyrRafLoop);
+        return !!(au && !au.paused
+            && document.visibilityState !== 'hidden'
+            && danmuEnabled && nicoLyrics.length && LBl && LBl.els && LBl.els.length
+            && panel && panel.classList && panel.classList.contains('is-open'));
+    }catch(e){ return false; }
 }
-try{
-    if(!window.__nicoLyrRaf){
-        window.__nicoLyrRaf = 1;
-        requestAnimationFrame(nicoLyrRafLoop);
-    }
-}catch(e){}
+function nicoLyrRafLoop(){
+    var need = false;
+    try{
+        need = nicoLyrRafNeed();
+        if(need) updLyric();
+    }catch(e){}
+    if(need){ try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; } }
+    else{ nicoLyrRafOn = false; }
+}
+function nicoLyrRafKick(){
+    if(nicoLyrRafOn) return;
+    if(!nicoLyrRafNeed()) return;
+    nicoLyrRafOn = true;
+    try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; }
+}
 function nicoLyrTickOnce(){
     window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2600 : 900);
+    try{ if(typeof nicoLyrRafKick === 'function') nicoLyrRafKick(); }catch(e){}
     if(nicoGenBusy) return;
     try{ if(document.visibilityState === 'hidden') return; }catch(e){}
     try{ updLyric(); }catch(e){}
