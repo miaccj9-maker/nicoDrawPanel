@@ -825,6 +825,16 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-gal-post{background:var(--m-bg,#0b0b0c)!important;box-shadow:0 1px 2px rgba(0,0,0,.55),0 8px 22px -14px rgba(0,0,0,.9)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-gal-bar{background:transparent!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-gallery{background:var(--m-bg,#0b0b0c)!important;}
+
+/* ===== v1.83.0 主题按钮缩成毛玻璃信息点，落在头像右下角 ===== */
+#Nico-Draw-Panel .nico-st-l{font-size:11.5px!important;letter-spacing:.2px!important;font-weight:500!important;}
+#Nico-Draw-Panel .nico-av-bx{position:relative!important;}
+#Nico-Draw-Panel .nico-av-bx .nico-theme-btn{position:absolute!important;left:auto!important;top:auto!important;right:-2px!important;bottom:-2px!important;transform:none!important;width:24px!important;height:24px!important;min-width:24px!important;border-radius:50%!important;clip-path:circle(50%)!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(14,14,16,.52)!important;backdrop-filter:blur(14px) saturate(170%)!important;-webkit-backdrop-filter:blur(14px) saturate(170%)!important;box-shadow:0 2px 7px rgba(0,0,0,.32)!important;opacity:1!important;z-index:7!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-av-bx .nico-theme-btn:hover{background:rgba(14,14,16,.68)!important;}
+#Nico-Draw-Panel .nico-av-bx .nico-theme-btn:active{transform:scale(.88)!important;}
+#Nico-Draw-Panel .nico-av-bx .nico-theme-btn svg{width:15px!important;height:15px!important;display:block!important;fill:#ffffff!important;stroke:none!important;color:#ffffff!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-av-bx .nico-theme-btn{background:rgba(14,14,16,.52)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-av-bx .nico-theme-btn:hover{background:rgba(14,14,16,.68)!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -857,15 +867,15 @@ panel.innerHTML=`
   <div class="nico-mono-app">
     <div class="nico-mono-banner" data-edit="cover" title="点击更换背景">
       <img class="nico-cover-in" alt="">
-      <button class="nico-theme-btn" id="nico-theme-btn" type="button" title="切换深色/浅色"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.55 0 1-.45 1-1 0-.39-.23-.73-.57-.88-.29-.13-.43-.46-.43-.78 0-.55.45-1 1-1H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></button>
+      <button class="nico-theme-btn" id="nico-theme-btn" type="button" title="切换深色/浅色" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none"><defs><mask id="nicoTbMk"><rect x="0" y="0" width="24" height="24" fill="#fff"></rect><circle cx="8" cy="10.7" r="1.35" fill="#000"></circle><circle cx="12" cy="10.7" r="1.35" fill="#000"></circle><circle cx="16" cy="10.7" r="1.35" fill="#000"></circle></mask></defs><path d="M5.4 3.2h13.2c2.1 0 3.8 1.7 3.8 3.8v7.4c0 2.1-1.7 3.8-3.8 3.8h-6.3l-3.4 3c-.55.48-1.42.09-1.42-.63v-2.37H5.4c-2.1 0-3.8-1.7-3.8-3.8V7c0-2.1 1.7-3.8 3.8-3.8z" fill="currentColor" mask="url(#nicoTbMk)"></path></svg></button>
     </div>
     <div class="nico-mono-profile">
       <div class="nico-hdr">
         <div class="nico-av-bx" data-edit="avatar" title="点击更换头像"><img class="nico-av-in" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%23d9d9de'/%3E%3Ccircle cx='48' cy='36' r='15' fill='%23fbfbfd'/%3E%3Cellipse cx='48' cy='83' rx='27' ry='22' fill='%23fbfbfd'/%3E%3C/svg%3E"></div>
         <div class="nico-stats">
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="name" title="点击编辑昵称"></span><span class="nico-st-l">NAME</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="height" title="点击编辑身高"></span><span class="nico-st-l">HEIGHT</span></div>
-          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="age" title="点击编辑年龄"></span><span class="nico-st-l">AGE</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="posts" title="点击编辑帖子数">0</span><span class="nico-st-l">帖子</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="followers" title="点击编辑粉丝数">0</span><span class="nico-st-l">粉丝</span></div>
+          <div class="nico-st-it"><span class="nico-st-v nico-ed" data-edit="following" title="点击编辑关注数">0</span><span class="nico-st-l">关注</span></div>
         </div>
       </div>
       <div class="nico-bio">
@@ -6679,7 +6689,7 @@ function nicoGalPaintName(){
     if(!galName) return;
     var v = nicoGalNameGet();
     if(!v){
-        var el = panel.querySelector('.nico-st-v[data-edit="name"]');
+        var el = panel.querySelector('.nico-b-id[data-edit="id"]');
         v = el ? (el.textContent || '').trim() : '';
     }
     if(v) galName.textContent = v;
@@ -6883,9 +6893,9 @@ function nicoProfileSet(key, val){
     });
 }
 var nicoProfileEls = {
-    name: panel.querySelector('.nico-st-v[data-edit="name"]'),
-    height: panel.querySelector('.nico-st-v[data-edit="height"]'),
-    age: panel.querySelector('.nico-st-v[data-edit="age"]'),
+    posts: panel.querySelector('.nico-st-v[data-edit="posts"]'),
+    followers: panel.querySelector('.nico-st-v[data-edit="followers"]'),
+    following: panel.querySelector('.nico-st-v[data-edit="following"]'),
     id: panel.querySelector('.nico-b-id[data-edit="id"]'),
     sign: panel.querySelector('.nico-bio [data-edit="sign"]'),
     avatar: panel.querySelector('.nico-av-in'),
@@ -6895,9 +6905,9 @@ var nicoProfileEls = {
 };
 function nicoSaveProfile(){
     var p = {
-        name: nicoProfileEls.name ? nicoProfileEls.name.textContent : '',
-        height: nicoProfileEls.height ? nicoProfileEls.height.textContent : '',
-        age: nicoProfileEls.age ? nicoProfileEls.age.textContent : '',
+        posts: nicoProfileEls.posts ? nicoProfileEls.posts.textContent : '',
+        followers: nicoProfileEls.followers ? nicoProfileEls.followers.textContent : '',
+        following: nicoProfileEls.following ? nicoProfileEls.following.textContent : '',
         id: nicoProfileEls.id ? nicoProfileEls.id.textContent : '',
         sign: nicoProfileEls.sign ? nicoProfileEls.sign.textContent : '',
         avatar: (nicoProfileEls.avatar && nicoProfileEls.avatar.src.indexOf('data:') === 0 && nicoProfileEls.avatar.src.indexOf('data:image/svg') !== 0) ? nicoProfileEls.avatar.src : '',
@@ -6955,9 +6965,9 @@ function nicoBindEditable(sel){
     });
     el.addEventListener('input', function(){ nicoFitText(el); });
 }
-nicoBindEditable('.nico-st-v[data-edit="name"]');
-nicoBindEditable('.nico-st-v[data-edit="height"]');
-nicoBindEditable('.nico-st-v[data-edit="age"]');
+nicoBindEditable('.nico-st-v[data-edit="posts"]');
+nicoBindEditable('.nico-st-v[data-edit="followers"]');
+nicoBindEditable('.nico-st-v[data-edit="following"]');
 nicoBindEditable('.nico-b-id[data-edit="id"]');
 nicoBindEditable('.nico-bio [data-edit="sign"]');
 nicoBindEditable('.nico-nav-txt[data-edit="navid"]');
@@ -7059,9 +7069,9 @@ nicoProfileGet('profile').then(function(p){
     if(nicoReset171) return;
     if(!p || (!p.name && !p.navid && !p.avatar && !p.cover && !p.height && !p.age)) p = nicoProfLs();
     if(!p) return;
-    if(p.name && nicoProfileEls.name){ nicoProfileEls.name.textContent = p.name; nicoFitText(nicoProfileEls.name); }
-    if(p.height && nicoProfileEls.height){ nicoProfileEls.height.textContent = p.height; nicoFitText(nicoProfileEls.height); }
-    if(p.age && nicoProfileEls.age){ nicoProfileEls.age.textContent = p.age; nicoFitText(nicoProfileEls.age); }
+    if(p.posts && nicoProfileEls.posts){ nicoProfileEls.posts.textContent = p.posts; nicoFitText(nicoProfileEls.posts); }
+    if(p.followers && nicoProfileEls.followers){ nicoProfileEls.followers.textContent = p.followers; nicoFitText(nicoProfileEls.followers); }
+    if(p.following && nicoProfileEls.following){ nicoProfileEls.following.textContent = p.following; nicoFitText(nicoProfileEls.following); }
     if(p.id && nicoProfileEls.id){ nicoProfileEls.id.textContent = p.id; nicoFitText(nicoProfileEls.id); }
     if(p.sign && nicoProfileEls.sign){ nicoProfileEls.sign.textContent = p.sign; nicoFitText(nicoProfileEls.sign); }
     if(p.avatar && p.avatar.indexOf('data:') === 0 && nicoProfileEls.avatar) nicoProfileEls.avatar.src = p.avatar;
@@ -7492,6 +7502,10 @@ if(themeBtn){
         try{ nicoMonoScheme(); }catch(e){}
     });
 }
+try{
+    var _avBx = panel.querySelector('.nico-av-bx');
+    if(themeBtn && _avBx && themeBtn.parentNode !== _avBx){ _avBx.appendChild(themeBtn); }
+}catch(e){}
 
 function updAudioUI(){
     var ka = panel.querySelector('#nico-ka-sw');
@@ -9347,7 +9361,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.82.0",
+    version: "1.83.0",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
