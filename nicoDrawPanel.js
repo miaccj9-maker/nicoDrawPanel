@@ -873,6 +873,22 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner .nico-cover-in{display:none!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
+/* ===== v1.88.7 daylight polish: edges / depth / contrast (dark untouched) ===== */
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.14),0 6px 18px -6px rgba(0,0,0,.22)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:#eeeef1!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.055)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:#f7f7f9!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-tint{background:rgba(46,46,50,.5)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap{background:rgba(34,34,38,.56)!important;border-top:1px solid rgba(255,255,255,.24)!important;text-shadow:0 1px 3px rgba(0,0,0,.62)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-box{border-top:1px solid #dedee4!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-bar::before{background:#dedee4!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar{background:#fff!important;border-bottom:1px solid rgba(0,0,0,.07)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar .nico-ig-id{color:#0b0b0c!important;text-shadow:none!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar .nico-ig-id:empty::before{color:#0b0b0c!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-cv{color:#0b0b0c!important;filter:none!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-btn{color:#0b0b0c!important;filter:none!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-mono-banner{background:linear-gradient(160deg,#f6f6f8 0%,#e8e8ec 58%,#fafafb 100%)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-mono-banner::after{background:linear-gradient(to bottom,rgba(255,255,255,0) 44%,#fff 100%)!important;}
 
 /* ===== v1.87.1 让背景图透到每一块大区域（容器去底色，内容卡仍可读） ===== */
 #Nico-Draw-Panel.nico-has-cover .nico-m-box,
@@ -8010,8 +8026,8 @@ function nicoSetPalette(dark){
     }else{
         st.setProperty('--m-fg','#0b0b0c');
         st.setProperty('--m-bg','#ffffff');
-        st.setProperty('--m-sub','#71717a');
-        st.setProperty('--m-line','#ececef');
+        st.setProperty('--m-sub','#5c5c63');
+        st.setProperty('--m-line','#dedee4');
         st.setProperty('--m-fill','#f4f4f5');
         st.setProperty('--m-panel','#fafafa');
         st.setProperty('--m-ink','#0a0a0a');
