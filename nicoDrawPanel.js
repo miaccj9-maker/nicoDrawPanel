@@ -11,7 +11,24 @@ var CSS = `
 #Nico-Draw-Panel *,#Nico-Draw-Panel *::before,#Nico-Draw-Panel *::after{box-sizing:border-box;}
 #Nico-Draw-Panel .nico-p-in{padding:0!important;background:var(--m-bg,#fff)!important;}
 #Nico-Draw-Panel .nico-mono-app{background:var(--m-bg,#fff);}
-#Nico-Draw-Panel .nico-mono-banner{position:relative;height:160px!important;background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.16),transparent 52%),radial-gradient(circle at 84% 16%,rgba(255,255,255,.08),transparent 46%),linear-gradient(155deg,#101012 0%,#26262a 58%,#09090b 100%)!important;background-size:cover!important;background-position:center!important;cursor:pointer;overflow:visible!important;}
+#Nico-Draw-Panel{--nico-ig-h:48px;}
+#Nico-Draw-Panel .nico-ig-bar{position:sticky;top:0;z-index:7;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;height:var(--nico-ig-h);padding:0 14px 0 16px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#0f0f11 0%,#131316 100%);}
+#Nico-Draw-Panel .nico-ig-l{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;flex:1 1 auto!important;}
+#Nico-Draw-Panel .nico-ig-bar .nico-ig-id:empty::before{color:#fff!important;content:"@"!important;font-weight:700!important;}
+#Nico-Draw-Panel .nico-ig-bar .nico-ig-id{font-size:17px!important;font-weight:700!important;letter-spacing:-.4px!important;line-height:1.1!important;max-width:60%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;cursor:pointer!important;color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.5)!important;}
+#Nico-Draw-Panel .nico-ig-cv{width:14px!important;height:14px!important;flex:0 0 auto!important;color:#fff;opacity:.94;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));}
+#Nico-Draw-Panel .nico-ig-dot{width:7px!important;height:7px!important;border-radius:50%!important;background:#ff3040!important;flex:0 0 auto!important;margin-left:2px!important;transition:opacity .2s ease;}
+#Nico-Draw-Panel .nico-ig-dot.off{opacity:0!important;}
+#Nico-Draw-Panel .nico-ig-r{display:flex!important;align-items:center!important;gap:13px!important;flex:0 0 auto!important;}
+#Nico-Draw-Panel .nico-ig-btn{width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;background:transparent!important;color:#fff!important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;touch-action:manipulation!important;transition:transform .12s ease,opacity .12s ease;}
+#Nico-Draw-Panel .nico-ig-btn svg{width:22px!important;height:22px!important;display:block!important;}
+#Nico-Draw-Panel .nico-ig-btn:active{transform:scale(.88)!important;opacity:.55!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-ig-bar{background:linear-gradient(to bottom,rgba(0,0,0,.38) 0%,rgba(0,0,0,.14) 62%,rgba(0,0,0,0) 100%)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-ig-bar .nico-ig-id{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.5)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-ig-bar .nico-ig-id:empty::before{color:rgba(255,255,255,.88)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-ig-cv{color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
+#Nico-Draw-Panel.nico-has-cover .nico-ig-btn{color:#fff!important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));}
+#Nico-Draw-Panel .nico-mono-banner{position:relative;height:86px!important;background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.16),transparent 52%),radial-gradient(circle at 84% 16%,rgba(255,255,255,.08),transparent 46%),linear-gradient(155deg,#101012 0%,#26262a 58%,#09090b 100%)!important;background-size:cover!important;background-position:center!important;cursor:pointer;overflow:visible!important;}
 #Nico-Draw-Panel .nico-cover-in{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;opacity:0;transition:opacity .25s;}
 #Nico-Draw-Panel .nico-mono-banner.has-cover .nico-cover-in{opacity:1;}
 #Nico-Draw-Panel .nico-mono-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,0) 56%,var(--m-bg,#fff) 100%);pointer-events:none;}
@@ -933,6 +950,18 @@ panel.id=PANEL_ID;
 panel.innerHTML=`
 <div class="nico-p-in">
   <div class="nico-mono-app">
+    <div class="nico-ig-bar" id="nico-ig-bar">
+      <div class="nico-ig-l">
+        <span class="nico-nav-txt nico-ig-id" data-edit="navid" data-fs="17" title="点击编辑用户名"></span>
+        <svg class="nico-ig-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.4 6 6 6-6"></path></svg>
+        <i class="nico-ig-dot" id="nico-ig-dot"></i>
+      </div>
+      <div class="nico-ig-r">
+        <button class="nico-ig-btn" type="button" data-ig="noti" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.4"></circle><path d="M15.4 12v2.1a2.6 2.6 0 0 0 5.2 0V12"></path></svg></button>
+        <button class="nico-ig-btn" type="button" data-ig="new" aria-label="新建"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5.6"></rect><path d="M12 8.5v7M8.5 12h7"></path></svg></button>
+        <button class="nico-ig-btn" type="button" data-ig="menu" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><path d="M4 7.1h16M4 12h16M4 16.9h16"></path></svg></button>
+      </div>
+    </div>
     <div class="nico-mono-banner" data-edit="cover" title="点击更换背景">
       <img class="nico-cover-in" alt="">
       <button class="nico-theme-btn" id="nico-theme-btn" type="button" title="切换深色/浅色" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none"><defs><mask id="nicoTbMk"><rect x="0" y="0" width="24" height="24" fill="#fff"></rect><circle cx="8" cy="10.7" r="1.35" fill="#000"></circle><circle cx="12" cy="10.7" r="1.35" fill="#000"></circle><circle cx="16" cy="10.7" r="1.35" fill="#000"></circle></mask></defs><path d="M5.4 3.2h13.2c2.1 0 3.8 1.7 3.8 3.8v7.4c0 2.1-1.7 3.8-3.8 3.8h-6.3l-3.4 3c-.55.48-1.42.09-1.42-.63v-2.37H5.4c-2.1 0-3.8-1.7-3.8-3.8V7c0-2.1 1.7-3.8 3.8-3.8z" fill="currentColor" mask="url(#nicoTbMk)"></path></svg></button>
@@ -7223,10 +7252,25 @@ function nicoCommitEdit(el){
     el.setAttribute('contenteditable','false');
     el.textContent = t || '—';
     nicoFitText(el);
+    nicoSyncField(el);
     nicoSaveProfile();
 }
+function nicoSyncField(el){
+    if(!el) return;
+    var key = el.getAttribute('data-edit');
+    if(!key) return;
+    var all = panel.querySelectorAll('[data-edit="' + key + '"]'), i;
+    for(i = 0; i < all.length; i++){
+        if(all[i] === el) continue;
+        all[i].textContent = el.textContent;
+        if(typeof nicoFitText === 'function') nicoFitText(all[i]);
+    }
+}
 function nicoBindEditable(sel){
-    var el = panel.querySelector(sel);
+    var all = panel.querySelectorAll(sel), ai;
+    for(ai = 0; ai < all.length; ai++) nicoBindEditableOne(all[ai]);
+}
+function nicoBindEditableOne(el){
     if(!el) return;
     if(!el.getAttribute('data-fs')) el.setAttribute('data-fs', Math.round(parseFloat(window.getComputedStyle(el).fontSize)) || 14);
     el.addEventListener('click', function(ev){
@@ -7260,6 +7304,36 @@ nicoBindEditable('.nico-b-id[data-edit="id"]');
 nicoBindEditable('.nico-bio [data-edit="sign"]');
 nicoBindEditable('.nico-nav-txt[data-edit="navid"]');
 nicoBindEditable('.nico-bio-link-t[data-edit="link"]');
+
+function nicoBindIgBar(){
+    var bar = panel.querySelector('.nico-ig-bar');
+    if(!bar) return;
+    bar.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var t = ev.target, b = null;
+        while(t && t !== bar){
+            if(t.getAttribute && t.getAttribute('data-ig')){ b = t; break; }
+            t = t.parentNode;
+        }
+        if(!b) return;
+        var act = b.getAttribute('data-ig');
+        if(act === 'noti'){
+            var dot = panel.querySelector('#nico-ig-dot');
+            if(dot) dot.classList.add('off');
+            try{ nicoShowToast('暂无新通知'); }catch(e){}
+            return;
+        }
+        if(act === 'new'){
+            var g = panel.querySelector('.nico-gallery');
+            if(g && g.scrollIntoView){ try{ g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ g.scrollIntoView(); } }
+            var more = panel.querySelector('#nico-gal-more');
+            if(more && more.className.indexOf('on') < 0){ try{ more.click(); }catch(e){} }
+            return;
+        }
+        try{ nicoShowToast('Nico Draw Panel v1.88.5'); }catch(e){}
+    }, { passive: true });
+}
+nicoBindIgBar();
 
 function nicoBindAvatarEdit(){
     var bx = panel.querySelector('.nico-av-bx[data-edit="avatar"]');
@@ -7363,7 +7437,7 @@ nicoProfileGet('profile').then(function(p){
     if(p.id && nicoProfileEls.id){ nicoProfileEls.id.textContent = p.id; nicoFitText(nicoProfileEls.id); }
     if(p.sign && nicoProfileEls.sign){ nicoProfileEls.sign.textContent = p.sign; nicoFitText(nicoProfileEls.sign); }
     if(p.avatar && p.avatar.indexOf('data:') === 0 && nicoProfileEls.avatar) nicoProfileEls.avatar.src = p.avatar;
-    if(p.navid && nicoProfileEls.navid){ nicoProfileEls.navid.textContent = p.navid; nicoFitText(nicoProfileEls.navid); }
+    if(p.navid && nicoProfileEls.navid){ nicoProfileEls.navid.textContent = p.navid; nicoFitText(nicoProfileEls.navid); nicoSyncField(nicoProfileEls.navid); }
     if(p.cover && p.cover.indexOf('data:') === 0 && nicoProfileEls.cover){ nicoProfileEls.cover.src = p.cover; var _bn = panel.querySelector('.nico-mono-banner'); if(_bn) _bn.classList.add('has-cover'); }
     try{ nicoCoverApply(p.cover); }catch(e){}
     if(p.link && nicoProfileEls.link){ nicoProfileEls.link.textContent = p.link; }
