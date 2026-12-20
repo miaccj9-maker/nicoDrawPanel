@@ -874,6 +874,17 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-pl{background:rgba(9,9,11,.8)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(24,24,27,.56) 0%,rgba(6,6,8,.66) 100%)!important;}
+
+/* ===== v1.88.0 网易云风格音乐卡片（5 张，图片与底部文字均可改） ===== */
+#Nico-Draw-Panel .nico-mcards{display:flex!important;gap:9px!important;padding:16px 20px 6px!important;background:transparent!important;}
+#Nico-Draw-Panel .nico-mc{position:relative!important;flex:1 1 0!important;min-width:0!important;aspect-ratio:3/4!important;border-radius:7px!important;overflow:hidden!important;background:rgba(127,127,127,.16)!important;cursor:pointer!important;transition:transform .16s ease!important;}
+#Nico-Draw-Panel .nico-mc:active{transform:scale(.97)!important;}
+#Nico-Draw-Panel .nico-mc-img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;pointer-events:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+#Nico-Draw-Panel .nico-mc-ph{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:30%!important;display:flex!important;align-items:center!important;justify-content:center!important;color:rgba(127,127,127,.8)!important;font-size:18px!important;font-weight:300!important;line-height:1!important;}
+#Nico-Draw-Panel .nico-mc-cap{position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:30%!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 5px!important;background:rgba(58,58,62,.56)!important;color:#fff!important;font-size:9px!important;line-height:1.12!important;letter-spacing:.12em!important;font-weight:600!important;text-align:center!important;text-transform:uppercase!important;text-shadow:0 1px 2px rgba(0,0,0,.4)!important;overflow:hidden!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc{background:rgba(255,255,255,.1)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap{background:rgba(26,26,28,.62)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-ph{color:rgba(255,255,255,.48)!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -948,6 +959,7 @@ panel.innerHTML=`
         <div class="nico-sty"><div class="nico-s-rng" title="点击替换"><img class="nico-s-in" src="https://tuchuang.org.cn/imgs/2026/06/23/622edd03e58f1ebc.jpg"></div><span class="nico-s-nm"></span><span class="nico-s-rl"></span></div>
       </div>
     </div>
+    <div class="nico-mcards" id="nico-mcards"></div>
     <div class="nico-m-box">
       <div class="nico-mono-post-top">
         <div class="nico-mono-live"><span class="nico-mono-dot" id="nico-live-dot"></span><span>正在播放</span></div>
@@ -7899,6 +7911,92 @@ function nicoCoverApply(src){
     }catch(e){}
 }
 
+/* ===== v1.88.0 网易云风格音乐卡片 ===== */
+var NICO_MCARD_N = 5;
+var NICO_MCARD_DEF = [
+    { img: '', cap: "DON'T" },
+    { img: '', cap: 'LEAVE' },
+    { img: '', cap: 'ME' },
+    { img: '', cap: 'ALONE' },
+    { img: '', cap: 'GO!' }
+];
+var nicoMcards = null;
+function nicoMcardsNorm(a){
+    var out = [], i;
+    for(i = 0; i < NICO_MCARD_N; i++){
+        var it = (a && a[i]) || {};
+        out.push({
+            img: (it.img && String(it.img).indexOf('data:') === 0) ? String(it.img) : '',
+            cap: (it.cap === undefined || it.cap === null) ? NICO_MCARD_DEF[i].cap : String(it.cap)
+        });
+    }
+    return out;
+}
+function nicoMcardsPaint(){
+    var wrap = panel.querySelector('#nico-mcards');
+    if(!wrap) return;
+    if(!nicoMcards) nicoMcards = nicoMcardsNorm(null);
+    var h = '', i;
+    for(i = 0; i < NICO_MCARD_N; i++){
+        var it = nicoMcards[i];
+        h += '<div class="nico-mc' + (it.img ? '' : ' ph') + '" data-mc="' + i + '">'
+            + (it.img ? '<img class="nico-mc-img" src="' + it.img + '" alt="">' : '<div class="nico-mc-ph">＋</div>')
+            + '<div class="nico-mc-cap">' + nicoNeEsc(it.cap || '') + '</div>'
+            + '</div>';
+    }
+    wrap.innerHTML = h;
+}
+function nicoMcardsSave(){
+    try{ nicoProfileSet('mcards', nicoMcards).catch(function(){}); }catch(e){}
+}
+function nicoMcardsInit(){
+    var wrap = panel.querySelector('#nico-mcards');
+    if(!wrap) return;
+    if(!wrap.getAttribute('data-bound')){
+        wrap.setAttribute('data-bound', '1');
+        wrap.addEventListener('click', function(ev){
+            var cell = ev.target && ev.target.closest ? ev.target.closest('.nico-mc') : null;
+            if(!cell) return;
+            var i = parseInt(cell.getAttribute('data-mc'), 10);
+            if(!(i >= 0 && i < NICO_MCARD_N)) return;
+            if(!nicoMcards) nicoMcards = nicoMcardsNorm(null);
+            var capEl = ev.target.closest('.nico-mc-cap');
+            if(capEl){
+                var nv = window.prompt('第 ' + (i + 1) + ' 张卡片底部文字：', nicoMcards[i].cap || '');
+                if(nv === null) return;
+                nicoMcards[i].cap = String(nv).slice(0, 40);
+                nicoMcardsPaint();
+                nicoMcardsSave();
+                return;
+            }
+            var inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = 'image/*';
+            inp.onchange = function(){
+                var f = inp.files && inp.files[0];
+                if(!f) return;
+                var rd = new FileReader();
+                rd.onload = function(){
+                    nicoCompress(rd.result, function(dataURL){
+                        nicoMcards[i].img = dataURL;
+                        nicoMcardsPaint();
+                        nicoMcardsSave();
+                    }, 720);
+                };
+                rd.readAsDataURL(f);
+            };
+            inp.click();
+        });
+    }
+    nicoProfileGet('mcards').then(function(a){
+        nicoMcards = nicoMcardsNorm(a);
+        nicoMcardsPaint();
+    }).catch(function(){
+        nicoMcards = nicoMcardsNorm(null);
+        nicoMcardsPaint();
+    });
+}
+
 function nicoBindCoverEdit(){
     var b = panel.querySelector('.nico-mono-banner[data-edit="cover"]');
     if(!b) return;
@@ -7927,6 +8025,7 @@ function nicoBindCoverEdit(){
     });
 }
 nicoBindCoverEdit();
+try{ nicoMcardsInit(); }catch(e){}
 (function(){
     var t = null;
     function poke(){
