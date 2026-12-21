@@ -2098,14 +2098,26 @@ function buildList(){
         var rf = document.createElement('button'); rf.type = 'button';
         rf.className = 'nico-s-rf'; rf.textContent = '↻';
         rf.title = '重新搜索这首歌的原唱音源（失效时一键更新，不换翻唱/试听版）';
-        (function(idx){ rf.addEventListener('click', function(e){ e.stopPropagation(); nicoRefreshTrack(idx, rf); }); })(i);
+        (function(song){ rf.addEventListener('click', function(e){ e.stopPropagation(); var _i = playlist.indexOf(song); nicoRefreshTrack(_i >= 0 ? _i : cIdx, rf); }); })(s);
         d.appendChild(rf);
         var del = document.createElement('button'); del.type = 'button';
         del.className = 'nico-s-del'; del.textContent = '×'; del.title = '移除这首歌';
-        (function(idx){
-            d.onclick = function(){ nicoCtx = 'pl'; nicoCtxSid = (playlist[idx] && playlist[idx].sid) ? String(playlist[idx].sid) : ''; cIdx = idx; loadP(); pPlay(); };
-            del.addEventListener('click', function(e){ e.stopPropagation(); removeTrack(idx); });
-        })(i);
+        (function(song){
+            d.onclick = function(){
+                var idx = playlist.indexOf(song);
+                if(idx < 0){ try{ buildList(); }catch(e){} return; }
+                nicoCtx = 'pl';
+                nicoCtxSid = song.sid ? String(song.sid) : '';
+                cIdx = idx;
+                loadP(); pPlay();
+            };
+            del.addEventListener('click', function(e){
+                e.stopPropagation();
+                var i2 = playlist.indexOf(song);
+                if(i2 >= 0) removeTrack(i2);
+                else { try{ buildList(); }catch(err){} }
+            });
+        })(s);
         d.appendChild(del);
         frag.appendChild(d);
     }
@@ -2868,8 +2880,10 @@ async function muGdItemUrl(source,item){
             .then(function(r){return r.json();})
             .then(function(j){ return (j&&j.url)||muFetch(MUSIC_API+'?types=url&source=netease&id='+item.id+'&br=128',4200).then(function(r2){return r2.json();}).then(function(j2){return (j2&&j2.url)||'';}).catch(function(){return '';}); })
             .catch(function(){return '';});
-        var iu=await muIarcUrl(item.id), gu=await gdP, nu=await nuP;
-        finalUrl=nu||gu||iu||('https://api.qijieya.cn/meting/?server=netease&type=url&id='+encodeURIComponent(String(item.id)))||muIarcEndpoint(item.id);
+        var gu=await gdP, nu=await nuP;
+        finalUrl=nu||gu;
+        if(!finalUrl){ try{ finalUrl=(await muIarcUrl(item.id))||''; }catch(e){} }
+        if(!finalUrl)finalUrl=('https://api.qijieya.cn/meting/?server=netease&type=url&id='+encodeURIComponent(String(item.id)))||muIarcEndpoint(item.id);
     }else{
         try{
             var ur=await muFetch(MUSIC_API+'?types=url&source='+source+'&id='+item.id+'&br=320',5600).then(function(r){return r.json();});
@@ -3362,6 +3376,7 @@ function muResolveMultiFresh(cleanQ,wantArt,onProgress){
     if(!engines.length){ engines=enginesBase.map(function(e){ return {name:e.name,base:e.base,fn:muTimedEngine(e.key,e.fn)}; }); }
     return new Promise(function(resolve){
         var results=[],finished=0,seen={},settled=false,graceTimer=null,firstHitAt=0,waitTimer=null;
+        var pendingTimers=[];
         var PRIORITY_WAIT = 2200;
         function byPri(a,b){ return (a.pri||0)-(b.pri||0); }
         function cacheNow(){ if(results.length){ muCacheSet(cacheKey,results.slice().sort(byPri)); } }
@@ -3385,6 +3400,8 @@ function muResolveMultiFresh(cleanQ,wantArt,onProgress){
 
             if(results.length && higherPriInFlight() && (Date.now()-firstHitAt) < PRIORITY_WAIT) return;
             settled=true;
+            for(var pz=0;pz<pendingTimers.length;pz++){ clearTimeout(pendingTimers[pz]); }
+            pendingTimers.length=0;
             if(graceTimer)clearTimeout(graceTimer);
             if(waitTimer){ clearTimeout(waitTimer); waitTimer=null; }
             if(results.length){
@@ -3422,13 +3439,20 @@ function muResolveMultiFresh(cleanQ,wantArt,onProgress){
         }
         engines.forEach(function(eng){
             eng.done=false;
-            eng.fn().then(function(hit){ if(hit)pushHit(eng,hit); })
-                .catch(function(){})
-                .finally(function(){
-                    eng.done=true;
-                    finished++;
-                    if(finished===engines.length&&!settled)settle();
-                });
+            var go=function(){
+                if(settled)return;
+                eng.fn().then(function(hit){ if(hit)pushHit(eng,hit); })
+                    .catch(function(){})
+                    .finally(function(){
+                        eng.done=true;
+                        finished++;
+                        if(finished===engines.length&&!settled)settle();
+                    });
+            };
+            if(eng.base >= 4){
+                var tm=setTimeout(go, 700+(eng.base-4)*450);
+                pendingTimers.push(tm);
+            } else go();
         });
         setTimeout(function(){ if(!settled)settle(); }, 7000);
     });
@@ -3510,12 +3534,50 @@ function muRenderHits(){
 }
 function muQueueAdd(hit, autoplay){
     var song = muSongFromHit(hit);
-    playlist.unshift({name:song.name,artist:song.artist,url:song.url,sid:song.sid,src:song.src});
-    buildList(); cIdx = 0; nicoSavePlaylist();
+    var idx = muPlaylistIndexOf(song);
+    if(idx < 0){
+        playlist.unshift({name:song.name,artist:song.artist,url:song.url,sid:song.sid,src:song.src});
+        idx = 0; nicoSavePlaylist();
+    }
+    buildList(); cIdx = idx;
     muHitsAdded[song.url] = 1;
     muRenderHits();
     if(autoplay){ loadP(); try{ pPlay(); }catch(e){} nicoShowToast('已添加并播放'); }
     else nicoShowToast('已添加到播放列表');
+}
+
+/* 在播放列表里定位这首歌：先按 url，再按 sid（同源），最后按歌名+歌手 */
+function muPlaylistIndexOf(song){
+    if(!song) return -1;
+    var i, p;
+    if(song.url){
+        for(i = 0; i < playlist.length; i++){
+            p = playlist[i];
+            if(p && p.url && p.url === song.url) return i;
+        }
+    }
+    if(song.sid){
+        for(i = 0; i < playlist.length; i++){
+            p = playlist[i];
+            if(!p || !p.sid) continue;
+            if(String(p.sid) !== String(song.sid)) continue;
+            if(song.src && p.src && String(p.src) !== String(song.src)) continue;
+            return i;
+        }
+    }
+    if(song.name){
+        var nk = nicoNormTitle(song.name);
+        if(nk){
+            for(i = 0; i < playlist.length; i++){
+                p = playlist[i];
+                if(!p || !p.name) continue;
+                if(nicoNormTitle(p.name) !== nk) continue;
+                if(song.artist && p.artist && !nicoSameArtist(p.artist, song.artist)) continue;
+                return i;
+            }
+        }
+    }
+    return -1;
 }
 function muResClick(e){
     if(document.getElementById(PANEL_ID)!==panel) return;
@@ -3542,7 +3604,12 @@ function muResClick(e){
     if(row && row.dataset.i !== undefined){
         var hit = muHitsRendered[parseInt(row.dataset.i,10)];
         if(!hit) return;
-        if(muHitsAdded[hit.url]){ cIdx = 0; loadP(); try{ pPlay(); }catch(ex){} }
+        if(muHitsAdded[hit.url]){
+            var _song = muSongFromHit(hit);
+            var _idx = muPlaylistIndexOf(_song);
+            if(_idx < 0){ muQueueAdd(hit, true); return; }
+            buildList(); cIdx = _idx; loadP(); try{ pPlay(); }catch(ex){}
+        }
         else muQueueAdd(hit, true);
     }
 }
@@ -3558,7 +3625,7 @@ async function muSearchGD(source,query,artist,checkTimeout){
 
         var pool=[],seenP={};
         function pushP(it,pri){ var k=(it.id||it.name||'')+''; if(!seenP[k]){ seenP[k]=1; pool.push({it:it,pri:pri}); } }
-        ranked.slice(0,5).forEach(function(it,ri){ pushP(it,ri+1); });
+        ranked.slice(0,3).forEach(function(it,ri){ pushP(it,ri+1); });
         if(sr[0] && muGateOk(sr[0], query, artist) && !seenP[(sr[0].id||sr[0].name||'')+'']) pushP(sr[0],99);
         var got=(await Promise.all(pool.map(function(p){ return muGdItemUrl(source,p.it).then(function(r){ if(r)r.pri=p.pri; return r; }).catch(function(){return null;}); }))).filter(Boolean);
 
@@ -3817,7 +3884,7 @@ async function muSearchQijieya(query,artist){
         var pool=[],seenP={};
         function pushP(it,pri){ var k=(it.id||it.name||'')+''; if(!seenP[k]){ seenP[k]=1; pool.push({it:it,pri:pri}); } }
         if(qj[0] && muGateOk(qj[0], query, artist))pushP(qj[0],0);
-        ranked.slice(0,5).forEach(function(it,ri){ pushP(it,ri+1); });
+        ranked.slice(0,3).forEach(function(it,ri){ pushP(it,ri+1); });
         var got=pool.map(function(p){
             if(!p.it.url)return null;
             var u=p.it.url;
@@ -4347,16 +4414,38 @@ function nicoNeUrlDeep(s){
             return nicoUrlByName(s);
         }).catch(function(){ return ''; });
     }
-    return nicoNeUrl(s.id).then(function(u){
+    var _src = String((s && s.src) || '');
+    var _rid = (s && (s.id !== undefined ? s.id : s.sid)) || '';
+    var _neLike = (!_src || _src === 'netease' || _src === 'qijieya' || _src === 'meting');
+    if(!_neLike){
+        /* 非网易云源的 id 属于那家平台，绝不能拿去查网易云（会撞号命中另一首） */
+        if(!_rid) return Promise.resolve(nicoUrlByName(s));
+        return muFetch(MUSIC_API + '?types=url&source=' + encodeURIComponent(_src) + '&id=' + encodeURIComponent(String(_rid)) + '&br=320', 6000)
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+                var u = (j && j.url) || '';
+                if(u) return u;
+                return nicoUrlByName(s);
+            })
+            .catch(function(){ return nicoUrlByName(s); })
+            .then(function(u){ return u || ''; });
+    }
+    return nicoNeUrl(_rid).then(function(u){
         if(u) return u;
         return nicoUrlByName(s);
     }).catch(function(){ return ''; });
 }
 
-function nicoNeFindDup(id){
+function nicoNeFindDup(id, src){
+    /* 同一首「歌」判定必须同时看平台：不同平台的 id 数字可能撞车，
+       只按 id 匹配会把 A 当成 B 的旧项，直接沿用 B 的音源 —— 这是「点A播B」的元凶之一 */
+    var wantSrc = src ? String(src) : '';
     for(var i = 0; i < playlist.length; i++){
         var s = playlist[i];
-        if(s && s.sid && String(s.sid) === String(id)) return i;
+        if(!s || !s.sid) continue;
+        if(String(s.sid) !== String(id)) continue;
+        if(wantSrc && s.src && String(s.src) !== wantSrc) continue;
+        return i;
     }
     return -1;
 }
@@ -4399,7 +4488,7 @@ function nicoNePlayItem(s, rowEl, wantCache){
             nicoShowToast('这个音源拿不到，换一首试试');
             return;
         }
-        var idx = nicoNeFindDup(s.id);
+        var idx = nicoNeFindDup(s.id, s.src || 'netease');
         if(idx < 0){
             playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: s.dur || 0, pic: s.pic || '' });
             idx = 0;
@@ -4431,7 +4520,7 @@ function nicoNeReloadItem(s, btn){
     var oldCls = btn ? btn.className : '';
     if(btn){ btn.textContent = '…'; btn.className = oldCls + ' on'; }
     var t0 = Date.now();
-    var idx = nicoNeFindDup(s.id);
+    var idx = nicoNeFindDup(s.id, s.src || 'netease');
     var work = (s.src === 'joox' && s.jid)
         ? nicoJxUrl(s.jid, 6000).then(function(u){ return u ? { url: u, dur: 0 } : null; })
         : nicoForceResolveById(s);
@@ -6937,6 +7026,11 @@ function nicoAuTrySwap(s){
         var ixA = nicoAuIndex[sid] || {};
         var cdA = Number(ixA.dur) || 0, sdA = nicoKnownDur(s) || 0;
         if(cdA > 0 && sdA > 0 && Math.abs(cdA - sdA) > 12){ nicoAuDrop(sid); return; }
+        var nmIx = String(ixA.name || '').trim(), nmS = String(s.name || '').trim();
+        if(nmIx && nmS){
+            var knIx = nicoNormTitle(nmIx), knS = nicoNormTitle(nmS);
+            if(knIx && knS && knIx !== knS && knIx.indexOf(knS) < 0 && knS.indexOf(knIx) < 0){ nicoAuDrop(sid); return; }
+        }
     }catch(e){}
     nicoAuGet(sid).then(function(u){
         if(!u) return;
@@ -10067,7 +10161,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.85.0",
+    version: "1.88.13",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
