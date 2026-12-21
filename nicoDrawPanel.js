@@ -1951,11 +1951,9 @@ function nicoLstFavPaint(){
                         sg._reResolving = false;
                         if(!f || !f.url){ nicoShowToast('没找到可用音源'); return; }
                         sg.url = f.url;
-                        if(f.name) sg.name = f.name;
-                        if(f.artist) sg.artist = f.artist;
-                        if(f.sid) sg.sid = f.sid;
                         if(f.src) sg.src = f.src;
                         if(f.pic) sg.pic = f.pic;
+                        try{ if(sg.sid) nicoAuDrop(sg.sid); }catch(eD){}
                         var q;
                         try{
                             for(q = 0; q < nicoFavs.length; q++){
@@ -2287,6 +2285,7 @@ async function nicoRefreshTrack(idx, btn){
 
     try{ delete muPlayRetried[(s.name || '') + '|' + (s.url || '')]; }catch(e){}
     s.url = fixed.url;
+    try{ if(s.sid) nicoAuDrop(s.sid); }catch(e){}
 
     if(fixed.sid) s.sid = fixed.sid;
     if(fixed.src) s.src = fixed.src;
@@ -2315,15 +2314,12 @@ function nicoResolveThenPlay(s){
     nicoReResolve(s).then(function(f){
         s._nicoResolving = false;
         if(!f || !f.url){ try{ nicoShowToast('这首歌没搜到可用音源，点它的 ↻ 再试'); }catch(e){} return; }
-        s.url = f.url;
-        if(f.name) s.name = f.name;
-        if(f.artist) s.artist = f.artist;
-        if(f.sid) s.sid = f.sid;
-        if(f.src) s.src = f.src;
-        if(f.pic) s.pic = f.pic;
-        try{ nicoSavePlaylist(); buildList(); }catch(e){}
         if(playlist[cIdx] !== s) return;
         if(seq !== nicoPlaySeq) return;
+        /* 只换音源，曲目身份（歌名/歌手/封面/sid）保持原样，避免串成别人的歌 */
+        s.url = f.url;
+        if(f.src) s.src = f.src;
+        try{ nicoSavePlaylist(); buildList(); }catch(e){}
         loadP();
         if(muPlayIntent){ try{ pPlay(); }catch(e){} }
     }).catch(function(){ s._nicoResolving = false; });
@@ -4307,24 +4303,48 @@ function nicoNeUrl(id){
     return p;
 }
 
+/* v1.88.11：兜底按歌名搜时必须过强匹配，歌名/歌手对不上就返回空。
+   以前这里直接取 hits[0]，一旦 id 直链失败就会把搜索里排第一的别的歌的音源拿来顶，
+   于是「点 A 显示 A 的封面、放的却是 B」。 */
+function nicoUrlPickSame(hits, name, artist){
+    if(!hits || !hits.length) return null;
+    var pick = null;
+    try{ pick = muPickBestMatch(hits, name, artist || ''); }catch(e){ pick = null; }
+    if(!pick || !pick.url) return null;
+    try{ if(!muStrongMatch(pick, name, artist || '')) return null; }catch(e){}
+    return pick;
+}
+function nicoUrlByName(s){
+    if(!s || !s.name) return Promise.resolve('');
+    return muResolveMulti(s.name, s.artist || '').then(function(hits){
+        var pick = nicoUrlPickSame(hits, s.name, s.artist || '');
+        return pick ? pick.url : '';
+    }).catch(function(){ return ''; });
+}
+/* 重搜成功后必须丢掉这首歌的旧音频缓存，否则换了 url 还是播上一份（可能是别人的）音频 */
+function nicoAuDrop(sid){
+    sid = String(sid || '');
+    if(!sid) return;
+    try{ nicoAuMemFree(sid); }catch(e){}
+    try{ delete nicoAuKnown[sid]; }catch(e){}
+    try{ delete nicoAuIndex[sid]; }catch(e){}
+    try{ nicoAuSaveIndex(); }catch(e){}
+    try{ var i = nicoAuQ.indexOf(sid); if(i >= 0) nicoAuQ.splice(i, 1); }catch(e){}
+    try{ delete nicoAuQueued[sid]; }catch(e){}
+    try{ nicoIdbDel('audio', sid).catch(function(){}); }catch(e){}
+}
 function nicoNeUrlDeep(s){
     if(s && s.src === 'joox' && s.jid){
         /* 原唱源：现取 320k 整首直链（vkey 有寿命，所以不做长时间缓存） */
         return nicoJxUrl(s.jid, 6000).then(function(u){
             if(u) return u;
-            return muResolveMulti(s.name, s.artist || '').then(function(hits){
-                var x = hits && hits[0];
-                return (x && x.url) || '';
-            }).catch(function(){ return ''; });
-        });
+            return nicoUrlByName(s);
+        }).catch(function(){ return ''; });
     }
     return nicoNeUrl(s.id).then(function(u){
         if(u) return u;
-        return muResolveMulti(s.name, s.artist || '').then(function(hits){
-            var x = hits && hits[0];
-            return (x && x.url) || '';
-        }).catch(function(){ return ''; });
-    });
+        return nicoUrlByName(s);
+    }).catch(function(){ return ''; });
 }
 
 function nicoNeFindDup(id){
@@ -4378,6 +4398,7 @@ function nicoNePlayItem(s, rowEl, wantCache){
             playlist.unshift({ name: s.name, artist: s.artist, url: u, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: s.dur || 0, pic: s.pic || '' });
             idx = 0;
         }else{
+            if(playlist[idx].url && playlist[idx].url !== u){ try{ nicoAuDrop(s.id); }catch(e){} }
             playlist[idx].url = u;
             playlist[idx].name = s.name;
             playlist[idx].artist = s.artist;
@@ -4413,6 +4434,7 @@ function nicoNeReloadItem(s, btn){
         if(btn){ btn.textContent = '↻'; btn.className = oldCls; }
         if(nicoSeq !== nicoPlaySeq) return;
         if(!o || !o.url){ nicoShowToast('重新读取没拿到「' + (s.name || '') + '」的音源，稍后再点一次'); return; }
+        try{ nicoAuDrop(s.id); }catch(e){}
         var d = (o.dur && isFinite(o.dur)) ? Math.round(o.dur) : 0;
         if(idx < 0){
             playlist.unshift({ name: s.name, artist: s.artist || '', url: o.url, sid: s.id, src: (s.src || 'netease'), jid: s.jid || '', dur: d || s.dur || 0, pic: s.pic || '' });
@@ -5550,10 +5572,8 @@ async function nicoReResolve(s){
     }
 
     var hits = await muResolveMulti(s.name, s.artist || '');
-    if(hits && hits.length){
-        var pick = muPickBestMatch(hits, s.name, s.artist);
-        if(pick) return { name: pick.name, artist: pick.artist || s.artist, url: pick.url, sid: pick.id || '', src: pick.source || '' };
-    }
+    var pick2 = nicoUrlPickSame(hits, s.name, s.artist);
+    if(pick2) return { url: pick2.url, src: pick2.source || '' };
     return null;
 }
 
@@ -6906,6 +6926,12 @@ function nicoAuTrySwap(s){
     if(!s) return;
     var sid = s && s.sid ? String(s.sid) : '';
     if(!sid || !nicoAuKnown[sid] || nicoAuSwapping) return;
+    /* v1.88.11：这份缓存登记的时长和这首歌对不上，说明以前把它存错了，直接丢掉，不再拿它顶播 */
+    try{
+        var ixA = nicoAuIndex[sid] || {};
+        var cdA = Number(ixA.dur) || 0, sdA = nicoKnownDur(s) || 0;
+        if(cdA > 0 && sdA > 0 && Math.abs(cdA - sdA) > 12){ nicoAuDrop(sid); return; }
+    }catch(e){}
     nicoAuGet(sid).then(function(u){
         if(!u) return;
         if(playlist[cIdx] !== s) return;
