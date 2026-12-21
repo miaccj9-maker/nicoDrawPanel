@@ -288,6 +288,9 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-lst-ttl{font-size:10.5px!important;color:var(--m-sub,#71717a)!important;opacity:.9!important;}
 #Nico-Draw-Panel .nico-s-fav{flex-shrink:0!important;width:24px!important;height:24px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:14px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;color:var(--m-sub,#8e8e93)!important;background:none!important;border:0!important;border-radius:7px!important;cursor:pointer!important;padding:0!important;transition:color .14s,transform .12s!important;}
 #Nico-Draw-Panel .nico-s-fav.on{color:var(--m-fg,#0a0a0a)!important;}
+#Nico-Draw-Panel .nico-s-rf{flex-shrink:0!important;width:24px!important;height:24px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:14px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;color:var(--m-fg,#0b0b0c)!important;opacity:.66!important;background:none!important;border:0!important;border-radius:7px!important;cursor:pointer!important;padding:0!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;transition:color .14s,transform .12s!important;}
+#Nico-Draw-Panel .nico-s-rf:hover{opacity:.95!important;}
+#Nico-Draw-Panel .nico-s-rf:active{transform:scale(.88)!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-s-fav:active{transform:scale(.88)!important;}
 #Nico-Draw-Panel .nico-ne-top-pill{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;border-radius:0!important;gap:6px!important;max-width:100%!important;}
 #Nico-Draw-Panel:has(#nico-mu-lst.show) .nico-m-lst-hd{display:flex!important;}
@@ -1936,6 +1939,55 @@ function nicoLstFavPaint(){
                 e.stopPropagation();
                 nicoOpenPicker({name: song.name, artist: song.artist || '', url: song.url, sid: song.sid || '', src: song.src || ''});
             });
+            var rsf = document.createElement('button');
+            rsf.type = 'button'; rsf.className = 'nico-s-rf'; rsf.textContent = '↻'; rsf.title = '重新搜索这首歌的音源（失效时一键更新）';
+            (function(sg){
+                rsf.addEventListener('click', function(e){
+                    e.stopPropagation();
+                    if(sg._reResolving) return;
+                    sg._reResolving = true;
+                    try{ nicoShowToast('正在重新搜索音源…'); }catch(e1){}
+                    nicoReResolve(sg).then(function(f){
+                        sg._reResolving = false;
+                        if(!f || !f.url){ nicoShowToast('没找到可用音源'); return; }
+                        sg.url = f.url;
+                        if(f.name) sg.name = f.name;
+                        if(f.artist) sg.artist = f.artist;
+                        if(f.sid) sg.sid = f.sid;
+                        if(f.src) sg.src = f.src;
+                        if(f.pic) sg.pic = f.pic;
+                        var q;
+                        try{
+                            for(q = 0; q < nicoFavs.length; q++){
+                                var fs = nicoFavs[q];
+                                if(!fs) continue;
+                                if(String(fs.sid || '') === String(sg.sid || '') && String(fs.name || '') === String(sg.name || '')){
+                                    fs.url = sg.url;
+                                    if(f.src) fs.src = f.src;
+                                    if(f.pic) fs.pic = f.pic;
+                                }
+                            }
+                            nicoFavSave();
+                        }catch(e2){}
+                        try{
+                            for(q = 0; q < playlist.length; q++){
+                                var pq = playlist[q];
+                                if(!pq) continue;
+                                if(String(pq.sid || '') && String(pq.sid) === String(sg.sid || '')){
+                                    pq.url = sg.url;
+                                    if(f.pic) pq.pic = f.pic;
+                                    if(f.src) pq.src = f.src;
+                                    if(q === cIdx){ try{ loadP(); }catch(e3){} }
+                                }
+                            }
+                            nicoSavePlaylist(); buildList();
+                        }catch(e2){}
+                        nicoLstFavPaint();
+                        nicoShowToast('音源已更新');
+                    }).catch(function(){ sg._reResolving = false; try{ nicoShowToast('重新搜索失败'); }catch(e3){} });
+                });
+            })(song);
+            d.appendChild(rsf);
             d.appendChild(add);
             var fav = document.createElement('button');
             fav.type = 'button'; fav.className = 'nico-s-fav on'; fav.textContent = '♥'; fav.title = '取消收藏';
