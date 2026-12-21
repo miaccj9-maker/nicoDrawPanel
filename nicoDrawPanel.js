@@ -606,6 +606,8 @@ var CSS = `
 .nico-pl-song-i{width:22px;font-size:11px;opacity:.45;text-align:center;flex-shrink:0;font-variant-numeric:tabular-nums;}
 .nico-pl-song-m{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .nico-pl-song-x{flex-shrink:0;border:none;background:transparent;color:var(--SmartThemeBodyColor,#111);font-size:15px;line-height:1;opacity:.4;cursor:pointer;padding:2px 8px;border-radius:8px;}
+.nico-pl-song-r{flex-shrink:0;border:none;background:transparent;color:var(--SmartThemeBodyColor,#111);font-size:14px;line-height:1;opacity:.42;cursor:pointer;padding:2px 6px;border-radius:8px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.nico-pl-song-r:active{opacity:.85;}
 .nico-pl-song-x:hover{color:var(--nico-ink);opacity:1;}
 .nico-pl-pick{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.32);display:none;align-items:flex-end;justify-content:center;}
 .nico-pl-pick.show{display:flex;animation:nicoPlFade .2s ease;}
@@ -2252,13 +2254,42 @@ async function nicoRefreshTrack(idx, btn){
 }
 
 var nicoPlaySeq = 0;
+/* 当前曲目没有可用音源时就地解析：解析成功再装载，绝不沿用上一首的音频 */
+function nicoResolveThenPlay(s){
+    if(!s || s._nicoResolving) return;
+    s._nicoResolving = true;
+    var seq = nicoPlaySeq;
+    try{ nicoShowToast('音源解析中…'); }catch(e){}
+    nicoReResolve(s).then(function(f){
+        s._nicoResolving = false;
+        if(!f || !f.url){ try{ nicoShowToast('这首歌没搜到可用音源，点它的 ↻ 再试'); }catch(e){} return; }
+        s.url = f.url;
+        if(f.name) s.name = f.name;
+        if(f.artist) s.artist = f.artist;
+        if(f.sid) s.sid = f.sid;
+        if(f.src) s.src = f.src;
+        if(f.pic) s.pic = f.pic;
+        try{ nicoSavePlaylist(); buildList(); }catch(e){}
+        if(playlist[cIdx] !== s) return;
+        if(seq !== nicoPlaySeq) return;
+        loadP();
+        if(muPlayIntent){ try{ pPlay(); }catch(e){} }
+    }).catch(function(){ s._nicoResolving = false; });
+}
 function loadP(){
     nicoPlaySeq++;
     var s = playlist[cIdx];
     if(!s) return;
     try{ if(s.sid && nicoAuKnown[String(s.sid)]) nicoSwapGuardUntil = Date.now() + 2600; }catch(e){}
     var src = nicoAuSrcOf(s);
-    if(src && au.src !== src) { au.src = src; au.load(); }
+    if(src){
+        if(au.src !== src){ au.src = src; au.load(); }
+    }else{
+        try{ au.pause(); }catch(e){}
+        try{ au.removeAttribute('src'); au.load(); }catch(e){}
+        try{ uIcon(false); }catch(e){}
+        try{ nicoResolveThenPlay(s); }catch(e){}
+    }
     titD.textContent = s.name + (s.artist ? ' - '+s.artist : '');
     try{ if(typeof nicoStageSync === 'function') nicoStageSync(); }catch(e){}
     nicoCtxSid = s.sid ? String(s.sid) : '';
@@ -2279,6 +2310,8 @@ function pPlay(){
     muPlayIntent = true;
     var nicoSeqP = nicoPlaySeq;
     if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
+    var nicoCurS = playlist[cIdx];
+    if(nicoCurS && !nicoAuSrcOf(nicoCurS)){ try{ nicoResolveThenPlay(nicoCurS); }catch(e){} return; }
 
     var p = au.play();
     if(p !== undefined) p.then(function(){ uIcon(true); try{ nicoSongMeta(playlist[cIdx]); }catch(e){} }).catch(function(err){
@@ -3980,6 +4013,25 @@ function doSearchLegacy(q, art){
     });
 }
 sBtn.onclick = function(){ nicoNeSearchRun(); };
+try{
+    if(sIn) sIn.addEventListener('keydown', function(e){
+        var k = e.key || '';
+        if(k === 'Enter' || k === 'Go' || k === 'Search' || e.keyCode === 13){
+            e.preventDefault();
+            try{ sIn.blur(); }catch(err){}
+            try{ nicoNeSearchRun(); }catch(err){}
+        }
+    });
+    var artIn = panel.querySelector('#nico-mu-artist-in');
+    if(artIn) artIn.addEventListener('keydown', function(e){
+        var k = e.key || '';
+        if(k === 'Enter' || k === 'Go' || k === 'Search' || e.keyCode === 13){
+            e.preventDefault();
+            try{ artIn.blur(); }catch(err){}
+            try{ nicoNeSearchRun(); }catch(err){}
+        }
+    });
+}catch(e){}
 sIn.addEventListener('keydown', function(e){ if(e.key==='Enter'){ nicoNeSearchRun(); } });
 if(aIn) aIn.addEventListener('keydown', function(e){ if(e.key==='Enter'){ nicoNeSearchRun(); } });
 
@@ -7656,6 +7708,7 @@ function nicoOpenDetail(target){
         var label = s.name + (s.artist ? ' - '+s.artist : '');
         h += '<div class="nico-pl-song" data-i="'+i+'"><span class="nico-pl-song-i">'+(i+1)+'</span>'
            + '<span class="nico-pl-song-m" title="'+muEsc(label)+'">'+muEsc(label)+'</span>'
+           + '<button class="nico-pl-song-r" type="button" data-r="'+i+'" title="重新搜索音源">↻</button>'
            + '<button class="nico-pl-song-x" type="button" data-x="'+i+'" title="移除">×</button></div>';
     }
     nicoPlDetailList.innerHTML = h;
@@ -7819,6 +7872,47 @@ nicoPlCustomsEl.addEventListener('click', function(e){
     nicoOpenDetail({type:'custom', id:row.dataset.id});
 });
 nicoPlDetailList.addEventListener('click', function(e){
+    var rr = e.target.closest ? e.target.closest('.nico-pl-song-r') : null;
+    if(rr){
+        e.stopPropagation();
+        var ridx = parseInt(rr.dataset.r, 10);
+        var rsongs = [];
+        try{
+            if(nicoPlDetailTarget && nicoPlDetailTarget.type === 'char') rsongs = nicoPLCharSongs(nicoPlDetailTarget.avatar);
+            else { var rc = nicoPlDetailTarget ? nicoFindCustom(nicoPlDetailTarget.id) : null; rsongs = rc ? rc.songs : []; }
+        }catch(err){}
+        var rs = rsongs[ridx];
+        if(!rs){ nicoShowToast('这首歌已不在列表里'); return; }
+        if(rs._reResolving) return;
+        rs._reResolving = true;
+        try{ nicoShowToast('正在重新搜索音源…'); }catch(err){}
+        nicoReResolve(rs).then(function(f){
+            rs._reResolving = false;
+            if(!f || !f.url){ nicoShowToast('没找到可用音源'); return; }
+            rs.url = f.url;
+            if(f.name) rs.name = f.name;
+            if(f.artist) rs.artist = f.artist;
+            if(f.sid) rs.sid = f.sid;
+            if(f.src) rs.src = f.src;
+            if(f.pic) rs.pic = f.pic;
+            try{ nicoPLSchedule(nicoPlDetailTarget); }catch(err){}
+            try{
+                for(var q = 0; q < playlist.length; q++){
+                    var pq = playlist[q];
+                    if(!pq || !pq.sid || !rs.sid) continue;
+                    if(String(pq.sid) !== String(rs.sid)) continue;
+                    pq.url = rs.url;
+                    if(f.pic) pq.pic = f.pic;
+                    if(f.src) pq.src = f.src;
+                    if(q === cIdx){ try{ loadP(); }catch(err2){} }
+                }
+                nicoSavePlaylist(); buildList();
+            }catch(err){}
+            try{ nicoOpenDetail(nicoPlDetailTarget); }catch(err){}
+            nicoShowToast('音源已更新');
+        }).catch(function(){ rs._reResolving = false; nicoShowToast('重新搜索失败'); });
+        return;
+    }
     var x = e.target.closest ? e.target.closest('.nico-pl-song-x') : null;
     if(x){ e.stopPropagation(); nicoPLRemoveAt(nicoPlDetailTarget, parseInt(x.dataset.x,10)); nicoOpenDetail(nicoPlDetailTarget); return; }
     var row = e.target.closest ? e.target.closest('.nico-pl-song') : null;
