@@ -1334,7 +1334,8 @@ function nicoEnsureKaCtx(){
         nicoKaGain = nicoKaCtx.createGain();
         nicoKaOsc.type = 'sine';
 
-        try{ var kaLim = (nicoKaCtx.sampleRate || 48000) / 2 - 500; nicoKaOsc.frequency.value = Math.min(19000, kaLim); }catch(e){}
+        /* 与 <audio> 那一路错开频率（45Hz），避免两路同频叠加拍频后在扬声器上冒出可听杂音 */
+        try{ nicoKaOsc.frequency.value = 45; }catch(e){}
         nicoKaGain.gain.value = 0;
         nicoKaOsc.connect(nicoKaGain);
         nicoKaGain.connect(nicoKaCtx.destination);
@@ -1348,7 +1349,7 @@ function nicoKaSetGain(on){
     nicoKaGainOn = !!on;
     try{
         if(ctx.state === 'suspended' && on){ var pr = ctx.resume(); if(pr && pr.catch) pr.catch(function(){}); }
-        nicoKaGain.gain.value = on ? 0.0018 : 0;
+        nicoKaGain.gain.value = on ? 0.0006 : 0;
     }catch(e){}
 }
 
@@ -1382,12 +1383,17 @@ function nicoEnsureKA(){
         dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
         wr(36,'data'); dv.setUint32(40, n * 2, true);
 
-        var kaAmp = 42, kaFreq = Math.min(19000, sr / 2 - 1000), kaStep = 2 * Math.PI * kaFreq / sr;
-        for(var ki = 0; ki < n; ki++) dv.setInt16(44 + ki * 2, Math.round(Math.sin(kaStep * ki) * kaAmp), true);
+        var kaAmp = 16, kaFreq = 35, kaStep = 2 * Math.PI * kaFreq / sr;
+        for(var ki = 0; ki < n; ki++){
+            /* 叠一点点（±2，约 -84dBFS）伪噪声，避免设备侧高通把低频滤干净后又被判成静音 */
+            var kaV = Math.sin(kaStep * ki) * kaAmp + (Math.random() * 4 - 2);
+            dv.setInt16(44 + ki * 2, Math.round(kaV), true);
+        }
 
-        /* v1.46.0 保活音轨：以前 PCM 全为 0，浏览器把它判成静音，
-           等于没在播，后台照样被降频甚至冻结。现在填极小幅度（-58dBFS 左右）
-           的 19kHz 超声波，既过得了浏览器的「有声」判定，人耳又完全听不到。 */
+        /* v1.88.12 保活音轨：以前是 19kHz 超声波，手机扬声器/功放对这么高的频率做非线性
+           解调会在可听频段冒出「嘶——」的杂音（就是用户听到的「其它音效」），部分设备还会
+           直接解码失败导致保活失效。现在改成 35Hz 的极低电平正弦（-66dBFS，人耳在低频段最不敏感、手机也发不出这个频率），
+           数字域有信号、能过浏览器的「有声」判定，实际声压低于任何设备的底噪。 */
 
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         var el = document.createElement('audio');
