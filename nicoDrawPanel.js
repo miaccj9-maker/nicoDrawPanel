@@ -1803,7 +1803,7 @@ try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.p
 var nicoFavs = [];
 try{ var _favRaw = localStorage.getItem('nico-favs'); if(_favRaw){ var _fo = JSON.parse(_favRaw); if(_fo && _fo.length) nicoFavs = _fo; } }catch(e){ nicoFavs = []; }
 var nicoFavView = false, nicoFavBackup = null;
-function nicoFavSave(){ try{ localStorage.setItem('nico-favs', JSON.stringify(nicoFavs)); }catch(e){} }
+function nicoFavSave(){ try{ localStorage.setItem('nico-favs', JSON.stringify(nicoFavs)); }catch(e){} try{ nicoCloudTouch(); }catch(e){} }
 function nicoFavKey(s){
     if(!s) return '';
     if(s.sid) return 's:' + String(s.sid);
@@ -1887,6 +1887,7 @@ function nicoSavePlaylist(){
     try{
         localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
     }catch(e){}
+    try{ nicoCloudTouch(); }catch(e){}
 }
 function removeTrack(idx){
     if(idx < 0 || idx >= playlist.length) return;
@@ -6795,7 +6796,7 @@ function nicoDB(){
     });
 }
 function nicoIdbSet(store, key, dataURL){
-    return nicoDB().then(function(db){
+    var p = nicoDB().then(function(db){
         return new Promise(function(res, rej){
             try{
                 var tx = db.transaction(store, 'readwrite');
@@ -6804,6 +6805,8 @@ function nicoIdbSet(store, key, dataURL){
             }catch(e){ rej(e); }
         });
     });
+    if(store !== 'audio'){ try{ p.then(function(){ nicoCloudTouch(); }, function(){}); }catch(e){} }
+    return p;
 }
 function nicoIdbGet(store, key){
     return nicoDB().then(function(db){
@@ -6818,7 +6821,7 @@ function nicoIdbGet(store, key){
     });
 }
 function nicoIdbDel(store, key){
-    return nicoDB().then(function(db){
+    var p = nicoDB().then(function(db){
         return new Promise(function(res, rej){
             try{
                 var tx = db.transaction(store, 'readwrite');
@@ -6827,6 +6830,8 @@ function nicoIdbDel(store, key){
             }catch(e){ rej(e); }
         });
     });
+    if(store !== 'audio'){ try{ p.then(function(){ nicoCloudTouch(); }, function(){}); }catch(e){} }
+    return p;
 }
 function nicoIdbAll(store){
     return nicoDB().then(function(db){
@@ -7524,7 +7529,7 @@ function nicoProfileGet(key){
     });
 }
 function nicoProfileSet(key, val){
-    return nicoDB().then(function(db){
+    var p = nicoDB().then(function(db){
         return new Promise(function(res, rej){
             try{
                 var tx = db.transaction('profile', 'readwrite');
@@ -7533,6 +7538,8 @@ function nicoProfileSet(key, val){
             }catch(e){ rej(e); }
         });
     });
+    try{ p.then(function(){ nicoCloudTouch(); }, function(){}); }catch(e){}
+    return p;
 }
 var nicoProfileEls = {
     posts: panel.querySelector('.nico-st-v[data-edit="posts"]'),
@@ -10228,7 +10235,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.15",
+    version: "1.88.16",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -10424,6 +10431,181 @@ try{
 try{ nicoAPI.emit("ready", nicoAPI); }catch(e){}
 return nicoAPI;
 })();
+
+/* ===== 装扮云存档：把资料/头像/快拍/相册/歌单/收藏存到酒馆服务器 =====
+   服务端插件 nico-cloud-server.js 装好后（详见该文件开头说明），这里会自动生效：
+   进面板时若本地是空的，就自动从服务器读回；改动后自动回传。
+   没装服务端插件也不会报错，照旧只用本地存档。
+   控制台：nicoCloud.status() / push() / pull() / on() / off() */
+var NICO_CLOUD_BASE = '/api/plugins/nicoDrawPanel';
+var NICO_CLOUD_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180','nico-playlist','nico-favs','nico-keepalive','nico-volume'];
+var nicoCloudOn = true;
+try{ var _ncv = localStorage.getItem('nico-cloud'); if(_ncv !== null) nicoCloudOn = (_ncv === '1'); }catch(e){}
+var nicoCloudAvail = false, nicoCloudBusy = false, nicoCloudTimer = null, nicoCloudLastAt = 0;
+
+function nicoCloudReq(p, opt){
+    var o = opt || {};
+    o.credentials = 'same-origin';
+    o.cache = 'no-store';
+    return fetch(NICO_CLOUD_BASE + p, o);
+}
+function nicoCloudDbOpen(){
+    return new Promise(function(res, rej){
+        try{
+            var r = window.indexedDB.open('nicoDrawPanel', 5);
+            r.onsuccess = function(){ res(r.result); };
+            r.onerror = function(){ rej(r.error); };
+        }catch(e){ rej(e); }
+    });
+}
+function nicoCloudDbRead(db, name){
+    return new Promise(function(res, rej){
+        try{
+            var tx = db.transaction(name, 'readonly');
+            var os4 = tx.objectStore(name);
+            var kq = os4.getAllKeys(), vq = os4.getAll();
+            tx.oncomplete = function(){ res({ keys: kq.result || [], vals: vq.result || [] }); };
+            tx.onerror = function(){ rej(tx.error); };
+        }catch(e){ rej(e); }
+    });
+}
+function nicoCloudLsDump(){
+    var out = {};
+    for(var i = 0; i < NICO_CLOUD_LS.length; i++){
+        var k = NICO_CLOUD_LS[i];
+        try{ var v = localStorage.getItem(k); if(v !== null) out[k] = v; }catch(e){}
+    }
+    return out;
+}
+function nicoCloudProbe(){
+    return nicoCloudReq('/info').then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ nicoCloudAvail = !!(j && j.ok); return nicoCloudAvail; })
+        .catch(function(){ nicoCloudAvail = false; return false; });
+}
+function nicoCloudPush(){
+    if(nicoCloudBusy) return Promise.resolve(false);
+    nicoCloudBusy = true;
+    var stores = ['images','gallery','profile','playlists'];
+    return nicoCloudDbOpen().then(function(db){
+        var dumps = {};
+        return stores.reduce(function(chain, st){
+            return chain.then(function(){
+                return nicoCloudDbRead(db, st).then(function(r){
+                    dumps[st] = r.vals.map(function(v, i){ return { k: r.keys[i], v: v }; });
+                }).catch(function(){ dumps[st] = []; });
+            });
+        }, Promise.resolve()).then(function(){ return dumps; });
+    }).then(function(dumps){
+        return nicoCloudReq('/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function(){
+            /* 逐条上传：单条就是一张压缩图，不会撞上请求体积上限，也不会一次占满连接数 */
+            var flat = [];
+            stores.forEach(function(st){ (dumps[st] || []).forEach(function(it){ flat.push({ st: st, it: it }); }); });
+            return flat.reduce(function(chain, item){
+                return chain.then(function(){
+                    return nicoCloudReq('/item', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ store: item.st, key: String(item.it.k), val: item.it.v })
+                    }).catch(function(){});
+                });
+            }, Promise.resolve());
+        }).then(function(){
+            return nicoCloudReq('/ls', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ls: nicoCloudLsDump() }) });
+        }).then(function(){
+            nicoCloudLastAt = Date.now();
+            return true;
+        });
+    }).catch(function(err){
+        console.warn('[Nico-Draw-Panel] 装扮上传失败', err);
+        return false;
+    }).then(function(ok){ nicoCloudBusy = false; return ok; });
+}
+function nicoCloudPull(silent){
+    if(nicoCloudBusy) return Promise.resolve(false);
+    nicoCloudBusy = true;
+    return nicoCloudReq('/snapshot').then(function(r){ return r.ok ? r.json() : null; }).then(function(snap){
+        if(!snap || snap.app !== 'nicoDrawPanel') return false;
+        var ks = Object.keys(snap.ls || {});
+        for(var i = 0; i < ks.length; i++){ try{ localStorage.setItem(ks[i], snap.ls[ks[i]]); }catch(e){} }
+        try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
+        return nicoCloudDbOpen().then(function(db){
+            var stores = Object.keys(snap.idb || {});
+            return stores.reduce(function(chain, st){
+                return chain.then(function(){
+                    return new Promise(function(res){
+                        try{
+                            var tx = db.transaction(st, 'readwrite');
+                            var os5 = tx.objectStore(st);
+                            os5.clear();
+                            (snap.idb[st] || []).forEach(function(it){ try{ os5.put(it.v, it.k); }catch(e){} });
+                            tx.oncomplete = function(){ res(); };
+                            tx.onerror = function(){ res(); };
+                            tx.onabort = function(){ res(); };
+                        }catch(e){ res(); }
+                    });
+                });
+            }, Promise.resolve());
+        }).then(function(){
+            var n = 0;
+            for(var st2 in (snap.idb || {})) n += (snap.idb[st2] || []).length;
+            nicoCloudLastAt = Date.now();
+            console.log('[Nico-Draw-Panel] 已从服务器读回装扮 ' + n + ' 条');
+            if(silent !== false){
+                try{
+                    var busyEl = document.querySelector('#mes_stop');
+                    var busy = !!(busyEl && busyEl.offsetParent !== null);
+                    nicoShowToast(busy ? '装扮已从服务器找回，这一轮回复结束后刷新页面即可看到' : '装扮已从服务器找回，正在刷新…');
+                    if(!busy) setTimeout(function(){ try{ location.reload(); }catch(e){} }, 1200);
+                }catch(e){}
+            }
+            return true;
+        });
+    }).catch(function(err){
+        console.warn('[Nico-Draw-Panel] 从服务器读取失败', err);
+        return false;
+    }).then(function(ok){ nicoCloudBusy = false; return ok; });
+}
+function nicoCloudLocalEmpty(){
+    return nicoCloudDbOpen().then(function(db){
+        return Promise.all([
+            nicoCloudDbRead(db, 'gallery').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; }),
+            nicoCloudDbRead(db, 'images').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; }),
+            nicoCloudDbRead(db, 'profile').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; })
+        ]).then(function(a){ return (a[0] + a[1] + a[2]) === 0; });
+    }).catch(function(){ return false; });
+}
+function nicoCloudBoot(){
+    if(!nicoCloudOn) return;
+    nicoCloudProbe().then(function(ok){
+        if(!ok) return;
+        var hasLsProf = false;
+        try{ hasLsProf = !!localStorage.getItem('nico-prof-v171'); }catch(e){}
+        return nicoCloudLocalEmpty().then(function(empty){
+            if(empty && !hasLsProf) return nicoCloudPull(true);
+            return nicoCloudPush();
+        });
+    }).catch(function(){});
+}
+function nicoCloudTouch(){
+    if(!nicoCloudOn || !nicoCloudAvail || nicoCloudBusy) return;
+    if(nicoCloudTimer) return;
+    nicoCloudTimer = setTimeout(function(){ nicoCloudTimer = null; nicoCloudPush(); }, 9000);
+}
+try{
+    window.nicoCloud = {
+        status: function(){
+            var o3 = { enabled: nicoCloudOn, available: nicoCloudAvail, busy: nicoCloudBusy, lastSyncAt: nicoCloudLastAt ? new Date(nicoCloudLastAt).toLocaleString() : '从未' };
+            console.log('[Nico-Draw-Panel] 云存档状态', o3);
+            return o3;
+        },
+        probe: nicoCloudProbe,
+        push: nicoCloudPush,
+        pull: function(){ return nicoCloudPull(false); },
+        on: function(){ nicoCloudOn = true; try{ localStorage.setItem('nico-cloud','1'); }catch(e){} return nicoCloudBoot(); },
+        off: function(){ nicoCloudOn = false; try{ localStorage.setItem('nico-cloud','0'); }catch(e){} return true; }
+    };
+}catch(e){}
+setTimeout(function(){ try{ nicoCloudBoot(); }catch(e){} }, 2400);
 
 /* ===== 模块导出：供无刷新热更新（nicoQuickCommands 热更页）调用 ===== */
 export function onActivate(){
