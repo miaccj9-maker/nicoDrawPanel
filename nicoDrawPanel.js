@@ -944,8 +944,10 @@ var CSS = `
 
 /* ===== v1.88.17 美化方案：点 IG 顶栏那个下拉箭头弹出，居中，跟随深浅主题 ===== */
 #Nico-Draw-Panel .nico-ig-cv{cursor:pointer!important;touch-action:manipulation!important;}
-#nico-pst-mask{position:fixed!important;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif!important;-webkit-tap-highlight-color:transparent!important;left:0!important;top:0!important;right:0!important;bottom:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:22px!important;box-sizing:border-box!important;background:rgba(0,0,0,.52)!important;animation:nico-pst-fade .14s ease!important;}
+#nico-pst-mask{position:fixed!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:22px!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;inset:0!important;overflow:visible!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif!important;-webkit-tap-highlight-color:transparent!important;}
+#nico-pst-mask:not([open]){display:none!important;}
 #nico-pst-mask[hidden]{display:none!important;}
+#nico-pst-mask::backdrop{background:rgba(0,0,0,.54)!important;}
 @keyframes nico-pst-fade{from{opacity:0;}to{opacity:1;}}
 @keyframes nico-pst-in{from{opacity:0;transform:scale(.955) translateY(8px);}to{opacity:1;transform:none;}}
 #nico-pst-mask .nico-pst-box{width:min(88vw,352px)!important;max-height:min(74vh,540px)!important;display:flex!important;flex-direction:column!important;border-radius:20px!important;background:var(--m-bg,#fff)!important;color:var(--m-fg,#0b0b0c)!important;box-shadow:0 24px 64px rgba(0,0,0,.46)!important;overflow:hidden!important;animation:nico-pst-in .18s cubic-bezier(.2,.8,.2,1)!important;}
@@ -1251,8 +1253,8 @@ panel.innerHTML=`
   <div class="nico-pl-modal" id="nico-pl-modal"></div>
 </div>
 <div class="nico-drg" id="Nico-Draw-Close"><div class="nico-d-br"></div></div>
-<div class="nico-pst-mask" id="nico-pst-mask" hidden>
-  <div class="nico-pst-box" role="dialog" aria-modal="true" aria-label="我的方案">
+<dialog class="nico-pst-mask" id="nico-pst-mask" aria-label="我的方案">
+  <div class="nico-pst-box">
     <div class="nico-pst-hd">
       <div>
         <div class="nico-pst-tt">我的方案</div>
@@ -1266,7 +1268,7 @@ panel.innerHTML=`
       <button class="nico-pst-save" id="nico-pst-save" type="button">保存当前</button>
     </div>
   </div>
-</div>
+</dialog>
 `;
 document.body.appendChild(panel);
 
@@ -1408,10 +1410,26 @@ function nicoPstSyncTheme(){
 function nicoPstOpen(){
     if(!nicoPstMaskEl) return;
     nicoPstSyncTheme();
-    nicoPstMaskEl.hidden = false;
+    try{
+        /* showModal 会把弹窗放进 top layer：不管面板或 body 上有没有 transform、筛选、滚动，它都相对屏幕居中 */
+        if(typeof nicoPstMaskEl.showModal === 'function'){
+            if(!nicoPstMaskEl.open) nicoPstMaskEl.showModal();
+        }else{
+            nicoPstMaskEl.hidden = false;
+            nicoPstMaskEl.setAttribute('open','');
+        }
+    }catch(e){
+        try{ nicoPstMaskEl.hidden = false; nicoPstMaskEl.setAttribute('open',''); }catch(_e){}
+    }
     nicoPstLoad().then(nicoPstRender).catch(nicoPstRender);
 }
-function nicoPstClose(){ if(nicoPstMaskEl) nicoPstMaskEl.hidden = true; }
+function nicoPstClose(){
+    if(!nicoPstMaskEl) return;
+    try{
+        if(typeof nicoPstMaskEl.close === 'function' && nicoPstMaskEl.open) nicoPstMaskEl.close();
+        else { nicoPstMaskEl.removeAttribute('open'); nicoPstMaskEl.hidden = true; }
+    }catch(e){ try{ nicoPstMaskEl.hidden = true; }catch(_e){} }
+}
 function nicoPstBusy(){
     try{
         var b = document.querySelector('#mes_stop');
@@ -1487,6 +1505,8 @@ try{
         var nicoPstX = panel.querySelector('#nico-pst-x');
         if(nicoPstX) nicoPstX.addEventListener('click', function(e){ e.stopPropagation(); nicoPstClose(); });
         nicoPstMaskEl.addEventListener('click', function(e){ if(e.target === nicoPstMaskEl) nicoPstClose(); });
+        /* 手机上按返回键/浏览器手势会触发 cancel，交给原生关闭，避免弹窗卡在打开态 */
+        nicoPstMaskEl.addEventListener('cancel', function(e){ try{ e.preventDefault(); }catch(_e){} nicoPstClose(); });
         var nicoPstSave = panel.querySelector('#nico-pst-save');
         if(nicoPstSave) nicoPstSave.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
         if(nicoPstInEl) nicoPstInEl.addEventListener('keydown', function(e){
@@ -10515,7 +10535,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.17",
+    version: "1.88.18",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
