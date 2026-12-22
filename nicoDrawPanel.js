@@ -956,6 +956,9 @@ var CSS = `
 #nico-pst-mask .nico-pst-sub{font-size:11px!important;line-height:1.4!important;color:var(--m-sub,#71717a)!important;margin-top:3px!important;max-width:220px!important;}
 #nico-pst-mask .nico-pst-x{width:27px!important;height:27px!important;flex:0 0 27px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-sub,#71717a)!important;font-size:13px!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;touch-action:manipulation!important;}
 #nico-pst-mask .nico-pst-x:active{opacity:.6!important;}
+#nico-pst-mask .nico-pst-top{padding:0 14px 10px!important;flex:0 0 auto!important;}
+#nico-pst-mask .nico-pst-add{width:100%!important;height:40px!important;padding:0 12px!important;border:0!important;border-radius:12px!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;font-size:13.5px!important;font-weight:600!important;font-family:inherit!important;letter-spacing:-.1px!important;cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask .nico-pst-add:active{opacity:.72!important;}
 #nico-pst-mask .nico-pst-ls{flex:1 1 auto!important;min-height:64px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding:2px 8px 6px!important;}
 #nico-pst-mask .nico-pst-empty{padding:26px 16px!important;text-align:center!important;font-size:12px!important;line-height:1.7!important;color:var(--m-sub,#71717a)!important;}
 #nico-pst-mask .nico-pst-it{display:flex!important;align-items:center!important;gap:9px!important;padding:10px 10px!important;border-radius:13px!important;cursor:pointer!important;touch-action:manipulation!important;}
@@ -972,7 +975,7 @@ var CSS = `
 #nico-pst-mask .nico-pst-in{flex:1 1 auto!important;min-width:0!important;height:38px!important;padding:0 12px!important;box-sizing:border-box!important;border-radius:11px!important;border:1px solid var(--m-line,#ececef)!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;font-family:inherit!important;outline:none!important;-webkit-appearance:none!important;appearance:none!important;}
 #nico-pst-mask .nico-pst-in::placeholder{color:var(--m-sub,#71717a)!important;opacity:.85!important;}
 #nico-pst-mask .nico-pst-in:focus{border-color:var(--m-fg,#0b0b0c)!important;}
-#nico-pst-mask .nico-pst-save{flex:0 0 auto!important;height:38px!important;padding:0 15px!important;border:0!important;border-radius:11px!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;font-size:13px!important;font-weight:600!important;font-family:inherit!important;cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask .nico-pst-save{flex:0 0 auto!important;height:38px!important;padding:0 15px!important;border:0!important;border-radius:11px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;box-shadow:inset 0 0 0 1px var(--m-line,#dedee4)!important;font-size:13px!important;font-weight:600!important;font-family:inherit!important;cursor:pointer!important;touch-action:manipulation!important;}
 #nico-pst-mask .nico-pst-save:active{opacity:.72!important;}
 `;
 
@@ -1262,10 +1265,11 @@ panel.innerHTML=`
       </div>
       <button class="nico-pst-x" id="nico-pst-x" type="button" aria-label="关闭">✕</button>
     </div>
+    <div class="nico-pst-top"><button class="nico-pst-add" id="nico-pst-add" type="button">＋ 保存当前装扮</button></div>
     <div class="nico-pst-ls" id="nico-pst-ls"></div>
     <div class="nico-pst-ft">
-      <input class="nico-pst-in" id="nico-pst-in" type="text" maxlength="24" placeholder="给这套装扮起个名字" autocomplete="off" enterkeyhint="done">
-      <button class="nico-pst-save" id="nico-pst-save" type="button">保存当前</button>
+      <input class="nico-pst-in" id="nico-pst-in" type="text" maxlength="24" placeholder="起个名字（可不填）" autocomplete="off" enterkeyhint="done">
+      <button class="nico-pst-save" id="nico-pst-save" type="button">保存</button>
     </div>
   </div>
 </dialog>
@@ -1281,37 +1285,113 @@ var NICO_PST_KEY = 'presets';
 var NICO_PST_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180'];
 var nicoPstCache = null;
 
+function nicoPstReadStore(db, st){
+    return new Promise(function(res){
+        var done = false;
+        var fin = function(v){ if(done) return; done = true; clearTimeout(tm); res(v); };
+        var tm = setTimeout(function(){ fin(null); }, 9000);
+        try{
+            var tx = db.transaction(st, 'readonly');
+            var os9 = tx.objectStore(st);
+            var kq = os9.getAllKeys(), vq = os9.getAll();
+            tx.oncomplete = function(){
+                var ks = kq.result || [], vs = vq.result || [], out = [];
+                for(var i = 0; i < ks.length; i++){
+                    if(st === 'profile' && String(ks[i]) === NICO_PST_KEY) continue;
+                    out.push({ k: ks[i], v: vs[i] });
+                }
+                fin(out);
+            };
+            tx.onerror = function(){ fin(null); };
+            tx.onabort = function(){ fin(null); };
+        }catch(e){ fin(null); }
+    });
+}
 function nicoPstSnapshot(){
     return nicoDB().then(function(db){
         var out = { v: 1, at: Date.now(), profile: [], images: [], gallery: [], ls: {} };
+        var bad = false;
         return ['profile','images','gallery'].reduce(function(chain, st){
             return chain.then(function(){
-                return new Promise(function(res){
-                    try{
-                        var tx = db.transaction(st, 'readonly');
-                        var os9 = tx.objectStore(st);
-                        var kq = os9.getAllKeys(), vq = os9.getAll();
-                        tx.oncomplete = function(){
-                            var ks = kq.result || [], vs = vq.result || [];
-                            out[st] = [];
-                            for(var i = 0; i < ks.length; i++){
-                                if(st === 'profile' && String(ks[i]) === NICO_PST_KEY) continue;
-                                out[st].push({ k: ks[i], v: vs[i] });
-                            }
-                            res();
-                        };
-                        tx.onerror = function(){ res(); };
-                    }catch(e){ res(); }
+                return nicoPstReadStore(db, st).then(function(arr){
+                    if(!arr){ bad = true; out[st] = []; }
+                    else out[st] = arr;
                 });
             });
         }, Promise.resolve()).then(function(){
+            if(bad) return null;
             for(var i = 0; i < NICO_PST_LS.length; i++){
                 var k = NICO_PST_LS[i];
                 try{ var v = localStorage.getItem(k); if(v !== null) out.ls[k] = v; }catch(e){}
             }
             return out;
         });
+    }).catch(function(){ return null; });
+}
+function nicoPstBytes(data){
+    var n = 0;
+    if(!data) return 0;
+    try{
+        ['profile','images','gallery'].forEach(function(st){
+            (data[st] || []).forEach(function(it){
+                var v = it && it.v;
+                if(typeof v === 'string') n += v.length;
+                else if(v && typeof v.size === 'number') n += v.size;
+                else if(v){ try{ n += JSON.stringify(v).length; }catch(e){} }
+            });
+        });
+        var ls = data.ls || {};
+        Object.keys(ls).forEach(function(k){ n += String(ls[k]).length; });
+    }catch(e){}
+    return n;
+}
+/* 手机浏览器配额有限，图片过大时按需重编码成较小的 JPEG，只在存不下或超体量时触发 */
+function nicoPstShrinkItem(v, maxEdge, q){
+    return new Promise(function(res){
+        var isStr = (typeof v === 'string' && v.indexOf('data:image/') === 0);
+        var isBlob = false;
+        try{ isBlob = (typeof Blob !== 'undefined' && v instanceof Blob && v.type && v.type.indexOf('image/') === 0); }catch(e){}
+        if(!isStr && !isBlob) return res(v);
+        var size = isStr ? v.length : (v.size || 0);
+        if(size < 260000) return res(v);
+        var objUrl = '', src = v;
+        if(isBlob){ try{ objUrl = URL.createObjectURL(v); src = objUrl; }catch(e){ return res(v); } }
+        var img = new Image();
+        var finish = function(out){
+            if(objUrl){ try{ URL.revokeObjectURL(objUrl); }catch(e){} }
+            res(out || v);
+        };
+        img.onload = function(){
+            try{
+                var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                if(!w || !h) return finish(v);
+                var sc = Math.min(1, maxEdge / Math.max(w, h));
+                var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+                var cv = document.createElement('canvas');
+                cv.width = cw; cv.height = ch;
+                var cx = cv.getContext('2d');
+                cx.fillStyle = '#ffffff';
+                cx.fillRect(0, 0, cw, ch);
+                cx.drawImage(img, 0, 0, cw, ch);
+                var out = cv.toDataURL('image/jpeg', q || 0.82);
+                finish((out && out.length < size) ? out : v);
+            }catch(e){ finish(v); }
+        };
+        img.onerror = function(){ finish(v); };
+        img.src = src;
     });
+}
+function nicoPstShrink(data, maxEdge, q){
+    if(!data) return Promise.resolve(data);
+    return ['profile','images','gallery'].reduce(function(chain, st){
+        return chain.then(function(){
+            return (data[st] || []).reduce(function(c2, it){
+                return c2.then(function(){
+                    return nicoPstShrinkItem(it.v, maxEdge, q).then(function(nv){ it.v = nv; });
+                });
+            }, Promise.resolve());
+        });
+    }, Promise.resolve()).then(function(){ return data; });
 }
 function nicoPstRestore(data){
     if(!data) return Promise.resolve(false);
@@ -1454,26 +1534,70 @@ function nicoPstApply(id){
         nicoShowToast('切换失败，可能是存储空间不够');
     });
 }
-function nicoPstSaveCurrent(){
-    var name = (nicoPstInEl && nicoPstInEl.value ? nicoPstInEl.value : '').trim();
-    nicoShowToast('正在保存当前装扮…');
-    nicoPstSnapshot().then(function(data){
-        return nicoPstLoad().then(function(st){
-            var nm = name || ('方案 ' + ((st.list || []).length + 1));
-            var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
-            st.list = st.list || [];
-            st.list.unshift({ id: id, name: nm.slice(0, 24), at: Date.now(), data: data });
-            if(st.list.length > 6) st.list.length = 6;
-            st.cur = id;
-            nicoPstCache = st;
-            return nicoPstPersist(st).then(function(){
-                if(nicoPstInEl) nicoPstInEl.value = '';
-                nicoPstRender();
-                nicoShowToast('已保存「' + nm + '」');
+function nicoPstFreeAudio(){
+    return nicoDB().then(function(db){
+        return new Promise(function(res){
+            try{
+                var tx = db.transaction('audio', 'readwrite');
+                var osF = tx.objectStore('audio');
+                var n = 0;
+                tx.oncomplete = function(){ res(n); };
+                tx.onerror = function(){ res(0); };
+                var cq = osF.count();
+                cq.onsuccess = function(){ n = cq.result || 0; };
+                try{ osF.clear(); }catch(e){}
+            }catch(e){ res(0); }
+        });
+    }).catch(function(){ return 0; });
+}
+function nicoPstSaveCurrent(name){
+    var nm0 = String(name || (nicoPstInEl && nicoPstInEl.value) || '').trim();
+    var t0 = Date.now();
+    nicoShowToast('正在读取当前装扮…');
+    var guard = new Promise(function(res){ setTimeout(function(){ res('__timeout__'); }, 15000); });
+    Promise.race([nicoPstSnapshot(), guard]).then(function(data){
+        if(data === '__timeout__'){ nicoShowToast('读取装扮超时，先关掉其它酒馆页面再试'); return; }
+        if(!data){ nicoShowToast('读取装扮失败，刷新页面后再试'); return; }
+        var bytes = nicoPstBytes(data);
+        var prep = (bytes > 8 * 1048576) ? nicoPstShrink(data, 1600, 0.85) : Promise.resolve(data);
+        return prep.then(function(d2){
+            return nicoPstLoad().then(function(st){
+                var nm = nm0 || ('方案 ' + ((st.list || []).length + 1));
+                var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
+                var item = { id: id, name: nm.slice(0, 24), at: Date.now(), data: d2 };
+                var write = function(){
+                    var base = (st.list || []).slice();
+                    st.list = [item].concat(base.filter(function(x){ return x && String(x.id) !== id; }));
+                    if(st.list.length > 6) st.list.length = 6;
+                    st.cur = id;
+                    return nicoPstPersist(st).catch(function(e){ st.list = base; throw e; });
+                };
+                return write().catch(function(e){
+                    var en = String((e && (e.name || e.message)) || '');
+                    if(en.indexOf('Quota') >= 0 || en.indexOf('quota') >= 0){
+                        return nicoPstShrink(d2, 1200, 0.7).then(function(d3){ item.data = d3; return write(); });
+                    }
+                    throw e;
+                }).then(function(){
+                    nicoPstCache = st;
+                    if(nicoPstInEl) nicoPstInEl.value = '';
+                    nicoPstRender();
+                    var mb = Math.round(nicoPstBytes(item.data) / 1048576 * 10) / 10;
+                    nicoShowToast('已保存「' + nm + '」' + (mb >= 0.1 ? (' · ' + mb + 'MB') : '') + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
+                });
             });
         });
-    }).catch(function(){
-        nicoShowToast('保存失败，可能存储空间不够，删掉旧方案再试');
+    }).catch(function(e){
+        var en = String((e && (e.name || e.message)) || '未知错误');
+        if(en.indexOf('Quota') >= 0 || en.indexOf('quota') >= 0){
+            nicoShowToast('浏览器空间不够，存不下这套装扮', '清空音频缓存', function(){
+                nicoPstFreeAudio().then(function(n){
+                    nicoShowToast('已清掉 ' + n + ' 首缓存，再点保存试试');
+                });
+            }, 9000);
+        }else{
+            nicoShowToast('保存失败：' + en);
+        }
     });
 }
 function nicoPstDelete(id){
@@ -1507,6 +1631,8 @@ try{
         nicoPstMaskEl.addEventListener('click', function(e){ if(e.target === nicoPstMaskEl) nicoPstClose(); });
         /* 手机上按返回键/浏览器手势会触发 cancel，交给原生关闭，避免弹窗卡在打开态 */
         nicoPstMaskEl.addEventListener('cancel', function(e){ try{ e.preventDefault(); }catch(_e){} nicoPstClose(); });
+        var nicoPstAdd = panel.querySelector('#nico-pst-add');
+        if(nicoPstAdd) nicoPstAdd.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
         var nicoPstSave = panel.querySelector('#nico-pst-save');
         if(nicoPstSave) nicoPstSave.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
         if(nicoPstInEl) nicoPstInEl.addEventListener('keydown', function(e){
@@ -10535,7 +10661,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.18",
+    version: "1.88.20",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
