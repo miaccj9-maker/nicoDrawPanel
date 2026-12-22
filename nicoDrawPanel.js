@@ -7729,26 +7729,11 @@ function nicoBindQuickPics(){
 nicoBindQuickPics();
 
 var nicoReset171 = false;
-try{
-    if(!localStorage.getItem('nico-reset-171')){
-        localStorage.setItem('nico-reset-171', '1');
-        nicoReset171 = true;
-        try{ localStorage.removeItem('nico-prof-v171'); }catch(e){}
-        try{ localStorage.removeItem('nico-quick-v171'); }catch(e){}
-        try{ localStorage.removeItem('nico-reset-170'); }catch(e){}
-        try{ nicoProfileSet('profile', {}).catch(function(){}); }catch(e){}
-        try{ nicoProfileSet('quickpics', []).catch(function(){}); }catch(e){}
-        try{
-            nicoDB().then(function(db){
-                try{
-                    var tx = db.transaction('gallery', 'readwrite');
-                    tx.objectStore('gallery').clear();
-                    tx.oncomplete = function(){ try{ if(typeof nicoRenderGallery==='function') nicoRenderGallery([]); }catch(e){} };
-                }catch(e){}
-            }).catch(function(){});
-        }catch(e){}
-    }
-}catch(e){}
+/* v1.88.15：这里原本是 v1.70/v1.71 的一次性迁移（资料恢复出厂 + 清空相册），靠 localStorage 里的
+   nico-reset-171 标记只跑一次。但浏览器清站点数据、或换了访问地址之后这个标记会消失，
+   下次打开就会再清一次 —— 表现就是「重新上酒馆后换过的图全没了」。数据比迁移重要，
+   这里彻底停用清扫动作，只补写标记，避免以后再被误删。 */
+try{ if(!localStorage.getItem('nico-reset-171')) localStorage.setItem('nico-reset-171', '1'); }catch(e){}
 function nicoProfLs(){
     try{ var raw = localStorage.getItem('nico-prof-v171'); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
 }
@@ -10243,7 +10228,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.14",
+    version: "1.88.15",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -10316,6 +10301,126 @@ function nicoDestroy(){
 nicoOnTeardown(function(){ try{ if(nicoKaTimer){ clearInterval(nicoKaTimer); nicoKaTimer = null; } }catch(e){} });
 window.nicoDrawPanel = nicoAPI;
 window.__nicoPanelHost = nicoAPI;
+
+/* ===== 装扮备份 / 恢复（控制台可用，不影响界面） =====
+   浏览器换地址、清站点数据、换设备都会导致本地的资料与相册读不到。
+   在控制台执行 nicoBackup.export() 导出成 json，到新环境执行 nicoBackup.import() 选这个文件即可搬过去。 */
+try{
+    var nicoBK_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180','nico-playlist','nico-favs','nico-keepalive','nico-volume'];
+    function nicoBKOpen(){
+        return new Promise(function(res, rej){
+            var r = window.indexedDB.open('nicoDrawPanel', 5);
+            r.onsuccess = function(){ res(r.result); };
+            r.onerror = function(){ rej(r.error); };
+        });
+    }
+    function nicoBKStore(db, name, mode){
+        return new Promise(function(res, rej){
+            var out = { keys: [], vals: [] };
+            try{
+                var tx = db.transaction(name, mode);
+                var os2 = tx.objectStore(name);
+                var kq = os2.getAllKeys(), vq = os2.getAll();
+                tx.oncomplete = function(){ out.keys = kq.result || []; out.vals = vq.result || []; res(out); };
+                tx.onerror = function(){ rej(tx.error); };
+            }catch(e){ rej(e); }
+        });
+    }
+    window.nicoBackup = {
+        export: function(){
+            var dump = { app: 'nicoDrawPanel', v: 1, at: new Date().toISOString(), origin: location.origin, ls: {}, idb: {} };
+            for(var i = 0; i < nicoBK_LS.length; i++){
+                var k = nicoBK_LS[i];
+                try{ var v = localStorage.getItem(k); if(v !== null) dump.ls[k] = v; }catch(e){}
+            }
+            return nicoBKOpen().then(function(db){
+                var names = ['images','gallery','profile','playlists'];
+                return names.reduce(function(chain, nm){
+                    return chain.then(function(){
+                        return nicoBKStore(db, nm, 'readonly').then(function(r){
+                            dump.idb[nm] = r.vals.map(function(val, idx){ return { k: r.keys[idx], v: val }; });
+                        }).catch(function(){ dump.idb[nm] = []; });
+                    });
+                }, Promise.resolve());
+            }).then(function(){
+                var blob = new Blob([JSON.stringify(dump)], { type: 'application/json' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'nico-backup-' + dump.at.slice(0, 10) + '.json';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} }, 4000);
+                console.log('[Nico-Draw-Panel] 装扮已导出', dump);
+                return dump;
+            });
+        },
+        import: function(){
+            var inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.json,application/json';
+            inp.style.display = 'none';
+            document.body.appendChild(inp);
+            inp.onchange = function(){
+                var f = inp.files && inp.files[0];
+                if(!f){ inp.remove(); return; }
+                var rd = new FileReader();
+                rd.onload = function(){
+                    var dump = null;
+                    try{ dump = JSON.parse(String(rd.result || '{}')); }catch(e){ alert('这个文件不是装扮备份'); inp.remove(); return; }
+                    if(!dump || dump.app !== 'nicoDrawPanel' || !dump.idb){ alert('这个文件不是装扮备份'); inp.remove(); return; }
+                    var ks = Object.keys(dump.ls || {});
+                    for(var i = 0; i < ks.length; i++){ try{ localStorage.setItem(ks[i], dump.ls[ks[i]]); }catch(e){} }
+                    try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
+                    nicoBKOpen().then(function(db){
+                        var names = Object.keys(dump.idb);
+                        return names.reduce(function(chain, nm){
+                            return chain.then(function(){
+                                return new Promise(function(res){
+                                    try{
+                                        var tx = db.transaction(nm, 'readwrite');
+                                        var os3 = tx.objectStore(nm);
+                                        os3.clear();
+                                        var arr = dump.idb[nm] || [];
+                                        for(var j = 0; j < arr.length; j++){
+                                            try{ os3.put(arr[j].v, arr[j].k); }catch(e){}
+                                        }
+                                        tx.oncomplete = function(){ res(); };
+                                        tx.onerror = function(){ res(); };
+                                        tx.onabort = function(){ res(); };
+                                    }catch(e){ res(); }
+                                });
+                            });
+                        }, Promise.resolve());
+                    }).then(function(){
+                        console.log('[Nico-Draw-Panel] 装扮已恢复，刷新页面即可看到');
+                        alert('装扮已恢复，刷新页面就能看到');
+                        inp.remove();
+                    }).catch(function(err){
+                        console.warn('[Nico-Draw-Panel] 恢复失败', err);
+                        alert('恢复失败：' + ((err && err.message) || err));
+                        inp.remove();
+                    });
+                };
+                rd.readAsText(f);
+            };
+            inp.click();
+        },
+        info: function(){
+            var o2 = { origin: location.origin };
+            for(var i = 0; i < nicoBK_LS.length; i++){
+                try{ var v = localStorage.getItem(nicoBK_LS[i]); if(v !== null) o2[nicoBK_LS[i]] = String(v).length + ' 字符'; }catch(e){}
+            }
+            return nicoBKOpen().then(function(db){
+                var names = ['images','gallery','profile','playlists'];
+                return names.reduce(function(chain, nm){
+                    return chain.then(function(){
+                        return nicoBKStore(db, nm, 'readonly').then(function(r){ o2[nm] = r.keys.length + ' 条'; }).catch(function(){ o2[nm] = '读取失败'; });
+                    });
+                }, Promise.resolve());
+            }).then(function(){ console.log('[Nico-Draw-Panel] 本地存档情况', o2); return o2; });
+        }
+    };
+}catch(e){}
 try{ nicoAPI.emit("ready", nicoAPI); }catch(e){}
 return nicoAPI;
 })();
