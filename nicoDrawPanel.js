@@ -941,6 +941,37 @@ var CSS = `
 #Nico-Draw-Panel .nico-gal-slide{contain:layout style;}
 #Nico-Draw-Panel .nico-m-box{contain:layout style;}
 #Nico-Draw-Panel .nico-mcards{contain:layout style;}
+
+/* ===== v1.88.17 美化方案：点 IG 顶栏那个下拉箭头弹出，居中，跟随深浅主题 ===== */
+#Nico-Draw-Panel .nico-ig-cv{cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask{position:fixed!important;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif!important;-webkit-tap-highlight-color:transparent!important;left:0!important;top:0!important;right:0!important;bottom:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:22px!important;box-sizing:border-box!important;background:rgba(0,0,0,.52)!important;animation:nico-pst-fade .14s ease!important;}
+#nico-pst-mask[hidden]{display:none!important;}
+@keyframes nico-pst-fade{from{opacity:0;}to{opacity:1;}}
+@keyframes nico-pst-in{from{opacity:0;transform:scale(.955) translateY(8px);}to{opacity:1;transform:none;}}
+#nico-pst-mask .nico-pst-box{width:min(88vw,352px)!important;max-height:min(74vh,540px)!important;display:flex!important;flex-direction:column!important;border-radius:20px!important;background:var(--m-bg,#fff)!important;color:var(--m-fg,#0b0b0c)!important;box-shadow:0 24px 64px rgba(0,0,0,.46)!important;overflow:hidden!important;animation:nico-pst-in .18s cubic-bezier(.2,.8,.2,1)!important;}
+#nico-pst-mask .nico-pst-hd{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;padding:17px 16px 9px!important;}
+#nico-pst-mask .nico-pst-tt{font-size:15.5px!important;font-weight:700!important;letter-spacing:-.25px!important;line-height:1.25!important;}
+#nico-pst-mask .nico-pst-sub{font-size:11px!important;line-height:1.4!important;color:var(--m-sub,#71717a)!important;margin-top:3px!important;max-width:220px!important;}
+#nico-pst-mask .nico-pst-x{width:27px!important;height:27px!important;flex:0 0 27px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-sub,#71717a)!important;font-size:13px!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask .nico-pst-x:active{opacity:.6!important;}
+#nico-pst-mask .nico-pst-ls{flex:1 1 auto!important;min-height:64px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;padding:2px 8px 6px!important;}
+#nico-pst-mask .nico-pst-empty{padding:26px 16px!important;text-align:center!important;font-size:12px!important;line-height:1.7!important;color:var(--m-sub,#71717a)!important;}
+#nico-pst-mask .nico-pst-it{display:flex!important;align-items:center!important;gap:9px!important;padding:10px 10px!important;border-radius:13px!important;cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask .nico-pst-it.on{background:var(--m-fill,#f4f4f5)!important;}
+#nico-pst-mask .nico-pst-it:active{background:var(--m-fill,#f4f4f5)!important;}
+#nico-pst-mask .nico-pst-tx{flex:1 1 auto!important;min-width:0!important;}
+#nico-pst-mask .nico-pst-nm{font-size:13.5px!important;font-weight:600!important;letter-spacing:-.15px!important;line-height:1.3!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+#nico-pst-mask .nico-pst-tm{font-size:10.5px!important;line-height:1.4!important;color:var(--m-sub,#71717a)!important;margin-top:3px!important;font-variant-numeric:tabular-nums!important;}
+#nico-pst-mask .nico-pst-ck{font-size:10.5px!important;color:var(--m-sub,#71717a)!important;flex:0 0 auto!important;letter-spacing:.02em!important;}
+#nico-pst-mask .nico-pst-it.on .nico-pst-ck{color:var(--m-fg,#0b0b0c)!important;font-weight:600!important;opacity:.72!important;}
+#nico-pst-mask .nico-pst-del{width:26px!important;height:26px!important;flex:0 0 26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--m-sub,#71717a)!important;font-size:14px!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;opacity:.6!important;}
+#nico-pst-mask .nico-pst-del:active{opacity:1!important;color:#ff3b30!important;}
+#nico-pst-mask .nico-pst-ft{display:flex!important;align-items:center!important;gap:8px!important;padding:11px 14px 14px!important;border-top:1px solid var(--m-line,#ececef)!important;}
+#nico-pst-mask .nico-pst-in{flex:1 1 auto!important;min-width:0!important;height:38px!important;padding:0 12px!important;box-sizing:border-box!important;border-radius:11px!important;border:1px solid var(--m-line,#ececef)!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;font-family:inherit!important;outline:none!important;-webkit-appearance:none!important;appearance:none!important;}
+#nico-pst-mask .nico-pst-in::placeholder{color:var(--m-sub,#71717a)!important;opacity:.85!important;}
+#nico-pst-mask .nico-pst-in:focus{border-color:var(--m-fg,#0b0b0c)!important;}
+#nico-pst-mask .nico-pst-save{flex:0 0 auto!important;height:38px!important;padding:0 15px!important;border:0!important;border-radius:11px!important;background:var(--m-ink,#0a0a0a)!important;color:var(--m-on-ink,#fff)!important;font-size:13px!important;font-weight:600!important;font-family:inherit!important;cursor:pointer!important;touch-action:manipulation!important;}
+#nico-pst-mask .nico-pst-save:active{opacity:.72!important;}
 `;
 
 if (document._nicoDrawPanelHandlers) {
@@ -1220,8 +1251,257 @@ panel.innerHTML=`
   <div class="nico-pl-modal" id="nico-pl-modal"></div>
 </div>
 <div class="nico-drg" id="Nico-Draw-Close"><div class="nico-d-br"></div></div>
+<div class="nico-pst-mask" id="nico-pst-mask" hidden>
+  <div class="nico-pst-box" role="dialog" aria-modal="true" aria-label="我的方案">
+    <div class="nico-pst-hd">
+      <div>
+        <div class="nico-pst-tt">我的方案</div>
+        <div class="nico-pst-sub" id="nico-pst-sub">保存整套装扮，随时一键切回</div>
+      </div>
+      <button class="nico-pst-x" id="nico-pst-x" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="nico-pst-ls" id="nico-pst-ls"></div>
+    <div class="nico-pst-ft">
+      <input class="nico-pst-in" id="nico-pst-in" type="text" maxlength="24" placeholder="给这套装扮起个名字" autocomplete="off" enterkeyhint="done">
+      <button class="nico-pst-save" id="nico-pst-save" type="button">保存当前</button>
+    </div>
+  </div>
+</div>
 `;
 document.body.appendChild(panel);
+
+/* ===== v1.88.17 美化方案：把当前整套装扮存成方案，点击箭头随时切换 ===== */
+var nicoPstMaskEl = panel.querySelector('#nico-pst-mask');
+var nicoPstLsEl = panel.querySelector('#nico-pst-ls');
+var nicoPstInEl = panel.querySelector('#nico-pst-in');
+var nicoPstSubEl = panel.querySelector('#nico-pst-sub');
+var NICO_PST_KEY = 'presets';
+var NICO_PST_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180'];
+var nicoPstCache = null;
+
+function nicoPstSnapshot(){
+    return nicoDB().then(function(db){
+        var out = { v: 1, at: Date.now(), profile: [], images: [], gallery: [], ls: {} };
+        return ['profile','images','gallery'].reduce(function(chain, st){
+            return chain.then(function(){
+                return new Promise(function(res){
+                    try{
+                        var tx = db.transaction(st, 'readonly');
+                        var os9 = tx.objectStore(st);
+                        var kq = os9.getAllKeys(), vq = os9.getAll();
+                        tx.oncomplete = function(){
+                            var ks = kq.result || [], vs = vq.result || [];
+                            out[st] = [];
+                            for(var i = 0; i < ks.length; i++){
+                                if(st === 'profile' && String(ks[i]) === NICO_PST_KEY) continue;
+                                out[st].push({ k: ks[i], v: vs[i] });
+                            }
+                            res();
+                        };
+                        tx.onerror = function(){ res(); };
+                    }catch(e){ res(); }
+                });
+            });
+        }, Promise.resolve()).then(function(){
+            for(var i = 0; i < NICO_PST_LS.length; i++){
+                var k = NICO_PST_LS[i];
+                try{ var v = localStorage.getItem(k); if(v !== null) out.ls[k] = v; }catch(e){}
+            }
+            return out;
+        });
+    });
+}
+function nicoPstRestore(data){
+    if(!data) return Promise.resolve(false);
+    return nicoDB().then(function(db){
+        var order = ['profile','images','gallery'];
+        return order.reduce(function(chain, st){
+            return chain.then(function(){
+                return new Promise(function(res){
+                    try{
+                        var tx = db.transaction(st, 'readwrite');
+                        var osA = tx.objectStore(st);
+                        var arr = data[st] || [];
+                        if(st === 'profile'){
+                            /* 只替换装扮相关的键，方案清单本身要留着，否则切一次就自杀了 */
+                            var kq = osA.getAllKeys();
+                            kq.onsuccess = function(){
+                                (kq.result || []).forEach(function(k){
+                                    if(String(k) === NICO_PST_KEY) return;
+                                    try{ osA.delete(k); }catch(e){}
+                                });
+                                for(var i = 0; i < arr.length; i++){ try{ osA.put(arr[i].v, arr[i].k); }catch(e){} }
+                            };
+                        }else{
+                            try{ osA.clear(); }catch(e){}
+                            for(var j = 0; j < arr.length; j++){ try{ osA.put(arr[j].v, arr[j].k); }catch(e){} }
+                        }
+                        tx.oncomplete = function(){ res(); };
+                        tx.onerror = function(){ res(); };
+                        tx.onabort = function(){ res(); };
+                    }catch(e){ res(); }
+                });
+            });
+        }, Promise.resolve()).then(function(){
+            var ls = data.ls || {};
+            Object.keys(ls).forEach(function(k){ try{ localStorage.setItem(k, ls[k]); }catch(e){} });
+            try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
+            return true;
+        });
+    });
+}
+function nicoPstLoad(){
+    return nicoProfileGet(NICO_PST_KEY).then(function(v){
+        if(!v || !Array.isArray(v.list)) v = { v: 1, list: [], cur: '' };
+        nicoPstCache = v;
+        return v;
+    }).catch(function(){
+        if(!nicoPstCache) nicoPstCache = { v: 1, list: [], cur: '' };
+        return nicoPstCache;
+    });
+}
+function nicoPstPersist(state){ return nicoProfileSet(NICO_PST_KEY, state); }
+function nicoPstWhen(ts){
+    try{
+        var d = new Date(ts || Date.now());
+        var p = function(n){ return (n < 10 ? '0' : '') + n; };
+        return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }catch(e){ return ''; }
+}
+function nicoPstRender(){
+    if(!nicoPstLsEl) return;
+    var st = nicoPstCache || { list: [], cur: '' };
+    var list = st.list || [];
+    if(!list.length){
+        nicoPstLsEl.innerHTML = '<div class="nico-pst-empty">还没有存过方案<br>把装扮调好后，在下面起个名字点「保存当前」</div>';
+    }else{
+        var h = '';
+        for(var i = 0; i < list.length; i++){
+            var it = list[i] || {};
+            var on = (it.id && it.id === st.cur);
+            h += '<div class="nico-pst-it' + (on ? ' on' : '') + '" data-pid="' + muEsc(String(it.id || '')) + '">'
+               +   '<div class="nico-pst-tx">'
+               +     '<div class="nico-pst-nm">' + muEsc(it.name || ('方案 ' + (i + 1))) + '</div>'
+               +     '<div class="nico-pst-tm">' + nicoPstWhen(it.at) + '</div>'
+               +   '</div>'
+               +   '<span class="nico-pst-ck">' + (on ? '使用中' : '点击应用') + '</span>'
+               +   '<button class="nico-pst-del" type="button" data-pdel="' + muEsc(String(it.id || '')) + '" aria-label="删除这套方案">×</button>'
+               + '</div>';
+        }
+        nicoPstLsEl.innerHTML = h;
+    }
+    if(nicoPstSubEl){
+        nicoPstSubEl.textContent = list.length ? ('共 ' + list.length + ' 套 · 点一下就切回去') : '保存整套装扮，随时一键切回';
+    }
+}
+function nicoPstSyncTheme(){
+    if(!panel || !nicoPstMaskEl) return;
+    try{
+        var cs = getComputedStyle(panel), st = nicoPstMaskEl.style;
+        ['--m-fg','--m-bg','--m-sub','--m-line','--m-fill','--m-panel','--m-ink','--m-on-ink'].forEach(function(k){
+            var v = cs.getPropertyValue(k);
+            if(v && v.trim()) st.setProperty(k, v.trim());
+        });
+        nicoPstMaskEl.setAttribute('data-dark', panel.classList.contains('nico-mono-dark') ? '1' : '');
+    }catch(e){}
+}
+function nicoPstOpen(){
+    if(!nicoPstMaskEl) return;
+    nicoPstSyncTheme();
+    nicoPstMaskEl.hidden = false;
+    nicoPstLoad().then(nicoPstRender).catch(nicoPstRender);
+}
+function nicoPstClose(){ if(nicoPstMaskEl) nicoPstMaskEl.hidden = true; }
+function nicoPstBusy(){
+    try{
+        var b = document.querySelector('#mes_stop');
+        return !!(b && b.offsetParent !== null);
+    }catch(e){ return false; }
+}
+function nicoPstApply(id){
+    var st = nicoPstCache || { list: [], cur: '' };
+    var it = null;
+    for(var i = 0; i < (st.list || []).length; i++){ if(st.list[i] && String(st.list[i].id) === String(id)){ it = st.list[i]; break; } }
+    if(!it) return;
+    if(nicoPstBusy()){ nicoShowToast('这一轮回复结束再切换方案'); return; }
+    if(it.id === st.cur){ nicoShowToast('这个方案正在使用中'); return; }
+    nicoShowToast('正在切换到「' + (it.name || '方案') + '」…');
+    nicoPstRestore(it.data).then(function(){
+        st.cur = it.id;
+        return nicoPstPersist(st);
+    }).then(function(){
+        nicoPstRender();
+        setTimeout(function(){ try{ location.reload(); }catch(e){} }, 420);
+    }).catch(function(){
+        nicoShowToast('切换失败，可能是存储空间不够');
+    });
+}
+function nicoPstSaveCurrent(){
+    var name = (nicoPstInEl && nicoPstInEl.value ? nicoPstInEl.value : '').trim();
+    nicoShowToast('正在保存当前装扮…');
+    nicoPstSnapshot().then(function(data){
+        return nicoPstLoad().then(function(st){
+            var nm = name || ('方案 ' + ((st.list || []).length + 1));
+            var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
+            st.list = st.list || [];
+            st.list.unshift({ id: id, name: nm.slice(0, 24), at: Date.now(), data: data });
+            if(st.list.length > 6) st.list.length = 6;
+            st.cur = id;
+            nicoPstCache = st;
+            return nicoPstPersist(st).then(function(){
+                if(nicoPstInEl) nicoPstInEl.value = '';
+                nicoPstRender();
+                nicoShowToast('已保存「' + nm + '」');
+            });
+        });
+    }).catch(function(){
+        nicoShowToast('保存失败，可能存储空间不够，删掉旧方案再试');
+    });
+}
+function nicoPstDelete(id){
+    var st = nicoPstCache || { list: [], cur: '' };
+    var before = (st.list || []).length;
+    st.list = (st.list || []).filter(function(x){ return !x || String(x.id) !== String(id); });
+    if(st.list.length === before) return;
+    if(String(st.cur) === String(id)) st.cur = '';
+    nicoPstCache = st;
+    nicoPstPersist(st).then(function(){
+        nicoPstRender();
+        nicoShowToast('已删除这套方案');
+    }).catch(function(){ nicoShowToast('删除失败，稍后再试'); });
+}
+try{
+    if(nicoPstMaskEl){
+        /* 弹窗挂到 body 上：万一面板祖先带 transform/滤镜，fixed 会退化成相对面板定位，弹窗就偏到屏幕外 */
+        try{ document.body.appendChild(nicoPstMaskEl); }catch(_e){}
+    }
+    if(nicoPstMaskEl){
+        var nicoPstArw = panel.querySelector('.nico-ig-cv');
+        if(nicoPstArw){
+            nicoPstArw.addEventListener('click', function(e){
+                e.stopPropagation();
+                e.preventDefault();
+                nicoPstOpen();
+            });
+        }
+        var nicoPstX = panel.querySelector('#nico-pst-x');
+        if(nicoPstX) nicoPstX.addEventListener('click', function(e){ e.stopPropagation(); nicoPstClose(); });
+        nicoPstMaskEl.addEventListener('click', function(e){ if(e.target === nicoPstMaskEl) nicoPstClose(); });
+        var nicoPstSave = panel.querySelector('#nico-pst-save');
+        if(nicoPstSave) nicoPstSave.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
+        if(nicoPstInEl) nicoPstInEl.addEventListener('keydown', function(e){
+            if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); try{ nicoPstInEl.blur(); }catch(_e){} nicoPstSaveCurrent(); }
+        });
+        if(nicoPstLsEl) nicoPstLsEl.addEventListener('click', function(e){
+            var del = e.target && e.target.closest ? e.target.closest('[data-pdel]') : null;
+            if(del){ e.stopPropagation(); nicoPstDelete(del.getAttribute('data-pdel')); return; }
+            var it = e.target && e.target.closest ? e.target.closest('[data-pid]') : null;
+            if(it){ e.stopPropagation(); nicoPstApply(it.getAttribute('data-pid')); }
+        });
+    }
+}catch(e){}
+
+
 
 try{
     setTimeout(function(){ nicoPinBand(); nicoPageGuard(); }, 700);
@@ -10235,7 +10515,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.16",
+    version: "1.88.17",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -10491,7 +10771,9 @@ function nicoCloudPush(){
         return stores.reduce(function(chain, st){
             return chain.then(function(){
                 return nicoCloudDbRead(db, st).then(function(r){
-                    dumps[st] = r.vals.map(function(v, i){ return { k: r.keys[i], v: v }; });
+                    /* 方案（presets）里塞着整套图片，单独本地保存，不跟着云存档上传，免得把存档撑到几十 MB */
+                    dumps[st] = r.vals.map(function(v, i){ return { k: r.keys[i], v: v }; })
+                        .filter(function(it){ return !(st === 'profile' && String(it.k) === 'presets'); });
                 }).catch(function(){ dumps[st] = []; });
             });
         }, Promise.resolve()).then(function(){ return dumps; });
@@ -10536,8 +10818,19 @@ function nicoCloudPull(silent){
                         try{
                             var tx = db.transaction(st, 'readwrite');
                             var os5 = tx.objectStore(st);
-                            os5.clear();
-                            (snap.idb[st] || []).forEach(function(it){ try{ os5.put(it.v, it.k); }catch(e){} });
+                            var entries = (snap.idb[st] || []).filter(function(it){ return !(st === 'profile' && String(it.k) === 'presets'); });
+                            var putAll = function(){ entries.forEach(function(it){ try{ os5.put(it.v, it.k); }catch(e){} }); };
+                            if(st === 'profile'){
+                                /* 云端不存方案：清 profile 时必须把本地 presets 留下来，否则拉一次方案全没了 */
+                                var kqP = os5.getAllKeys();
+                                kqP.onsuccess = function(){
+                                    (kqP.result || []).forEach(function(k){ if(String(k) !== 'presets'){ try{ os5.delete(k); }catch(e){} } });
+                                    putAll();
+                                };
+                            }else{
+                                try{ os5.clear(); }catch(e){}
+                                putAll();
+                            }
                             tx.oncomplete = function(){ res(); };
                             tx.onerror = function(){ res(); };
                             tx.onabort = function(){ res(); };
