@@ -1291,6 +1291,29 @@ var pl = [];
 if(!window.__nico_sys_audio) window.__nico_sys_audio = new window.Audio();
 var au = window.__nico_sys_audio;
 au.loop = false;
+/* 音源自愈：真正放起来的音频如果时长和这首歌记载的差太远，说明拿到的不是这首歌的音源 */
+try{
+    au.addEventListener('loadedmetadata', function(){
+        try{
+            var gs = playlist[cIdx];
+            if(!gs || gs._durHealed) return;
+            var gd = au.duration, gw = Number(gs.dur) || 0;
+            if(!isFinite(gd) || gd < 45 || gw <= 60) return;
+            var gDiff = Math.abs(gd - gw);
+            if(gDiff < 30 || gDiff < gw * 0.25) return;
+            gs._durHealed = 1;
+            try{ console.log('[Nico-Draw-Panel] 这份音源 ' + Math.round(gd) + 's 与《' + gs.name + '》的 ' + Math.round(gw) + 's 对不上，自动重搜'); }catch(_e){}
+            try{ if(gs.sid) nicoAuDrop(gs.sid); }catch(e2){}
+            gs.url = ''; gs._blob = '';
+            setTimeout(function(){
+                try{
+                    var gi2 = playlist.indexOf(gs);
+                    if(gi2 >= 0) nicoRefreshTrack(gi2, null, gs);
+                }catch(e3){}
+            }, 80);
+        }catch(e){}
+    });
+}catch(e){}
 
 var nicoVolume = parseInt(localStorage.getItem('nico-volume') || '100', 10);
 if(isNaN(nicoVolume)) nicoVolume = 100;
@@ -1957,9 +1980,25 @@ function nicoLstFavPaint(){
                         sg._reResolving = false;
                         if(!f || !f.url){ nicoShowToast('没找到可用音源'); return; }
                         sg.url = f.url;
+                        sg._blob = '';
                         if(f.src) sg.src = f.src;
                         if(f.pic) sg.pic = f.pic;
                         try{ if(sg.sid) nicoAuDrop(sg.sid); }catch(eD){}
+                        /* 播放列表里若也有这首歌，一起换掉，否则回去点播放还是老音源 */
+                        try{
+                            var pSync = false;
+                            for(var pj = 0; pj < playlist.length; pj++){
+                                var pS = playlist[pj];
+                                if(!pS) continue;
+                                if(String(pS.sid || '') !== String(sg.sid || '')) continue;
+                                if(String(pS.name || '') !== String(sg.name || '')) continue;
+                                pS.url = sg.url; pS._blob = '';
+                                if(f.src) pS.src = f.src;
+                                if(pj === cIdx) pSync = true;
+                            }
+                            if(pSync){ buildList(); if(!au.paused){ loadP(); try{ pPlay(); }catch(e4){} } }
+                            nicoSavePlaylist();
+                        }catch(e5){}
                         var q;
                         try{
                             for(q = 0; q < nicoFavs.length; q++){
@@ -2098,7 +2137,7 @@ function buildList(){
         var rf = document.createElement('button'); rf.type = 'button';
         rf.className = 'nico-s-rf'; rf.textContent = '↻';
         rf.title = '重新搜索这首歌的原唱音源（失效时一键更新，不换翻唱/试听版）';
-        (function(song){ rf.addEventListener('click', function(e){ e.stopPropagation(); var _i = playlist.indexOf(song); nicoRefreshTrack(_i >= 0 ? _i : cIdx, rf); }); })(s);
+        (function(song){ rf.addEventListener('click', function(e){ e.stopPropagation(); var _i = playlist.indexOf(song); nicoRefreshTrack(_i >= 0 ? _i : cIdx, rf, song); }); })(s);
         d.appendChild(rf);
         var del = document.createElement('button'); del.type = 'button';
         del.className = 'nico-s-del'; del.textContent = '×'; del.title = '移除这首歌';
@@ -2250,9 +2289,11 @@ function nicoWait(p, ms, fallback){
                                 function(){ if(!done){ done = true; try{ clearTimeout(tm); }catch(e){} res(fallback === undefined ? null : fallback); } });
     });
 }
-async function nicoRefreshTrack(idx, btn){
-    var s = playlist[idx];
+async function nicoRefreshTrack(idx, btn, sRef){
+    var s = sRef || playlist[idx];
     if(!s) return;
+    var liveIdx = playlist.indexOf(s);
+    if(liveIdx >= 0) idx = liveIdx;
     if(nicoRefreshBusy[idx]){ nicoShowToast('这首正在重新解析，稍等一下再点'); return; }
     nicoRefreshBusy[idx] = 1;
     var t0 = Date.now(), oldTxt = (btn && btn.textContent && btn.textContent !== '…') ? btn.textContent : '↻';
@@ -2277,6 +2318,9 @@ async function nicoRefreshTrack(idx, btn){
             }
         }catch(e){}
 
+        /* 解析回来的还是原来那条链，等于什么都没换（多半是 sid 指错了歌），改走歌名重搜 */
+        if(fixed && fixed.url && s.url && fixed.url === s.url) fixed = null;
+
         if(!fixed && s.name){
             try{
                 var cq = muCleanQuery(s.name) || s.name;
@@ -2299,10 +2343,13 @@ async function nicoRefreshTrack(idx, btn){
         nicoShowToast('没找到「' + (s.name || '') + '」的原唱音源，原音源已保留（不降级替换）');
         return;
     }
+    var liveNow = playlist.indexOf(s);
+    if(liveNow >= 0) idx = liveNow;
     var wasCur = (idx === cIdx), wasPlaying = wasCur && !au.paused;
 
     try{ delete muPlayRetried[(s.name || '') + '|' + (s.url || '')]; }catch(e){}
     s.url = fixed.url;
+    try{ s._blob = ''; }catch(e){}
     try{ if(s.sid) nicoAuDrop(s.sid); }catch(e){}
 
     if(fixed.sid) s.sid = fixed.sid;
@@ -5637,6 +5684,31 @@ function nicoForceByIdCore(s){
     });
 }
 
+/* 判断某个网易云 id 到底是不是这首歌：按 id 拉歌曲详情，歌名/歌手强匹配才算数。
+   不同平台的 id 数字撞车时，sid 会指向完全另一首歌 —— 以前重搜无条件信任 sid，
+   所以怎么点 ↻ 拿回来的都是同一首别人的音源，看起来像「重搜失效」。 */
+var nicoSidOwners = {};
+async function nicoSidIsMine(sid, name, artist){
+    sid = String(sid || ''); name = String(name || '');
+    if(!sid || !name) return true;
+    if(Object.prototype.hasOwnProperty.call(nicoSidOwners, sid)) return nicoSidOwners[sid];
+    var verdict = true;
+    try{
+        var j = await muNcmJson('song/detail?ids=' + encodeURIComponent(sid), 6000);
+        var arr = (j && j.songs) || [];
+        if(arr.length){
+            var t = arr[0] || {}, art = '';
+            try{
+                if(t.ar && t.ar.length) art = t.ar.map(function(a){ return a.name || ''; }).join(' / ');
+                else if(t.artists && t.artists.length) art = t.artists.map(function(a){ return a.name || ''; }).join(' / ');
+            }catch(e2){}
+            verdict = !!muStrongMatch({ name: t.name || '', artist: art }, name, artist || '');
+        }
+    }catch(e){ return true; }
+    nicoSidOwners[sid] = verdict;
+    return verdict;
+}
+
 async function nicoReResolve(s){
     if(!s || !s.name) return null;
     if(s.src === 'joox' && s.jid){
@@ -5646,10 +5718,17 @@ async function nicoReResolve(s){
         return null;
     }
     if(s.sid && (s.src === 'netease' || s.src === 'qijieya')){
-        var u1 = await nicoResolveByNeteaseId(s.sid);
-        if(u1) return { name: s.name, artist: s.artist, url: u1, sid: s.sid, src: 'netease' };
+        var mineSid = await nicoSidIsMine(s.sid, s.name, s.artist);
+        if(!mineSid){
+            s._sidBad = 1;
+            try{ console.log('[Nico-Draw-Panel] ' + s.name + ' 的 sid ' + s.sid + ' 指向的是别的歌，改按歌名+歌手重新搜'); }catch(_e){}
+        }else{
+            var u1 = await nicoResolveByNeteaseId(s.sid);
+            if(u1) return { name: s.name, artist: s.artist, url: u1, sid: s.sid, src: 'netease' };
+        }
         var uj = await nicoJooxFull(s.name, s.artist || '', 35);
-        if(uj) return { name: s.name, artist: s.artist, url: uj, sid: s.sid, src: 'netease' };
+        if(uj) return { name: s.name, artist: s.artist, url: uj, sid: mineSid ? s.sid : '', src: 'netease' };
+        if(!mineSid) return null;
         return null;
     }
     if(s.sid && s.src === 'tencent'){
@@ -8068,21 +8147,24 @@ nicoPlDetailList.addEventListener('click', function(e){
             rs._reResolving = false;
             if(!f || !f.url){ nicoShowToast('没找到可用音源'); return; }
             rs.url = f.url;
-            if(f.name) rs.name = f.name;
-            if(f.artist) rs.artist = f.artist;
-            if(f.sid) rs.sid = f.sid;
+            rs._blob = '';
+            /* 只换音源。歌名/歌手/sid 是这首歌的身份，绝不能被解析结果覆盖，
+               否则「重搜」会把列表里这首改写成另一首歌（点 A 播 B 的经典成因） */
             if(f.src) rs.src = f.src;
             if(f.pic) rs.pic = f.pic;
+            try{ if(rs.sid) nicoAuDrop(rs.sid); }catch(eD2){}
             try{ nicoPLSchedule(nicoPlDetailTarget); }catch(err){}
             try{
                 for(var q = 0; q < playlist.length; q++){
                     var pq = playlist[q];
-                    if(!pq || !pq.sid || !rs.sid) continue;
-                    if(String(pq.sid) !== String(rs.sid)) continue;
-                    pq.url = rs.url;
+                    if(!pq) continue;
+                    var sameId = (pq.sid && rs.sid && String(pq.sid) === String(rs.sid));
+                    var sameName = (String(pq.name || '') === String(rs.name || ''));
+                    if(!(sameId || sameName)) continue;
+                    pq.url = rs.url; pq._blob = '';
                     if(f.pic) pq.pic = f.pic;
                     if(f.src) pq.src = f.src;
-                    if(q === cIdx){ try{ loadP(); }catch(err2){} }
+                    if(q === cIdx){ try{ loadP(); if(!au.paused){ pPlay(); } }catch(err2){} }
                 }
                 nicoSavePlaylist(); buildList();
             }catch(err){}
@@ -10161,7 +10243,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.13",
+    version: "1.88.14",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
