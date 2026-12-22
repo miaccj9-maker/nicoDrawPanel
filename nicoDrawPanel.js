@@ -1626,14 +1626,14 @@ try{
                 nicoPstOpen();
             });
         }
-        var nicoPstX = panel.querySelector('#nico-pst-x');
+        var nicoPstX = nicoPstMaskEl.querySelector('#nico-pst-x');
         if(nicoPstX) nicoPstX.addEventListener('click', function(e){ e.stopPropagation(); nicoPstClose(); });
         nicoPstMaskEl.addEventListener('click', function(e){ if(e.target === nicoPstMaskEl) nicoPstClose(); });
         /* 手机上按返回键/浏览器手势会触发 cancel，交给原生关闭，避免弹窗卡在打开态 */
         nicoPstMaskEl.addEventListener('cancel', function(e){ try{ e.preventDefault(); }catch(_e){} nicoPstClose(); });
-        var nicoPstAdd = panel.querySelector('#nico-pst-add');
+        var nicoPstAdd = nicoPstMaskEl.querySelector('#nico-pst-add');
         if(nicoPstAdd) nicoPstAdd.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
-        var nicoPstSave = panel.querySelector('#nico-pst-save');
+        var nicoPstSave = nicoPstMaskEl.querySelector('#nico-pst-save');
         if(nicoPstSave) nicoPstSave.addEventListener('click', function(e){ e.stopPropagation(); nicoPstSaveCurrent(); });
         if(nicoPstInEl) nicoPstInEl.addEventListener('keydown', function(e){
             if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); try{ nicoPstInEl.blur(); }catch(_e){} nicoPstSaveCurrent(); }
@@ -10661,7 +10661,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.20",
+    version: "1.88.21",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
