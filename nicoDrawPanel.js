@@ -2797,6 +2797,14 @@ async function nicoRefreshTrack(idx, btn, sRef){
 }
 
 var nicoPlaySeq = 0;
+/* 当前真正装载进 <audio> 的那首歌的身份（平台|sid|歌名|歌手）。
+   只看 au.src 不够：两首解析到同一条直链、或命中同一份缓存时 src 一样，
+   以前就顺着上一首继续播——这就是「点 A 播 B」。 */
+var nicoLoadedKey = '';
+function nicoSongKey(s){
+    if(!s) return '';
+    return [String(s.src||''), String(s.sid||''), String(s.name||''), String(s.artist||'')].join('\u0001');
+}
 /* 当前曲目没有可用音源时就地解析：解析成功再装载，绝不沿用上一首的音频 */
 function nicoResolveThenPlay(s){
     if(!s || s._nicoResolving) return;
@@ -2819,12 +2827,26 @@ function nicoResolveThenPlay(s){
 function loadP(){
     nicoPlaySeq++;
     var s = playlist[cIdx];
-    if(!s) return;
+    if(!s){ try{ au.pause(); }catch(e){} nicoLoadedKey=''; return; }
     try{ if(s.sid && nicoAuKnown[String(s.sid)]) nicoSwapGuardUntil = Date.now() + 2600; }catch(e){}
     var src = nicoAuSrcOf(s);
+    var key = nicoSongKey(s);
+    var absSrc = src;
+    try{ if(src) absSrc = new URL(src, location.href).href; }catch(e){ absSrc = src; }
     if(src){
-        if(au.src !== src){ au.src = src; au.load(); }
+        if(nicoLoadedKey !== key){
+            /* 换的是另一首歌：先停、再换源、再 load，时间轴归零，绝不接着上一首播 */
+            try{ au.pause(); }catch(e){}
+            try{ au.src = src; }catch(e){}
+            try{ au.load(); }catch(e){}
+            try{ au.currentTime = 0; }catch(e){}
+            nicoLoadedKey = key;
+        }else if(au.src !== absSrc){
+            /* 同一首歌换了新音源（↻ 重搜 / 缓存换全曲）：保留播放进度 */
+            try{ au.src = src; au.load(); }catch(e){}
+        }
     }else{
+        nicoLoadedKey = '';
         try{ au.pause(); }catch(e){}
         try{ au.removeAttribute('src'); au.load(); }catch(e){}
         try{ uIcon(false); }catch(e){}
@@ -2852,9 +2874,16 @@ function pPlay(){
     if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
     var nicoCurS = playlist[cIdx];
     if(nicoCurS && !nicoAuSrcOf(nicoCurS)){ try{ nicoResolveThenPlay(nicoCurS); }catch(e){} return; }
+    if(nicoCurS && nicoAuSrcOf(nicoCurS) && nicoLoadedKey !== nicoSongKey(nicoCurS)){
+        try{ loadP(); }catch(e){}
+    }
 
     var p = au.play();
-    if(p !== undefined) p.then(function(){ uIcon(true); try{ nicoSongMeta(playlist[cIdx]); }catch(e){} }).catch(function(err){
+    if(p !== undefined) p.then(function(){
+        if(nicoSeqP !== nicoPlaySeq) return;
+        uIcon(true);
+        try{ nicoSongMeta(playlist[cIdx]); }catch(e){}
+    }).catch(function(err){
         uIcon(false);
         var nm = '';
         try{ nm = (err && err.name) ? String(err.name) : ''; }catch(e){}
@@ -5659,6 +5688,8 @@ function nicoApiProbe(kind, cb){
 var NICO_ID_SECS=12;
 var NICO_ID_MATCH_API='audio/match';
 var nicoIdBusy=false, nicoIdMode='player';
+var nicoIdTicket=0, nicoIdCanceled=false, nicoIdCtl=null;
+var NICO_ID_CANCELED={canceled:true};
 var nicoIdRecTimer=null, nicoIdStream=null, nicoIdRec=null, nicoIdCtx=null;
 var nicoIdWatchdog=null;
 var idBtn=panel.querySelector('#nico-mu-id-btn');
@@ -5682,7 +5713,13 @@ function nicoIdSetBusy(b, txt){
     nicoIdBusy=b;
     if(b){ nicoIdArmWatchdog(); }
     else if(nicoIdWatchdog){ clearTimeout(nicoIdWatchdog); nicoIdWatchdog=null; }
-    if(idBtn){ idBtn.disabled=b; if(txt!==undefined) idBtn.textContent=txt; }
+    /* 识别期间按钮不禁用，直接变成「取消」——再点一下就能中止这次识别 */
+    if(idBtn){
+        idBtn.disabled=false;
+        idBtn.textContent = b ? '取消' : (txt || '听歌识曲');
+        idBtn.title = b ? '取消这次识别' : '识别当前正在播放的歌曲，识别后自动搜索并播放原唱';
+        try{ idBtn.classList.toggle('nico-id-cancel', !!b); }catch(e){}
+    }
     if(idSrcBtn) idSrcBtn.disabled=b;
 }
 function nicoIdStatus(t){ if(idSt) idSt.textContent=t; }
@@ -5691,6 +5728,24 @@ function nicoIdCleanup(){
     if(nicoIdRec){ try{ if(nicoIdRec.state!=='inactive') nicoIdRec.stop(); }catch(e){} nicoIdRec=null; }
     if(nicoIdStream){ try{ nicoIdStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} nicoIdStream=null; }
     if(nicoIdCtx){ try{ nicoIdCtx.close(); }catch(e){} nicoIdCtx=null; }
+}
+/* 取消这次识别：停录音、掐掉在飞的识别与搜歌请求、按钮复原。
+   ticket 一变，链上所有还没回来的 then 全部作废，不会等会儿又自己播起来 */
+function nicoIdCancel(silent){
+    if(!nicoIdBusy) return false;
+    nicoIdCanceled=true;
+    nicoIdTicket++;
+    try{ if(nicoIdCtl) nicoIdCtl.abort(); }catch(e){}
+    nicoIdCtl=null;
+    try{ muAbortAll(); }catch(e){}
+    try{ muSearchTicket++; }catch(e){}
+    try{ nicoIdCleanup(); }catch(e){}
+    nicoIdSetBusy(false,'听歌识曲');
+    if(!silent){
+        nicoIdStatus('已取消识别');
+        try{ nicoShowToast('已取消'); }catch(e){}
+    }
+    return true;
 }
 
 function nicoIdPlayerStream(){
@@ -5763,7 +5818,7 @@ function nicoIdRms(pcm){
     return Math.sqrt(s/pcm.length);
 }
 
-function nicoIdTryMatch(pcm, secs){
+function nicoIdTryMatch(pcm, secs, signal){
     if(!pcm || !pcm.length) return Promise.resolve(null);
     var rms=nicoIdRms(pcm);
     if(rms<0.01){
@@ -5771,7 +5826,8 @@ function nicoIdTryMatch(pcm, secs){
         return Promise.resolve(null);
     }
     nicoIdStatus('正在识别…');
-    return nicoIdMatch(pcm, secs).then(function(list){
+    return nicoIdMatch(pcm, secs, signal).then(function(list){
+        if(signal && signal.aborted) throw NICO_ID_CANCELED;
         if(list && list.length) return list;
         var skip=Math.round(pcm.length*0.4);
         if(skip>=pcm.length-4*8000) return null;
@@ -5779,17 +5835,18 @@ function nicoIdTryMatch(pcm, secs){
         var winSecs=Math.round(win.length/8000);
         if(winSecs<4) return null;
         nicoIdStatus('首次未命中，换片段重试…');
-        return nicoIdMatch(win, winSecs);
+        return nicoIdMatch(win, winSecs, signal);
     });
 }
 
-function nicoIdMatch(pcm, secs){
+function nicoIdMatch(pcm, secs, signal){
     return nicoNcmAFP.GenerateFP(pcm).then(function(fp){
+        if(signal && signal.aborted) throw NICO_ID_CANCELED;
         var qs=new URLSearchParams();
         qs.set('duration', String(secs));
         qs.set('audioFP', fp);
         try{ console.info('[nico-id] 指纹生成完成: len='+fp.length+' dur='+secs+'s'); }catch(e){}
-        return fetch(NICO_ID_API + NICO_ID_MATCH_API + '?' + qs.toString(), {method:'POST'});
+        return fetch(NICO_ID_API + NICO_ID_MATCH_API + '?' + qs.toString(), {method:'POST', signal: signal || undefined});
     }).then(function(r){
         try{ console.info('[nico-id] 识别接口 HTTP '+r.status); }catch(e){}
         if(!r.ok) throw new Error('HTTP '+r.status+(r.statusText?' '+r.statusText:''));
@@ -5919,8 +5976,12 @@ function nicoIdSearchAndPlay(name, artist, id){
 }
 
 function nicoIdRun(){
-    if(nicoIdBusy) return;
+    if(nicoIdBusy){ nicoIdCancel(); return; }
     nicoIdCleanup();
+    var myTicket=++nicoIdTicket;
+    nicoIdCanceled=false;
+    nicoIdCtl=null;
+    function guard(){ if(myTicket!==nicoIdTicket || nicoIdCanceled) throw NICO_ID_CANCELED; }
     var ps=null;
     if(nicoIdMode==='player'){
         ps=nicoIdPlayerStream();
@@ -5941,13 +6002,20 @@ function nicoIdRun(){
         ? Promise.resolve(ps)
         : navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, autoGainControl:false, noiseSuppression:false, latency:0}});
     p.then(function(s){
+        if(myTicket!==nicoIdTicket || nicoIdCanceled){
+            try{ s.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+            throw NICO_ID_CANCELED;
+        }
         nicoIdStream=s;
         nicoIdStatus(nicoIdMode==='mic' ? '正在听…（'+NICO_ID_SECS+'s）' : '正在从播放器录音…（'+NICO_ID_SECS+'s）');
         return nicoIdCapturePcm(s, NICO_ID_SECS);
     }).then(function(pcm){
+        guard();
         nicoIdStatus('正在识别…');
-        return nicoIdTryMatch(pcm, NICO_ID_SECS);
+        nicoIdCtl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+        return nicoIdTryMatch(pcm, NICO_ID_SECS, nicoIdCtl ? nicoIdCtl.signal : undefined);
     }).then(function(list){
+        guard();
         if(!list || !list.length){
             nicoIdSetBusy(false,'听歌识曲');
             nicoIdStatus('未识别出歌曲，请靠近声源或调大音量后重试');
@@ -5957,6 +6025,7 @@ function nicoIdRun(){
         var orig=nicoIdPickOriginal(list);
         nicoIdSearchAndPlay(orig.name, orig.artist, orig.id);
     }).catch(function(e){
+        if(e===NICO_ID_CANCELED || nicoIdCanceled){ try{ nicoIdCleanup(); }catch(_e){} return; }
         nicoIdSetBusy(false,'听歌识曲');
         try{ console.error('[nico-id] 识别流程异常', e); }catch(_e){}
         var why=(e && e.name==='NotAllowedError') ? '麦克风权限被拒绝'
@@ -5966,9 +6035,9 @@ function nicoIdRun(){
             ? '（多半是 VPN / 代理挡住了识别接口：关掉 VPN 或到「接口」卡换成自己的地址）' : '');
         nicoIdStatus('识别失败：' + why + netHint);
         nicoShowToast('听歌识曲失败');
-    }).finally(function(){ nicoIdCleanup(); });
+    }).finally(function(){ nicoIdCleanup(); nicoIdCtl=null; });
 }
-if(idBtn){ idBtn.onclick=nicoIdRun; }
+if(idBtn){ idBtn.onclick=function(){ if(nicoIdBusy){ nicoIdCancel(); return; } nicoIdRun(); }; }
 if(idSrcBtn){
     idSrcBtn.onclick=function(){
         if(nicoIdBusy) return;
@@ -7545,6 +7614,8 @@ function nicoAuTrySwap(s){
     nicoAuGet(sid).then(function(u){
         if(!u) return;
         if(playlist[cIdx] !== s) return;
+        /* 只有当前装载的确实是这首歌时才允许换源，否则会把别的歌顶掉 */
+        if(nicoLoadedKey && nicoLoadedKey !== nicoSongKey(s)) return;
         if(au.src === u) return;
         nicoAuSwapping = true;
         var t = 0, playing = false;
@@ -10661,7 +10732,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.21",
+    version: "1.88.22",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
