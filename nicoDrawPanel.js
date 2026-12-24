@@ -888,7 +888,7 @@ var CSS = `
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap{background:rgba(255,255,255,.3)!important;border-top:0!important;color:#141416!important;text-shadow:0 1px 0 rgba(255,255,255,.5)!important;box-shadow:none!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap::after{opacity:.05!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-ph{color:rgba(58,58,64,.55)!important;}
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-box{border-top:1px solid #dedee4!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-box{border-top:0!important;box-shadow:none!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-bar::before{background:#dedee4!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar{background:#fff!important;border-bottom:1px solid rgba(0,0,0,.07)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar .nico-ig-id{color:#0b0b0c!important;text-shadow:none!important;}
@@ -10951,7 +10951,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.37",
+    version: "1.88.38",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
