@@ -1986,34 +1986,11 @@ var nicoKeepAliveOn = (localStorage.getItem('nico-keepalive') || '1') === '1';
 var nicoHangPauseOn = (localStorage.getItem('nico-hangpause') || '1') === '1';
 
 var nicoKaCtx = null, nicoKaOsc = null, nicoKaGain = null, nicoKaGainOn = false;
-function nicoEnsureKaCtx(){
-    if(nicoKaCtx) return nicoKaCtx;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC) return null;
-    try{
-        nicoKaCtx = new AC();
-        nicoKaOsc = nicoKaCtx.createOscillator();
-        nicoKaGain = nicoKaCtx.createGain();
-        nicoKaOsc.type = 'sine';
-
-        /* 与 <audio> 那一路错开频率（45Hz），避免两路同频叠加拍频后在扬声器上冒出可听杂音 */
-        try{ nicoKaOsc.frequency.value = 45; }catch(e){}
-        nicoKaGain.gain.value = 0;
-        nicoKaOsc.connect(nicoKaGain);
-        nicoKaGain.connect(nicoKaCtx.destination);
-        nicoKaOsc.start();
-    }catch(e){ nicoKaCtx = null; nicoKaOsc = null; nicoKaGain = null; }
-    return nicoKaCtx;
-}
-function nicoKaSetGain(on){
-    var ctx = nicoEnsureKaCtx();
-    if(!ctx || !nicoKaGain) return;
-    nicoKaGainOn = !!on;
-    try{
-        if(ctx.state === 'suspended' && on){ var pr = ctx.resume(); if(pr && pr.catch) pr.catch(function(){}); }
-        nicoKaGain.gain.value = on ? 0.0006 : 0;
-    }catch(e){}
-}
+/* 保活只留 <audio> 那一路。以前这里还有一路 AudioContext 正弦（45Hz @ -64dBFS），
+   在电脑端音箱/耳机上就是能听见的低频嗡嗡，并且和 35Hz 那道拍频成「嗡—嗡—」的脉动，
+   两路合起来就是「不算静音」的元凶。现在不建 AudioContext，函数保留成空实现。 */
+function nicoEnsureKaCtx(){ return null; }
+function nicoKaSetGain(on){ nicoKaGainOn = !!on; }
 
 var nicoKaBox = null;
 function nicoKaHost(){
@@ -2045,17 +2022,16 @@ function nicoEnsureKA(){
         dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
         wr(36,'data'); dv.setUint32(40, n * 2, true);
 
-        var kaAmp = 16, kaFreq = 35, kaStep = 2 * Math.PI * kaFreq / sr;
+        /* 16bit 里只用到最低±2 位（约 -84dBFS）：数字域有波形，浏览器「在放音频」的判定照样过，
+           但任何扬声器/耳机都推不出这个电平。以前是 ±16（-66dBFS），电脑端能听出低鸣。 */
+        var kaAmp = 1, kaFreq = 35, kaStep = 2 * Math.PI * kaFreq / sr;
         for(var ki = 0; ki < n; ki++){
-            /* 叠一点点（±2，约 -84dBFS）伪噪声，避免设备侧高通把低频滤干净后又被判成静音 */
-            var kaV = Math.sin(kaStep * ki) * kaAmp + (Math.random() * 4 - 2);
+            var kaV = Math.sin(kaStep * ki) * kaAmp + (Math.random() * 2 - 1);
             dv.setInt16(44 + ki * 2, Math.round(kaV), true);
         }
 
-        /* v1.88.12 保活音轨：以前是 19kHz 超声波，手机扬声器/功放对这么高的频率做非线性
-           解调会在可听频段冒出「嘶——」的杂音（就是用户听到的「其它音效」），部分设备还会
-           直接解码失败导致保活失效。现在改成 35Hz 的极低电平正弦（-66dBFS，人耳在低频段最不敏感、手机也发不出这个频率），
-           数字域有信号、能过浏览器的「有声」判定，实际声压低于任何设备的底噪。 */
+        /* v1.88.12 起就不再用 19kHz 超声波（会解调出「嘶——」）；这一版再把电平压到 -84dBFS
+           并去掉另一路 AudioContext 正弦，电脑端彻底听不到声音。 */
 
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         var el = document.createElement('audio');
@@ -11025,7 +11001,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.39",
+    version: "1.88.40",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
