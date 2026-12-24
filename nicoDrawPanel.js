@@ -882,9 +882,13 @@ var CSS = `
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.16)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -10px rgba(0,0,0,.26)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:#eeeef1!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.055)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:#f7f7f9!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)!important;}
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;}
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-tint{background:rgba(46,46,50,.5)!important;}
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap{background:rgba(34,34,38,.56)!important;border-top:1px solid rgba(255,255,255,.24)!important;text-shadow:0 1px 3px rgba(0,0,0,.62)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;background:rgba(127,127,127,.1)!important;}
+/* 五张音乐卡片的文字框：日间走「白玻璃 + 深字」，夜间保持原位不动 */
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-frost{background-color:rgba(214,214,222,.34)!important;filter:blur(9px) saturate(155%)!important;-webkit-filter:blur(9px) saturate(155%)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-tint{background:rgba(58,58,64,.12)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap{background:rgba(255,255,255,.3)!important;border-top:0!important;color:#141416!important;text-shadow:0 1px 0 rgba(255,255,255,.5)!important;box-shadow:none!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-cap::after{opacity:.05!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc-ph{color:rgba(58,58,64,.55)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-box{border-top:1px solid #dedee4!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-m-bar::before{background:#dedee4!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark):not(.nico-has-cover) .nico-ig-bar{background:#fff!important;border-bottom:1px solid rgba(0,0,0,.07)!important;}
@@ -927,9 +931,10 @@ var CSS = `
 #Nico-Draw-Panel .nico-mc-cap::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")!important;background-size:120px 120px!important;opacity:.16!important;pointer-events:none!important;z-index:2!important;}
 #Nico-Draw-Panel .nico-mc-txt{position:relative!important;z-index:3!important;display:block!important;width:100%!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc{background:rgba(255,255,255,.1)!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap{background:rgba(24,24,27,.56)!important;border-top:1px solid rgba(255,255,255,.13)!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-mc-tint{background:rgba(18,18,20,.5)!important;}
-#Nico-Draw-Panel.nico-mono-dark .nico-mc-frost{background-color:rgba(90,90,96,.42)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap{background:rgba(20,20,23,.26)!important;border-top:0!important;box-shadow:none!important;text-shadow:0 1px 3px rgba(0,0,0,.6)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-tint{background:rgba(16,16,18,.16)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-frost{background-color:rgba(70,70,76,.3)!important;filter:blur(9px) saturate(135%)!important;-webkit-filter:blur(9px) saturate(135%)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-mc-cap::after{opacity:.08!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-mc-ph{color:rgba(255,255,255,.48)!important;}
 
 /* ===== v1.88.3 点击与滚动优化 ===== */
@@ -10862,7 +10867,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.22",
+    version: "1.88.29",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
