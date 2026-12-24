@@ -4855,15 +4855,28 @@ function nicoNePlOf(p){
 
 function nicoNeRowSong(row){
     if(!row) return null;
-    var sid = row.getAttribute('data-sid');
+    var sid = row.getAttribute('data-sid') || '';
+    var src = row.getAttribute('data-src') || '';
+    var pool = (nicoNeRenderSnap && nicoNeRenderSnap.length) ? nicoNeRenderSnap : nicoNeSongs;
+    var i, s;
     if(sid){
-        for(var i = 0; i < nicoNeSongs.length; i++){
-            if(nicoNeSongs[i] && String(nicoNeSongs[i].id) === sid) return nicoNeSongs[i];
+        /* 先按平台 + id 精确命中：不同平台的数字 id 会撞车，只按 id 认就会「点 A 播 B」 */
+        if(src){
+            for(i = 0; i < pool.length; i++){
+                s = pool[i];
+                if(s && String(s.id) === sid && String(s.src || '') === src) return s;
+            }
+        }
+        for(i = 0; i < pool.length; i++){
+            s = pool[i];
+            if(s && String(s.id) === sid && (!src || !s.src || String(s.src) === src)) return s;
         }
         return null;
     }
-    var k = parseInt(row.getAttribute('data-i'), 10);
-    return (isFinite(k) && nicoNeSongs[k]) ? nicoNeSongs[k] : null;
+    var k = parseInt(row.getAttribute('data-k'), 10);
+    if(!isFinite(k)) k = parseInt(row.getAttribute('data-i'), 10);
+    s = (isFinite(k) && pool[k]) ? pool[k] : null;
+    return s || null;
 }
 function nicoNeTrackSong(arr, row, ti){
     if(!arr) return null;
@@ -4875,15 +4888,17 @@ function nicoNeTrackSong(arr, row, ti){
     }
     return arr[ti] || null;
 }
+var nicoNeRenderSnap = [];
 function nicoNeRenderSongs(){
     var h = [], i, s, sub, badge;
+    nicoNeRenderSnap = nicoNeSongs.slice();
     for(i = 0; i < nicoNeSongs.length; i++){
         s = nicoNeSongs[i];
         sub = nicoNeEsc(s.artist);
         if(s.album) sub += ' · ' + nicoNeEsc(s.album);
         badge = (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '')
             + ((s.cov === 2 || nicoNeBadName(s.name)) ? '<span class="nico-ne-alt">翻唱</span>' : '');
-        h.push('<div class="nico-ne-row" data-i="' + i + '" data-sid="' + nicoNeEsc(String(s.id || '')) + '">'
+        h.push('<div class="nico-ne-row" data-i="' + i + '" data-k="' + i + '" data-src="' + nicoNeEsc(String(s.src || '')) + '" data-sid="' + nicoNeEsc(String(s.id || '')) + '">'
             + (s.pic ? '<img class="nico-ne-cv" src="' + nicoNeEsc(s.pic) + '" loading="lazy" alt="">' : '<div class="nico-ne-cv ph">♪</div>')
             + '<div class="nico-ne-main"><div class="nico-ne-t1"><span class="nico-ne-nm">' + nicoNeEsc(s.name) + '</span>' + badge + '</div>'
             + '<div class="nico-ne-t2"><svg class="nico-ne-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub + '</span></div></div>'
@@ -5074,7 +5089,8 @@ function nicoNeMarkAdded(id){
     var nodes = resDom.querySelectorAll('[data-add]'), i, d, s;
     for(i = 0; i < nodes.length; i++){
         d = nodes[i].getAttribute('data-add');
-        s = nicoNeSongs[parseInt(d, 10)];
+        var pool = (nicoNeRenderSnap && nicoNeRenderSnap.length) ? nicoNeRenderSnap : nicoNeSongs;
+        s = pool[parseInt(d, 10)];
         if(s && String(s.id) === String(id)){
             nodes[i].className = 'nico-ne-add added';
             nodes[i].textContent = '✓';
@@ -10889,7 +10905,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.33",
+    version: "1.88.34",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
