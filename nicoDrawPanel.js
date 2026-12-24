@@ -113,7 +113,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-bar{flex:1!important;height:16px!important;display:flex!important;align-items:center!important;position:relative!important;cursor:pointer!important;touch-action:none;user-select:none;}
 #Nico-Draw-Panel .nico-m-bar::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);border-radius:999px!important;background:var(--m-line,#e4e4e7);}
 #Nico-Draw-Panel .nico-m-fill{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;height:3px!important;border-radius:999px!important;background:var(--m-fg,#0a0a0a)!important;width:0%;pointer-events:none!important;}
-#Nico-Draw-Panel .nico-m-knob{position:absolute!important;top:50%!important;left:0%!important;width:13px!important;height:13px!important;border-radius:0!important;background:var(--m-fg,#0a0a0a)!important;transform:translate(-50%,-50%)!important;box-shadow:none!important;pointer-events:none!important;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;-webkit-mask-size:100% 100%!important;-webkit-mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;mask-position:center!important;transition:transform .15s ease!important;}
+#Nico-Draw-Panel .nico-m-knob{position:absolute!important;top:50%!important;left:0%!important;width:0!important;height:0!important;background:transparent!important;transform:translate(-50%,-50%)!important;box-shadow:none!important;pointer-events:none!important;}
 #Nico-Draw-Panel .nico-m-vol{display:flex!important;align-items:center!important;gap:9px!important;margin:6px 0 10px!important;padding:0!important;}
 #Nico-Draw-Panel .nico-m-vol svg{width:16px!important;height:16px!important;flex:0 0 16px!important;color:var(--m-fg,#0b0b0c)!important;opacity:.62!important;stroke:currentColor!important;fill:none!important;stroke-width:1.6!important;}
 #Nico-Draw-Panel #nico-mu-vol{-webkit-appearance:none!important;appearance:none!important;flex:1!important;height:3px!important;border-radius:999px!important;background:var(--m-line,#e4e4e7)!important;outline:none!important;padding:0!important;margin:0!important;cursor:pointer!important;}
@@ -708,9 +708,9 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-mono-console .nico-m-id #nico-mu-pl-btn{background:rgba(255,255,255,.07)!important;color:#f2f2f4!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id #nico-mu-pl-btn:active{transform:scale(.95)!important;opacity:.75!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id #nico-mu-pl-btn svg{width:19px!important;height:19px!important;flex:0 0 19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
-/* ===== v1.88.30 进度条手柄由圆点改为星形（跟着线条走，不再隐藏） ===== */
+/* ===== 播放进度条只保留内侧轨道条与已播亮条，不画圆点/星星手柄 ===== */
 #Nico-Draw-Panel .nico-m-knob,
-#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{display:block!important;opacity:1!important;}
+#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{display:none!important;width:0!important;height:0!important;opacity:0!important;box-shadow:none!important;}
 #Nico-Draw-Panel .nico-st-v:empty::before{content:"—";color:var(--m-sub,#8a8a8e);font-weight:400;}
 #Nico-Draw-Panel .nico-nav-txt:empty::before{content:"@";color:var(--m-sub,#8a8a8e);font-weight:400;}
 /* ===== v1.62.0 搜索条与识别按钮对齐组件视觉 / 去掉页签按钮 ===== */
@@ -868,7 +868,7 @@ var CSS = `
 
 
 /* ===== v1.87.0 封面全屏铺满（作为 UI 底层背景，不遮挡任何按钮） ===== */
-#Nico-Draw-Panel.nico-has-cover{background-image:var(--nico-cover,none)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;}
+#Nico-Draw-Panel.nico-has-cover{background-image:var(--nico-cover,none)!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;background-origin:border-box!important;background-clip:border-box!important;}
 #Nico-Draw-Panel.nico-has-cover::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.28) 100%);}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover::before{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.46) 42%,rgba(0,0,0,.8) 100%);}
 #Nico-Draw-Panel.nico-has-cover .nico-p-in{background:transparent!important;}
@@ -915,7 +915,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-disc{background:rgba(10,10,10,.46)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-pl{background:rgba(255,255,255,.78)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-pl{background:rgba(9,9,11,.8)!important;}
-#Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;border:0!important;}#Nico-Draw-Panel .nico-mono-stage.has-cover{border:0!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(24,24,27,.56) 0%,rgba(6,6,8,.66) 100%)!important;}
 
 /* ===== v1.88.0 网易云风格音乐卡片（5 张，图片与底部文字均可改） ===== */
@@ -10866,7 +10866,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.31",
+    version: "1.88.32",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
