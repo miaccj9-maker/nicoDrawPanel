@@ -134,7 +134,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-res.show{display:block;}
 #Nico-Draw-Panel .nico-ne-row{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 10px!important;border:1px solid var(--m-line,#ececef)!important;border-radius:14px!important;background:var(--m-bg,#fff)!important;margin:0 0 6px!important;cursor:pointer;transition:border-color .18s,background .18s;}
 #Nico-Draw-Panel .nico-ne-row:last-child{margin-bottom:0!important;}
-#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-sub,#d4d4d8)!important;}
+#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-line,#ececef)!important;}
 #Nico-Draw-Panel .nico-ne-row:active{background:var(--m-fill,#f4f4f5)!important;}
 #Nico-Draw-Panel .nico-ne-cv{width:36px!important;height:36px!important;border-radius:50%!important;object-fit:cover!important;flex-shrink:0!important;background:var(--m-fill,#f4f4f5)!important;border:1px solid var(--m-line,#ececef)!important;}
 #Nico-Draw-Panel .nico-ne-t1{font-size:12.5px!important;font-weight:500!important;color:var(--m-fg,#0b0b0c)!important;}
@@ -214,7 +214,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-danmu-body.open>.nico-danmu-more>.nico-danmu-prow .nico-danmu-sw{margin-left:0!important;}
 #Nico-Draw-Panel .nico-danmu-more .nico-danmu-prow>.nico-danmu-sw{margin-left:auto!important;}
 #Nico-Draw-Panel .nico-ne-row{display:flex!important;align-items:center!important;gap:10px!important;padding:9px 10px!important;border:1px solid var(--m-line,#ececef)!important;border-radius:14px!important;background:var(--m-bg,#fff)!important;margin:0 0 6px!important;cursor:pointer!important;transition:border-color .18s,background .18s,box-shadow .18s!important;}
-#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-sub,#d4d4d8)!important;}
+#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-line,#ececef)!important;}
 #Nico-Draw-Panel .nico-ne-row .nico-ne-cv{width:36px!important;height:36px!important;min-width:36px!important;border-radius:50%!important;object-fit:cover!important;border:1px solid rgba(127,127,127,.24)!important;background:var(--m-fill,#f4f4f5)!important;display:flex!important;align-items:center!important;justify-content:center!important;color:var(--m-fg,#0b0b0c)!important;font-size:13px!important;flex:0 0 36px!important;}
 #Nico-Draw-Panel .nico-ne-main{flex:1!important;min-width:0!important;display:block!important;}
 #Nico-Draw-Panel .nico-ne-t1{display:flex!important;align-items:center!important;gap:4px!important;font-size:13px!important;font-weight:500!important;letter-spacing:-.1px!important;line-height:1.3!important;color:var(--m-fg,#0b0b0c)!important;min-width:0!important;}
@@ -915,7 +915,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-disc{background:rgba(10,10,10,.46)!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-pl{background:rgba(255,255,255,.78)!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-pl{background:rgba(9,9,11,.8)!important;}
-#Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(28,28,30,.5) 0%,rgba(9,9,11,.58) 100%)!important;border:0!important;}#Nico-Draw-Panel .nico-mono-stage.has-cover{border:0!important;}
+#Nico-Draw-Panel.nico-has-cover .nico-mono-stage{background:transparent!important;border:0!important;}#Nico-Draw-Panel.nico-mono-stage.has-cover{background:transparent!important;border:0!important;}#Nico-Draw-Panel .nico-mono-stage.has-cover .nico-stage-cover{top:-1px!important;left:-1px!important;right:-1px!important;bottom:-1px!important;width:calc(100% + 2px)!important;height:calc(100% + 2px)!important;}#Nico-Draw-Panel .nico-mono-stage.has-cover{border:0!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-stage{background:linear-gradient(155deg,rgba(24,24,27,.56) 0%,rgba(6,6,8,.66) 100%)!important;}
 
 /* ===== v1.88.0 网易云风格音乐卡片（5 张，图片与底部文字均可改） ===== */
@@ -1013,6 +1013,13 @@ var CSS = `
 /* 没有背景图时把玻璃调浓，纯白底上也要有层次、字也压得住 */
 #Nico-Draw-Panel:not(.nico-has-cover):not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:rgba(255,255,255,.58)!important;}
 #Nico-Draw-Panel:not(.nico-has-cover):not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:rgba(255,255,255,.66)!important;}
+/* ===== v1.88.33 歌曲列表：深色描边一律不出现，选中只做轻微放大 ===== */
+#Nico-Draw-Panel .nico-ne-row{border-color:var(--m-line,#ececef)!important;outline:0!important;}
+#Nico-Draw-Panel .nico-ne-row:hover{border-color:var(--m-line,#ececef)!important;}
+#Nico-Draw-Panel .nico-ne-row.nico-ne-cur{border-color:transparent!important;transform:scale(1.025)!important;z-index:2!important;position:relative!important;box-shadow:0 3px 12px -6px rgba(0,0,0,.22)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-ne-row.nico-ne-cur{box-shadow:0 3px 12px -6px rgba(0,0,0,.14)!important;}
+#Nico-Draw-Panel.nico-mono-dark .nico-ne-row.nico-ne-cur{box-shadow:0 3px 12px -6px rgba(0,0,0,.5)!important;}
+
 `;
 
 
@@ -5083,6 +5090,19 @@ function nicoNeMarkAdded(id){
     }
 }
 
+var nicoNeCurSid = '';
+/* 正在播放的那一行：不画深色边框，只轻微放大来区分（重渲染后靠 sid 重新认领） */
+function nicoNeMarkCur(){
+    try{
+        var sid = String(nicoNeCurSid || (playlist[cIdx] && playlist[cIdx].sid) || '');
+        var rows = panel.querySelectorAll('.nico-ne-row[data-sid]');
+        for(var i = 0; i < rows.length; i++){
+            var hit = !!sid && rows[i].getAttribute('data-sid') === sid;
+            if(hit) rows[i].classList.add('nico-ne-cur');
+            else rows[i].classList.remove('nico-ne-cur');
+        }
+    }catch(e){}
+}
 function nicoNePlayItem(s, rowEl, wantCache, ctxList){
     if(!s || !s.id) return;
     if(nicoNeBusy[s.id]) return;
@@ -5120,6 +5140,8 @@ function nicoNePlayItem(s, rowEl, wantCache, ctxList){
         loadP();
         try{ pPlay(); }catch(e){}
         nicoNeMarkAdded(s.id);
+        nicoNeCurSid = String(s.id || '');
+        nicoNeMarkCur();
         if(wantCache) nicoAuQueue(s.id, u, s.dur || 0, s.name);
     });
 }
@@ -5447,6 +5469,7 @@ function nicoNePaint(body, keepScroll){
     resDom.innerHTML = nicoNeHeadHtml() + (body || "");
     resDom.scrollTop = st;
     resDom.classList.add("show");
+    try{ nicoNeMarkCur(); }catch(e){}
 }
 function nicoNeBadName(x){
     return /翻唱|翻自|cover|伴奏|纯音乐|instrumental|karaoke|remix|现场|片段|剪辑|加速|降调|铃声|盗版|ai翻|钢琴|吉他|演奏|女声|男声|童声|dj|原唱|游戏|关卡|8bit|电音|翻奏|改编|串烧|合集/i.test(String(x || ''));
@@ -10866,7 +10889,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.32",
+    version: "1.88.33",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
