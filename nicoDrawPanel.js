@@ -304,7 +304,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-ne-top-pill>svg{stroke:var(--m-sub,#71717a)!important;}
 #Nico-Draw-Panel .nico-ne-top-ico{margin-left:0!important;}
 #Nico-Draw-Panel .nico-ne-top>.nico-ne-top-ico:nth-of-type(1){margin-left:auto!important;}
-#Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:100vw;}
+#Nico-Draw-Panel{position:fixed;top:0;bottom:0;left:50%;transform:translate3d(-50%,-100%,0);z-index:9999!important;background:var(--SmartThemeBlurTintColor,#FFF)!important;color:var(--SmartThemeBodyColor,#000);width:100%;max-width:450px;height:100vh;height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,sans-serif;box-shadow:0 2px 14px rgba(0,0,0,0.16);transition:transform .3s cubic-bezier(.25,.8,.25,1);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;contain:content;box-sizing:border-box;max-width:min(var(--sheldWidth, 50vw), 100vw);}
 #Nico-Draw-Panel.is-open{transform:translate3d(-50%,0,0);}
 @media(max-width:768px){#Nico-Draw-Panel{max-width:100%;left:0;box-shadow:none;transform:translate3d(0,-100%,0);}#Nico-Draw-Panel.is-open{transform:translate3d(0,0,0);}}
 .nico-p-in{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;scrollbar-color:transparent transparent;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
@@ -1782,7 +1782,7 @@ try{
 
 
 try{
-    setTimeout(function(){ nicoPinBand(); nicoPageGuard(); }, 700);
+    setTimeout(function(){ nicoPinBand(); nicoPageGuard(); nicoSyncPanelWidth(); }, 700);
     setTimeout(function(){ nicoPinBand(); nicoPageGuard(); nicoAuditOnce(); }, 2600);
     window.addEventListener('orientationchange', function(){
         setTimeout(function(){ applyLyricStyle(); nicoPageGuard(); }, 350);
@@ -1806,6 +1806,23 @@ try{
 var sY=0, sX=0, isT=false, isM=false, ticking=false;
 
 var NICO_TOP_HOT=60;
+var nicoWidAt=0;
+function nicoSyncPanelWidth(){
+    try{
+        if(!panel) return;
+        if(window.innerWidth <= 768){ panel.style.maxWidth=''; return; }
+        var c=document.querySelector('#chat');
+        var w=c?Math.round(c.getBoundingClientRect().width):0;
+        if(w>120 && w<=window.innerWidth) panel.style.maxWidth=w+'px';
+        else panel.style.maxWidth='';
+    }catch(e){}
+}
+window.addEventListener('resize', function(){
+    var t=Date.now();
+    if(t-nicoWidAt<150) return;
+    nicoWidAt=t;
+    nicoSyncPanelWidth();
+}, {passive:true});
 var handlers = {
     ts: function(e){ try{ sY=e.touches[0].clientY; sX=e.touches[0].clientX; }catch(_e){ return; } isT=sY<=NICO_TOP_HOT; },
     tm: function(e){
@@ -1815,7 +1832,7 @@ var handlers = {
           try{
             var cY=e.touches[0].clientY, cX=e.touches[0].clientX;
             if(cY-sY>30 && Math.abs(cY-sY)>Math.abs(cX-sX)) {
-              panel.classList.add('is-open'); isT=false;
+              panel.classList.add('is-open'); isT=false; nicoSyncPanelWidth();
             }
           }catch(_e){}
           ticking = false;
@@ -1829,7 +1846,7 @@ var handlers = {
       if(!ticking) {
         window.requestAnimationFrame(function(){
           if(e.clientY-sY>30 && Math.abs(e.clientY-sY)>Math.abs(e.clientX-sX)) {
-            panel.classList.add('is-open'); isT=false; isM=false;
+            panel.classList.add('is-open'); isT=false; nicoSyncPanelWidth(); isM=false;
           }
           ticking = false;
         });
@@ -10930,7 +10947,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.35",
+    version: "1.88.36",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
