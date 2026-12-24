@@ -40,7 +40,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2.5px!important;box-sizing:border-box!important;background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 0 0 2.5px rgba(0,0,0,.07),0 6px 16px rgba(0,0,0,.14)!important;cursor:pointer;}
+#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2px!important;box-sizing:border-box!important;background:rgba(255,255,255,.20)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 6px 16px -6px rgba(0,0,0,.18)!important;cursor:pointer;}
 #Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:0!important;outline:0!important;object-fit:cover!important;background:transparent!important;display:block;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
@@ -851,7 +851,7 @@ var CSS = `
 /* ===== v1.83.0 主题按钮缩成毛玻璃信息点 / v1.84.0 资料栏英文版 / v1.85.0 切歌跟随当前界面 ===== */
 #Nico-Draw-Panel .nico-st-l{font-size:12px!important;letter-spacing:0!important;font-weight:400!important;text-transform:none!important;color:var(--m-sub,#8a8a8e)!important;}
 #Nico-Draw-Panel .nico-av-bx{position:relative!important;}
-#Nico-Draw-Panel .nico-av-bx .nico-theme-btn{position:absolute!important;left:auto!important;top:auto!important;right:-2px!important;bottom:-2px!important;transform:none!important;width:24px!important;height:24px!important;min-width:24px!important;border-radius:50%!important;clip-path:circle(50%)!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(14,14,16,.52)!important;backdrop-filter:blur(14px) saturate(170%)!important;-webkit-backdrop-filter:blur(14px) saturate(170%)!important;box-shadow:0 2px 7px rgba(0,0,0,.32)!important;opacity:1!important;z-index:7!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-av-bx .nico-theme-btn{position:absolute!important;left:auto!important;top:auto!important;right:-2px!important;bottom:-2px!important;transform:none!important;width:24px!important;height:24px!important;min-width:24px!important;border-radius:50%!important;clip-path:circle(50%)!important;overflow:hidden!important;border:0!important;background:rgba(14,14,16,.52)!important;backdrop-filter:blur(14px) saturate(170%)!important;-webkit-backdrop-filter:blur(14px) saturate(170%)!important;box-shadow:0 2px 7px rgba(0,0,0,.32)!important;opacity:1!important;z-index:7!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;cursor:pointer!important;}
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn:hover{background:rgba(14,14,16,.68)!important;}
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn:active{transform:scale(.88)!important;}
 #Nico-Draw-Panel .nico-av-bx .nico-theme-btn svg{width:15px!important;height:15px!important;display:block!important;fill:#ffffff!important;stroke:none!important;color:#ffffff!important;}
@@ -879,7 +879,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
 /* ===== v1.88.7 daylight polish: edges / depth / contrast (dark untouched) ===== */
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.52),0 0 0 2.5px rgba(0,0,0,.07),0 6px 18px -6px rgba(0,0,0,.22)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.62),0 6px 18px -8px rgba(0,0,0,.20)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:#eeeef1!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.055)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:#f7f7f9!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;}
@@ -1285,6 +1285,22 @@ var nicoPstInEl = panel.querySelector('#nico-pst-in');
 var nicoPstSubEl = panel.querySelector('#nico-pst-sub');
 var NICO_PST_KEY = 'presets';
 var NICO_PST_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180'];
+/* 装扮类的 localStorage 全都要进方案：以前只写死了五个键，收藏、本地歌单、弹幕配色这些一换方案就丢。
+   排除的是跟「装扮」无关、或换机器必须保留的：重置标记、网易云 cookie、API 地址、云同步开关。 */
+var NICO_PST_LS_SKIP = ['nico-reset-171','nico-ncm-cookie','nico-api-id','nico-api-music','nico-cloud','nico-presets'];
+function nicoPstLsKeys(){
+    var out = [], i, k;
+    try{
+        for(i = 0; i < localStorage.length; i++){
+            k = localStorage.key(i);
+            if(!k || k.indexOf('nico-') !== 0) continue;
+            if(NICO_PST_LS_SKIP.indexOf(k) >= 0) continue;
+            out.push(k);
+        }
+    }catch(e){}
+    if(!out.length) out = NICO_PST_LS.slice();
+    return out;
+}
 var nicoPstCache = null;
 
 function nicoPstReadStore(db, st){
@@ -1311,9 +1327,9 @@ function nicoPstReadStore(db, st){
 }
 function nicoPstSnapshot(){
     return nicoDB().then(function(db){
-        var out = { v: 1, at: Date.now(), profile: [], images: [], gallery: [], ls: {} };
+        var out = { v: 1, at: Date.now(), profile: [], images: [], gallery: [], playlists: [], ls: {} };
         var bad = false;
-        return ['profile','images','gallery'].reduce(function(chain, st){
+        return ['profile','images','gallery','playlists'].reduce(function(chain, st){
             return chain.then(function(){
                 return nicoPstReadStore(db, st).then(function(arr){
                     if(!arr){ bad = true; out[st] = []; }
@@ -1322,8 +1338,9 @@ function nicoPstSnapshot(){
             });
         }, Promise.resolve()).then(function(){
             if(bad) return null;
-            for(var i = 0; i < NICO_PST_LS.length; i++){
-                var k = NICO_PST_LS[i];
+            var lsKeys = nicoPstLsKeys();
+            for(var i = 0; i < lsKeys.length; i++){
+                var k = lsKeys[i];
                 try{ var v = localStorage.getItem(k); if(v !== null) out.ls[k] = v; }catch(e){}
             }
             return out;
@@ -1334,7 +1351,7 @@ function nicoPstBytes(data){
     var n = 0;
     if(!data) return 0;
     try{
-        ['profile','images','gallery'].forEach(function(st){
+        ['profile','images','gallery','playlists'].forEach(function(st){
             (data[st] || []).forEach(function(it){
                 var v = it && it.v;
                 if(typeof v === 'string') n += v.length;
@@ -1385,7 +1402,7 @@ function nicoPstShrinkItem(v, maxEdge, q){
 }
 function nicoPstShrink(data, maxEdge, q){
     if(!data) return Promise.resolve(data);
-    return ['profile','images','gallery'].reduce(function(chain, st){
+    return ['profile','images','gallery','playlists'].reduce(function(chain, st){
         return chain.then(function(){
             return (data[st] || []).reduce(function(c2, it){
                 return c2.then(function(){
@@ -1398,14 +1415,17 @@ function nicoPstShrink(data, maxEdge, q){
 function nicoPstRestore(data){
     if(!data) return Promise.resolve(false);
     return nicoDB().then(function(db){
-        var order = ['profile','images','gallery'];
+        var order = ['profile','images','gallery','playlists'];
         return order.reduce(function(chain, st){
             return chain.then(function(){
                 return new Promise(function(res){
                     try{
                         var tx = db.transaction(st, 'readwrite');
                         var osA = tx.objectStore(st);
-                        var arr = data[st] || [];
+                        /* 老方案里没带这个库（例如 v1.88.25 之前的方案没有 playlists）：
+                           保持现有内容不动，绝不能按空数组清库，否则一套旧方案就把歌单洗了 */
+                        var arr = Array.isArray(data[st]) ? data[st] : null;
+                        if(!arr){ res(); return; }
                         if(st === 'profile'){
                             /* 只替换装扮相关的键，方案清单本身要留着，否则切一次就自杀了 */
                             var kq = osA.getAllKeys();
@@ -1554,6 +1574,25 @@ function nicoPstRepaintAll(){
             }catch(e){}
             try{ if(typeof nicoLoadGallery === 'function') nicoLoadGallery(); }catch(e){}
             try{ if(typeof nicoGalPaintName === 'function') nicoGalPaintName(); }catch(e){}
+            /* 音乐卡片五张图、角色歌单/我的歌单、收藏：也都是「能改的东西」，切方案时一起重绘 */
+            try{
+                nicoProfileGet('mcards').then(function(arr){
+                    nicoMcards = nicoMcardsNorm(arr);
+                    try{ nicoMcardsPaint(); }catch(e){}
+                }).catch(function(){});
+            }catch(e){}
+            try{
+                var _fr = localStorage.getItem('nico-favs');
+                if(_fr){ var _fo = JSON.parse(_fr); if(Array.isArray(_fo)) nicoFavs = _fo; }
+            }catch(e){}
+            try{
+                if(typeof nicoPLLoad === 'function'){
+                    nicoPLLoad().then(function(){
+                        try{ nicoRenderChars(); }catch(e){}
+                        try{ nicoRenderCustoms(); }catch(e){}
+                    }, function(){});
+                }
+            }catch(e){}
             setTimeout(function(){ try{ nicoMonoScheme(); }catch(e){} res(true); }, 300);
         }catch(e){ res(false); }
     });
