@@ -40,8 +40,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2px!important;background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 0 0 2.5px rgba(0,0,0,.07),0 6px 16px rgba(0,0,0,.14)!important;cursor:pointer;}
-#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:1.5px solid var(--m-bg,#fff)!important;object-fit:cover!important;background:var(--m-fill,#f4f4f5)!important;display:block;}
+#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2.5px!important;box-sizing:border-box!important;background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 0 0 2.5px rgba(0,0,0,.07),0 6px 16px rgba(0,0,0,.14)!important;cursor:pointer;}
+#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:0!important;outline:0!important;object-fit:cover!important;background:transparent!important;display:block;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
 #Nico-Draw-Panel .nico-st-v{font-size:16px!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.3px!important;color:var(--m-fg,#0b0b0c)!important;font-variant-numeric:tabular-nums!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
@@ -508,7 +508,7 @@ var CSS = `
 .nico-d-br{width:36px;height:4px;border-radius:4px;background:var(--SmartThemeBorderColor,rgba(0,0,0,0.12));}
 #Nico-Draw-Panel.nico-theme-reset{background:#ffffff!important;color:#111111!important;}
 #Nico-Draw-Panel.nico-theme-reset .nico-nav{border-bottom-color:#e5e5e5;}
-#Nico-Draw-Panel.nico-theme-reset .nico-av-in{background:#fafafa;border-color:#ffffff;}
+#Nico-Draw-Panel.nico-theme-reset .nico-av-in{background:transparent!important;border:0!important;}
 #Nico-Draw-Panel.nico-theme-reset .nico-st-l{color:#111111;opacity:.62;}
 #Nico-Draw-Panel.nico-theme-reset .nico-s-rng{border-color:#e5e5e5;background:#f5f5f7;}
 #Nico-Draw-Panel.nico-theme-reset .nico-s-in{background:#fafafa;}
