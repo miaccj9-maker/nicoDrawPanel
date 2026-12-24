@@ -1362,6 +1362,8 @@ function nicoPstReadStore(db, st){
                 var ks = kq.result || [], vs = vq.result || [], out = [];
                 for(var i = 0; i < ks.length; i++){
                     if(st === 'profile' && String(ks[i]) === NICO_PST_KEY) continue;
+                    /* 每套方案自己的数据键不进快照：否则每存一套都会把其它几套的整包再抄一遍，越存越慢 */
+                    if(st === 'profile' && String(ks[i]).indexOf('pst:') === 0) continue;
                     out.push({ k: ks[i], v: vs[i] });
                 }
                 fin(out);
@@ -1479,6 +1481,7 @@ function nicoPstRestore(data){
                             kq.onsuccess = function(){
                                 (kq.result || []).forEach(function(k){
                                     if(String(k) === NICO_PST_KEY) return;
+                                    if(String(k).indexOf('pst:') === 0) return;
                                     try{ osA.delete(k); }catch(e){}
                                 });
                                 for(var i = 0; i < arr.length; i++){ try{ osA.put(arr[i].v, arr[i].k); }catch(e){} }
@@ -1491,7 +1494,7 @@ function nicoPstRestore(data){
                         tx.onerror = function(){ failed.push(st); res(); };
                         tx.onabort = function(){ failed.push(st); res(); };
                     }catch(e){ failed.push(st); res(); }
-                });
+                }).then(function(){ return new Promise(function(r){ setTimeout(r, 0); }); });
             });
         }, Promise.resolve()).then(function(){
             var ls = data.ls || {};
@@ -1504,6 +1507,23 @@ function nicoPstRestore(data){
 function nicoPstLoad(){
     return nicoProfileGet(NICO_PST_KEY).then(function(v){
         if(!v || !Array.isArray(v.list)) v = { v: 1, list: [], cur: '' };
+        var legacy = false;
+        (v.list || []).forEach(function(it){ if(it && it.data) legacy = true; });
+        if(legacy){
+            /* 老版本把每套方案的整包数据都塞在同一个键里，于是每切一次都要重写几 MB、
+               酒馆正在生成时就卡在这一下。这里就地拆成「小索引 + 每套一个数据键」。 */
+            var jobs = (v.list || []).map(function(it){
+                if(!it || !it.data) return Promise.resolve();
+                nicoPstDataCache[String(it.id)] = it.data;
+                return nicoProfileSet(nicoPstDataKey(it.id), it.data).catch(function(){});
+            });
+            return Promise.all(jobs).then(function(){
+                var stripped = nicoPstStrip(v);
+                nicoPstCache = stripped;
+                nicoPstPersist(stripped).catch(function(){});
+                return stripped;
+            });
+        }
         nicoPstCache = v;
         return v;
     }).catch(function(){
@@ -1511,7 +1531,35 @@ function nicoPstLoad(){
         return nicoPstCache;
     });
 }
-function nicoPstPersist(state){ return nicoProfileSet(NICO_PST_KEY, state); }
+var nicoPstDataCache = {};
+function nicoPstStrip(state){
+    var c = { v: 2, cur: (state && state.cur) || '', list: [] };
+    ((state && state.list) || []).forEach(function(it){
+        if(!it) return;
+        var b = it.bytes;
+        if(typeof b !== 'number'){ try{ b = it.data ? nicoPstBytes(it.data) : 0; }catch(e){ b = 0; } }
+        c.list.push({ id: it.id, name: it.name, at: it.at, bytes: b });
+    });
+    return c;
+}
+function nicoPstPersist(state){ return nicoProfileSet(NICO_PST_KEY, nicoPstStrip(state)); }
+function nicoPstDataKey(id){ return 'pst:' + String(id); }
+function nicoPstGetData(id){
+    var k = String(id);
+    if(nicoPstDataCache[k]) return Promise.resolve(nicoPstDataCache[k]);
+    return nicoProfileGet(nicoPstDataKey(k)).then(function(d){
+        if(d) nicoPstDataCache[k] = d;
+        return d || null;
+    }).catch(function(){ return null; });
+}
+function nicoPstPutData(id, data){
+    nicoPstDataCache[String(id)] = data;
+    return nicoProfileSet(nicoPstDataKey(id), data);
+}
+function nicoPstDropData(id){
+    delete nicoPstDataCache[String(id)];
+    return nicoProfileDrop(nicoPstDataKey(id));
+}
 function nicoPstWhen(ts){
     try{
         var d = new Date(ts || Date.now());
@@ -1593,39 +1641,40 @@ function nicoPstApply(id){
     for(var i = 0; i < (st.list || []).length; i++){ if(st.list[i] && String(st.list[i].id) === String(id)){ it = st.list[i]; break; } }
     if(!it) return;
     if(nicoPstBusy()){ nicoShowToast('这一轮回复结束再切换方案'); return; }
-    nicoShowToast('正在切换到「' + (it.name || '方案') + '」…');
-    /* 先就地生效：拿快照里的资料对象与本地键直接贴到界面上，
-       不等 IndexedDB 写完。写库慢或失败时，至少肉眼能看到切换。 */
-    try{
-        var _prof = null, _pa = (it.data && it.data.profile) || [];
-        for(var _i = 0; _i < _pa.length; _i++){
-            if(_pa[_i] && String(_pa[_i].k) === 'profile'){ _prof = _pa[_i].v; break; }
-        }
-        if(_prof){
-            try{ if(typeof _prof === 'string') _prof = JSON.parse(_prof); }catch(_e){}
-            try{ nicoApplyProfile(_prof); }catch(_e){}
-        }
-    }catch(e){}
-    try{
-        var _ls = (it.data && it.data.ls) || {};
-        Object.keys(_ls).forEach(function(k){ try{ localStorage.setItem(k, _ls[k]); }catch(e){} });
-    }catch(e){}
-    nicoPstRestore(it.data).then(function(rs){
-        st.cur = it.id;
-        nicoPstCache = st;
-        nicoPstRender();
-        return nicoPstPersist(st).then(function(){ return rs; }, function(){ return rs; });
-    }).then(function(rs){
-        /* 之前这里直接 location.reload()，手机上一刷新就像“点了没反应”。
-           改成原地把头像、背景、ID、快拍、相册重新读一遍贴回去。 */
-        return nicoPstRepaintAll().then(function(){ return rs; });
-    }).then(function(rs){
-        var nm = it.name || '方案';
-        if(rs && rs.fail && rs.fail.length){
-            nicoShowToast('已切到「' + nm + '」，但 ' + rs.fail.slice(0, 2).join(' / ') + ' 没写成（空间可能不够）');
-        }else{
-            nicoShowToast('已切换到「' + nm + '」');
-        }
+    var nm = it.name || '方案';
+    nicoShowToast('正在切换到「' + nm + '」…');
+    nicoPstGetData(it.id).then(function(dat){
+        if(!dat){ nicoShowToast('这套方案的数据不见了，重新保存一次'); return; }
+        /* 先就地生效：拿快照里的资料对象与本地键直接贴到界面上，不等 IndexedDB 写完 */
+        try{
+            var _prof = null, _pa = (dat.profile || []);
+            for(var _i = 0; _i < _pa.length; _i++){
+                if(_pa[_i] && String(_pa[_i].k) === 'profile'){ _prof = _pa[_i].v; break; }
+            }
+            if(_prof){
+                try{ if(typeof _prof === 'string') _prof = JSON.parse(_prof); }catch(_e){}
+                try{ nicoApplyProfile(_prof); }catch(_e){}
+            }
+        }catch(e){}
+        try{
+            var _ls = dat.ls || {};
+            Object.keys(_ls).forEach(function(k){ try{ localStorage.setItem(k, _ls[k]); }catch(e){} });
+        }catch(e){}
+        return nicoPstRestore(dat).then(function(rs){
+            st.cur = it.id;
+            nicoPstCache = st;
+            nicoPstRender();
+            return nicoPstPersist(st).then(function(){ return rs; }, function(){ return rs; });
+        }).then(function(rs){
+            /* 原地把头像、背景、ID、快拍、相册重新读一遍贴回去，不刷新页面 */
+            return nicoPstRepaintAll().then(function(){ return rs; });
+        }).then(function(rs){
+            if(rs && rs.fail && rs.fail.length){
+                nicoShowToast('已切到「' + nm + '」，但 ' + rs.fail.slice(0, 2).join(' / ') + ' 没写成（空间可能不够）');
+            }else{
+                nicoShowToast('已切换到「' + nm + '」');
+            }
+        });
     }).catch(function(e){
         console.warn('[nico-pst] 切换方案失败', e);
         nicoShowToast('切换出错，已尽量就地生效');
@@ -1635,6 +1684,15 @@ function nicoPstRepaintAll(){
     return new Promise(function(res){
         try{
             nicoReloadProfile();
+            /* 相册 / 五张卡片 / 歌单这些要读图片、解图，酒馆正在流式输出时一坨放在同一帧里会顶住文字。
+               先让当前这帧画完，再把这些重绘挪到下一帧去做。 */
+            setTimeout(function(){ nicoPstRepaintRest(); }, 0);
+            setTimeout(function(){ try{ nicoMonoScheme(); }catch(e){} res(true); }, 300);
+        }catch(e){ res(false); }
+    });
+}
+function nicoPstRepaintRest(){
+        try{
             try{
                 nicoProfileGet('quickpics').then(function(arr){
                     if(!arr || !arr.length) return;
@@ -1664,9 +1722,7 @@ function nicoPstRepaintAll(){
                     }, function(){});
                 }
             }catch(e){}
-            setTimeout(function(){ try{ nicoMonoScheme(); }catch(e){} res(true); }, 300);
-        }catch(e){ res(false); }
-    });
+        }catch(e){}
 }
 function nicoPstFreeAudio(){
     return nicoDB().then(function(db){
@@ -1700,25 +1756,28 @@ function nicoPstSaveCurrent(name){
             return nicoPstLoad().then(function(st){
                 var nm = nm0 || ('方案 ' + ((st.list || []).length + 1));
                 var id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
-                var item = { id: id, name: nm.slice(0, 24), at: Date.now(), data: d2 };
-                var write = function(){
-                    var base = (st.list || []).slice();
-                    st.list = [item].concat(base.filter(function(x){ return x && String(x.id) !== id; }));
-                    if(st.list.length > 6) st.list.length = 6;
-                    st.cur = id;
-                    return nicoPstPersist(st).catch(function(e){ st.list = base; throw e; });
+                var item = { id: id, name: nm.slice(0, 24), at: Date.now(), bytes: nicoPstBytes(d2) };
+                var put = function(data){
+                    /* 数据单独一个键：以后切换方案只改索引，不会每次重写整包 */
+                    return nicoPstPutData(id, data).then(function(){
+                        var base = (st.list || []).slice();
+                        st.list = [{ id: id, name: item.name, at: item.at, bytes: nicoPstBytes(data) }].concat(base.filter(function(x){ return x && String(x.id) !== id; }));
+                        if(st.list.length > 6) st.list.length = 6;
+                        st.cur = id;
+                        return nicoPstPersist(st).catch(function(e){ st.list = base; throw e; });
+                    });
                 };
-                return write().catch(function(e){
+                return put(d2).catch(function(e){
                     var en = String((e && (e.name || e.message)) || '');
                     if(en.indexOf('Quota') >= 0 || en.indexOf('quota') >= 0){
-                        return nicoPstShrink(d2, 1200, 0.7).then(function(d3){ item.data = d3; return write(); });
+                        return nicoPstShrink(d2, 1200, 0.7).then(function(d3){ return put(d3); });
                     }
                     throw e;
                 }).then(function(){
                     nicoPstCache = st;
                     if(nicoPstInEl) nicoPstInEl.value = '';
                     nicoPstRender();
-                    var mb = Math.round(nicoPstBytes(item.data) / 1048576 * 10) / 10;
+                    var mb = Math.round(nicoPstBytes(nicoPstDataCache[String(id)] || d2) / 1048576 * 10) / 10;
                     nicoShowToast('已保存「' + nm + '」' + (mb >= 0.1 ? (' · ' + mb + 'MB') : '') + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
                 });
             });
@@ -1744,6 +1803,7 @@ function nicoPstDelete(id){
     if(String(st.cur) === String(id)) st.cur = '';
     nicoPstCache = st;
     nicoPstPersist(st).then(function(){
+        nicoPstDropData(id);
         nicoPstRender();
         nicoShowToast('已删除这套方案');
     }).catch(function(){ nicoShowToast('删除失败，稍后再试'); });
@@ -8243,6 +8303,20 @@ var nicoProfileEls = {
     cover: panel.querySelector('.nico-cover-in'),
     link: panel.querySelector('.nico-bio-link-t')
 };
+function nicoProfileDrop(key){
+    return nicoDB().then(function(db){
+        return new Promise(function(res){
+            try{
+                var tx = db.transaction('profile', 'readwrite');
+                tx.objectStore('profile').delete(key);
+                tx.oncomplete = function(){ res(true); };
+                tx.onerror = function(){ res(false); };
+                tx.onabort = function(){ res(false); };
+            }catch(e){ res(false); }
+        });
+    }).catch(function(){ return false; });
+}
+
 function nicoSaveProfile(){
     var p = {
         posts: nicoProfileEls.posts ? nicoProfileEls.posts.textContent : '',
@@ -10951,7 +11025,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.38",
+    version: "1.88.39",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
