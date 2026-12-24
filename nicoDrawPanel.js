@@ -943,7 +943,9 @@ var CSS = `
 #Nico-Draw-Panel .nico-mcards{contain:layout style;}
 
 /* ===== v1.88.17 美化方案：点 IG 顶栏那个下拉箭头弹出，居中，跟随深浅主题 ===== */
-#Nico-Draw-Panel .nico-ig-cv{cursor:pointer!important;touch-action:manipulation!important;}
+#Nico-Draw-Panel .nico-ig-cv{cursor:pointer!important;touch-action:manipulation!important;padding:9px!important;margin:-9px!important;box-sizing:content-box!important;pointer-events:auto!important;}
+#Nico-Draw-Panel .nico-ig-bar .nico-ig-id:empty{display:inline-block!important;min-width:46px!important;min-height:22px!important;cursor:text!important;}
+#Nico-Draw-Panel .nico-ig-bar .nico-ig-id[contenteditable="true"]{cursor:text!important;}
 #nico-pst-mask{position:fixed!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:22px!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;inset:0!important;overflow:visible!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif!important;-webkit-tap-highlight-color:transparent!important;}
 #nico-pst-mask:not([open]){display:none!important;}
 #nico-pst-mask[hidden]{display:none!important;}
@@ -1522,16 +1524,38 @@ function nicoPstApply(id){
     for(var i = 0; i < (st.list || []).length; i++){ if(st.list[i] && String(st.list[i].id) === String(id)){ it = st.list[i]; break; } }
     if(!it) return;
     if(nicoPstBusy()){ nicoShowToast('这一轮回复结束再切换方案'); return; }
-    if(it.id === st.cur){ nicoShowToast('这个方案正在使用中'); return; }
     nicoShowToast('正在切换到「' + (it.name || '方案') + '」…');
     nicoPstRestore(it.data).then(function(){
         st.cur = it.id;
+        nicoPstCache = st;
         return nicoPstPersist(st);
     }).then(function(){
         nicoPstRender();
-        setTimeout(function(){ try{ location.reload(); }catch(e){} }, 420);
+        /* 之前这里直接 location.reload()，手机上一刷新就像“点了没反应”。
+           改成原地把头像、背景、ID、快拍、相册重新读一遍贴回去，肉眼立刻能看到变化。 */
+        return nicoPstRepaintAll();
+    }).then(function(){
+        nicoShowToast('已切换到「' + (it.name || '方案') + '」');
     }).catch(function(){
         nicoShowToast('切换失败，可能是存储空间不够');
+    });
+}
+function nicoPstRepaintAll(){
+    return new Promise(function(res){
+        try{
+            nicoReloadProfile();
+            try{
+                nicoProfileGet('quickpics').then(function(arr){
+                    if(!arr || !arr.length) return;
+                    for(var qi = 0; qi < nicoQuickImgs.length && qi < arr.length; qi++){
+                        if(arr[qi] && arr[qi].indexOf('data:') === 0) nicoQuickImgs[qi].src = arr[qi];
+                    }
+                }).catch(function(){});
+            }catch(e){}
+            try{ if(typeof nicoLoadGallery === 'function') nicoLoadGallery(); }catch(e){}
+            try{ if(typeof nicoGalPaintName === 'function') nicoGalPaintName(); }catch(e){}
+            setTimeout(function(){ try{ nicoMonoScheme(); }catch(e){} res(true); }, 300);
+        }catch(e){ res(false); }
     });
 }
 function nicoPstFreeAudio(){
@@ -1555,7 +1579,9 @@ function nicoPstSaveCurrent(name){
     var t0 = Date.now();
     nicoShowToast('正在读取当前装扮…');
     var guard = new Promise(function(res){ setTimeout(function(){ res('__timeout__'); }, 15000); });
-    Promise.race([nicoPstSnapshot(), guard]).then(function(data){
+    /* 先把面板上的头像/背景/ID 写进库里，再抓快照 —— 否则刚换的图没落库，方案里就是旧的 */
+    nicoSaveProfileP().then(function(){ return null; }, function(){ return null; })
+    .then(function(){ return Promise.race([nicoPstSnapshot(), guard]); }).then(function(data){
         if(data === '__timeout__'){ nicoShowToast('读取装扮超时，先关掉其它酒馆页面再试'); return; }
         if(!data){ nicoShowToast('读取装扮失败，刷新页面后再试'); return; }
         var bytes = nicoPstBytes(data);
@@ -8071,9 +8097,14 @@ function nicoSaveProfile(){
         link: nicoProfileEls.link ? (nicoProfileEls.link.textContent || '') : ''
     };
     try{ localStorage.setItem('nico-prof-v171', JSON.stringify(p)); }catch(e){}
-    nicoProfileSet('profile', p).then(function(){
+    var _sp = nicoProfileSet('profile', p).then(function(){
         nicoShowToast('已保存');
     }).catch(function(){ nicoShowToast('保存失败'); });
+    return _sp;
+}
+/* 存方案/切方案前先把面板上此刻的头像、背景、ID 真正落库，别让快照读到旧值 */
+function nicoSaveProfileP(){
+    try{ return Promise.resolve(nicoSaveProfile()); }catch(e){ return Promise.resolve(); }
 }
 
 function nicoFitText(el){
@@ -8180,19 +8211,25 @@ function nicoBindAvatarEdit(){
         ev.stopPropagation();
         var inp = document.createElement('input');
         inp.type = 'file'; inp.accept = 'image/*';
+        inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(inp);
+        var done = function(){ try{ inp.remove(); }catch(_e){} };
         inp.onchange = function(){
             var f = inp.files && inp.files[0];
-            if(!f) return;
+            if(!f){ done(); return; }
             var rd = new FileReader();
             rd.onload = function(){
                 nicoCompress(rd.result, function(dataURL){
                     if(nicoProfileEls.avatar) nicoProfileEls.avatar.src = dataURL;
                     nicoSaveProfile();
-                });
+                    done();
+                }, 1024);
             };
+            rd.onerror = done;
             rd.readAsDataURL(f);
         };
         inp.click();
+        setTimeout(done, 120000);
     });
 }
 nicoBindAvatarEdit();
@@ -8250,7 +8287,7 @@ try{ if(!localStorage.getItem('nico-reset-171')) localStorage.setItem('nico-rese
 function nicoProfLs(){
     try{ var raw = localStorage.getItem('nico-prof-v171'); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
 }
-nicoProfileGet('profile').then(function(p){
+function nicoApplyProfile(p){
     if(nicoReset171) return;
     if(!p || (!p.name && !p.navid && !p.avatar && !p.cover && !p.height && !p.age)) p = nicoProfLs();
     if(!p) return;
@@ -8264,7 +8301,15 @@ nicoProfileGet('profile').then(function(p){
     if(p.cover && p.cover.indexOf('data:') === 0 && nicoProfileEls.cover){ nicoProfileEls.cover.src = p.cover; var _bn = panel.querySelector('.nico-mono-banner'); if(_bn) _bn.classList.add('has-cover'); }
     try{ nicoCoverApply(p.cover); }catch(e){}
     if(p.link && nicoProfileEls.link){ nicoProfileEls.link.textContent = p.link; }
-}).catch(function(){});
+}
+function nicoReloadProfile(){
+    return nicoProfileGet('profile').then(function(p){
+        nicoApplyProfile(p);
+    }, function(){
+        nicoApplyProfile(nicoProfLs());
+    }).catch(function(){});
+}
+nicoReloadProfile();
 
 nicoProfileGet('quickpics').then(function(arr){
     if(nicoReset171) return;
@@ -9058,9 +9103,12 @@ function nicoBindCoverEdit(){
         var inp = document.createElement('input');
         inp.type = 'file';
         inp.accept = 'image/*';
+        inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+        document.body.appendChild(inp);
+        var doneCv = function(){ try{ inp.remove(); }catch(_e){} };
         inp.onchange = function(){
             var f = inp.files && inp.files[0];
-            if(!f) return;
+            if(!f){ doneCv(); return; }
             var rd = new FileReader();
             rd.onload = function(){
                 nicoCompress(rd.result, function(dataURL){
@@ -9069,11 +9117,14 @@ function nicoBindCoverEdit(){
                     b.classList.add('has-cover');
                     try{ nicoCoverApply(dataURL); }catch(e){}
                     nicoSaveProfile();
+                    doneCv();
                 });
             };
+            rd.onerror = doneCv;
             rd.readAsDataURL(f);
         };
         inp.click();
+        setTimeout(doneCv, 120000);
     });
 }
 nicoBindCoverEdit();
