@@ -113,15 +113,14 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-bar{flex:1!important;height:16px!important;display:flex!important;align-items:center!important;position:relative!important;cursor:pointer!important;touch-action:none;user-select:none;}
 #Nico-Draw-Panel .nico-m-bar::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);border-radius:999px!important;background:var(--m-line,#e4e4e7);}
 #Nico-Draw-Panel .nico-m-fill{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;height:3px!important;border-radius:999px!important;background:var(--m-fg,#0a0a0a)!important;width:0%;pointer-events:none!important;}
-#Nico-Draw-Panel .nico-m-knob{position:absolute!important;top:50%!important;left:0%!important;width:10px!important;height:10px!important;border-radius:50%!important;background:var(--m-fg,#0a0a0a)!important;transform:translate(-50%,-50%)!important;box-shadow:0 1px 4px rgba(0,0,0,.24)!important;pointer-events:none!important;}
-#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{transform:translate(-50%,-50%) scale(1.22)!important;}
+#Nico-Draw-Panel .nico-m-knob{position:absolute!important;top:50%!important;left:0%!important;width:13px!important;height:13px!important;border-radius:0!important;background:var(--m-fg,#0a0a0a)!important;transform:translate(-50%,-50%)!important;box-shadow:none!important;pointer-events:none!important;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;-webkit-mask-size:100% 100%!important;-webkit-mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;mask-position:center!important;transition:transform .15s ease!important;}
 #Nico-Draw-Panel .nico-m-vol{display:flex!important;align-items:center!important;gap:9px!important;margin:6px 0 10px!important;padding:0!important;}
 #Nico-Draw-Panel .nico-m-vol svg{width:16px!important;height:16px!important;flex:0 0 16px!important;color:var(--m-fg,#0b0b0c)!important;opacity:.62!important;stroke:currentColor!important;fill:none!important;stroke-width:1.6!important;}
 #Nico-Draw-Panel #nico-mu-vol{-webkit-appearance:none!important;appearance:none!important;flex:1!important;height:3px!important;border-radius:999px!important;background:var(--m-line,#e4e4e7)!important;outline:none!important;padding:0!important;margin:0!important;cursor:pointer!important;}
 #Nico-Draw-Panel #nico-mu-vol::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:var(--m-line,#e4e4e7);}
-#Nico-Draw-Panel #nico-mu-vol::-webkit-slider-thumb{-webkit-appearance:none!important;width:14px!important;height:14px!important;margin-top:-5.5px;border-radius:50%!important;background:var(--m-fg,#0a0a0a)!important;border:2px solid var(--m-bg,#fff)!important;box-shadow:0 1px 4px rgba(0,0,0,.25)!important;cursor:pointer!important;box-sizing:border-box!important;}
+#Nico-Draw-Panel #nico-mu-vol::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:15px!important;height:15px!important;margin-top:-6px!important;border-radius:0!important;background:var(--m-fg,#0a0a0a)!important;border:0!important;box-shadow:none!important;cursor:pointer!important;box-sizing:border-box!important;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;-webkit-mask-size:100% 100%!important;-webkit-mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;mask-position:center!important;}
 #Nico-Draw-Panel #nico-mu-vol::-moz-range-track{height:3px;border-radius:999px;background:var(--m-line,#e4e4e7);}
-#Nico-Draw-Panel #nico-mu-vol::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--m-fg,#0a0a0a);border:2px solid var(--m-bg,#fff);}
+#Nico-Draw-Panel #nico-mu-vol::-moz-range-thumb{width:15px;height:15px;border-radius:0;background:var(--m-fg,#0a0a0a);border:0;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;-webkit-mask-size:100% 100%!important;-webkit-mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;mask-position:center!important;}
 #Nico-Draw-Panel .nico-m-vol-v{font-size:11px!important;font-variant-numeric:tabular-nums!important;color:var(--m-sub,#8e8e93)!important;min-width:34px!important;text-align:right!important;}
 #Nico-Draw-Panel .nico-m-vol.mute .nico-m-vol-v{opacity:.55!important;}
 #Nico-Draw-Panel .nico-m-ctr{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:2px!important;padding:0!important;margin:8px 0 0!important;border:0!important;}
@@ -709,9 +708,9 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-mono-console .nico-m-id #nico-mu-pl-btn{background:rgba(255,255,255,.07)!important;color:#f2f2f4!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id #nico-mu-pl-btn:active{transform:scale(.95)!important;opacity:.75!important;}
 #Nico-Draw-Panel .nico-mono-console .nico-m-id #nico-mu-pl-btn svg{width:19px!important;height:19px!important;flex:0 0 19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
-/* ===== v1.72.0 播放进度条去掉圆点，只保留线条 ===== */
+/* ===== v1.88.30 进度条手柄由圆点改为星形（跟着线条走，不再隐藏） ===== */
 #Nico-Draw-Panel .nico-m-knob,
-#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{display:none!important;width:0!important;height:0!important;opacity:0!important;box-shadow:none!important;}
+#Nico-Draw-Panel .nico-m-bar:active .nico-m-knob{display:block!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-st-v:empty::before{content:"—";color:var(--m-sub,#8a8a8e);font-weight:400;}
 #Nico-Draw-Panel .nico-nav-txt:empty::before{content:"@";color:var(--m-sub,#8a8a8e);font-weight:400;}
 /* ===== v1.62.0 搜索条与识别按钮对齐组件视觉 / 去掉页签按钮 ===== */
@@ -10867,7 +10866,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.29",
+    version: "1.88.30",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
