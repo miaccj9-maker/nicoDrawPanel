@@ -40,7 +40,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2px!important;box-sizing:border-box!important;background:rgba(255,255,255,.20)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.6),0 6px 16px -6px rgba(0,0,0,.18)!important;cursor:pointer;}
+#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:0!important;box-sizing:border-box!important;border:0!important;outline:0!important;background:rgba(255,255,255,.06)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;}
 #Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:0!important;outline:0!important;object-fit:cover!important;background:transparent!important;display:block;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
@@ -879,7 +879,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
 /* ===== v1.88.7 daylight polish: edges / depth / contrast (dark untouched) ===== */
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.62),0 6px 18px -8px rgba(0,0,0,.20)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -10px rgba(0,0,0,.26)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:#eeeef1!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.055)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:#f7f7f9!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;}
@@ -979,7 +979,37 @@ var CSS = `
 #nico-pst-mask .nico-pst-in:focus{border-color:var(--m-fg,#0b0b0c)!important;}
 #nico-pst-mask .nico-pst-save{flex:0 0 auto!important;height:38px!important;padding:0 15px!important;border:0!important;border-radius:11px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-fg,#0b0b0c)!important;box-shadow:inset 0 0 0 1px var(--m-line,#dedee4)!important;font-size:13px!important;font-weight:600!important;font-family:inherit!important;cursor:pointer!important;touch-action:manipulation!important;}
 #nico-pst-mask .nico-pst-save:active{opacity:.72!important;}
+
+/* ===== v1.88.27 搜索条与操作排：日夜都走毛玻璃，不再用实色底 ===== */
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar{
+  background:rgba(255,255,255,.14)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(180%)!important;
+  backdrop-filter:blur(18px) saturate(180%)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px -12px rgba(0,0,0,.28)!important;
+}
+#Nico-Draw-Panel.nico-mono-dark .nico-mono-console .nico-ne-bar{
+  background:rgba(255,255,255,.07)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 6px 18px -12px rgba(0,0,0,.5)!important;
+}
+#Nico-Draw-Panel .nico-mono-console .nico-m-id button{
+  background:rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(170%)!important;
+  backdrop-filter:blur(16px) saturate(170%)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;
+}
+#Nico-Draw-Panel.nico-mono-dark .nico-mono-console .nico-m-id button{
+  background:rgba(255,255,255,.06)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)!important;
+}
+/* 输入框本体全透明，玻璃只做在容器那一层，避免双层叠色 */
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar input,
+#Nico-Draw-Panel .nico-mono-console .nico-ne-bar #nico-mu-search-in{background:transparent!important;}
+/* 没有背景图时把玻璃调浓一点，浅底上仍能看出层次、字也压得住 */
+#Nico-Draw-Panel:not(.nico-has-cover):not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:rgba(255,255,255,.62)!important;}
+#Nico-Draw-Panel.nico-mono-dark:not(.nico-has-cover) .nico-mono-console .nico-ne-bar{background:rgba(255,255,255,.09)!important;}
+#Nico-Draw-Panel:not(.nico-has-cover):not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:rgba(255,255,255,.72)!important;}
 `;
+
 
 if (document._nicoDrawPanelHandlers) {
     document.removeEventListener('touchstart', document._nicoDrawPanelHandlers.ts);
