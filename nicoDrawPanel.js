@@ -1455,7 +1455,8 @@ function nicoPstShrink(data, maxEdge, q){
     }, Promise.resolve()).then(function(){ return data; });
 }
 function nicoPstRestore(data){
-    if(!data) return Promise.resolve(false);
+    if(!data) return Promise.resolve({ ok: false, fail: ['快照'] });
+    var failed = [];
     return nicoDB().then(function(db){
         var order = ['profile','images','gallery','playlists'];
         return order.reduce(function(chain, st){
@@ -1483,18 +1484,18 @@ function nicoPstRestore(data){
                             for(var j = 0; j < arr.length; j++){ try{ osA.put(arr[j].v, arr[j].k); }catch(e){} }
                         }
                         tx.oncomplete = function(){ res(); };
-                        tx.onerror = function(){ res(); };
-                        tx.onabort = function(){ res(); };
-                    }catch(e){ res(); }
+                        tx.onerror = function(){ failed.push(st); res(); };
+                        tx.onabort = function(){ failed.push(st); res(); };
+                    }catch(e){ failed.push(st); res(); }
                 });
             });
         }, Promise.resolve()).then(function(){
             var ls = data.ls || {};
-            Object.keys(ls).forEach(function(k){ try{ localStorage.setItem(k, ls[k]); }catch(e){} });
+            Object.keys(ls).forEach(function(k){ try{ localStorage.setItem(k, ls[k]); }catch(e){ failed.push(k); } });
             try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
-            return true;
+            return { ok: !failed.length, fail: failed };
         });
-    });
+    }).catch(function(e){ return { ok: false, fail: ['数据库'] }; });
 }
 function nicoPstLoad(){
     return nicoProfileGet(NICO_PST_KEY).then(function(v){
@@ -1577,7 +1578,9 @@ function nicoPstClose(){
 function nicoPstBusy(){
     try{
         var b = document.querySelector('#mes_stop');
-        return !!(b && b.offsetParent !== null);
+        if(!b || b.offsetParent === null) return false;
+        var r = b.getBoundingClientRect();
+        return !!(r && r.width > 4 && r.height > 4);
     }catch(e){ return false; }
 }
 function nicoPstApply(id){
@@ -1587,19 +1590,41 @@ function nicoPstApply(id){
     if(!it) return;
     if(nicoPstBusy()){ nicoShowToast('这一轮回复结束再切换方案'); return; }
     nicoShowToast('正在切换到「' + (it.name || '方案') + '」…');
-    nicoPstRestore(it.data).then(function(){
+    /* 先就地生效：拿快照里的资料对象与本地键直接贴到界面上，
+       不等 IndexedDB 写完。写库慢或失败时，至少肉眼能看到切换。 */
+    try{
+        var _prof = null, _pa = (it.data && it.data.profile) || [];
+        for(var _i = 0; _i < _pa.length; _i++){
+            if(_pa[_i] && String(_pa[_i].k) === 'profile'){ _prof = _pa[_i].v; break; }
+        }
+        if(_prof){
+            try{ if(typeof _prof === 'string') _prof = JSON.parse(_prof); }catch(_e){}
+            try{ nicoApplyProfile(_prof); }catch(_e){}
+        }
+    }catch(e){}
+    try{
+        var _ls = (it.data && it.data.ls) || {};
+        Object.keys(_ls).forEach(function(k){ try{ localStorage.setItem(k, _ls[k]); }catch(e){} });
+    }catch(e){}
+    nicoPstRestore(it.data).then(function(rs){
         st.cur = it.id;
         nicoPstCache = st;
-        return nicoPstPersist(st);
-    }).then(function(){
         nicoPstRender();
+        return nicoPstPersist(st).then(function(){ return rs; }, function(){ return rs; });
+    }).then(function(rs){
         /* 之前这里直接 location.reload()，手机上一刷新就像“点了没反应”。
-           改成原地把头像、背景、ID、快拍、相册重新读一遍贴回去，肉眼立刻能看到变化。 */
-        return nicoPstRepaintAll();
-    }).then(function(){
-        nicoShowToast('已切换到「' + (it.name || '方案') + '」');
-    }).catch(function(){
-        nicoShowToast('切换失败，可能是存储空间不够');
+           改成原地把头像、背景、ID、快拍、相册重新读一遍贴回去。 */
+        return nicoPstRepaintAll().then(function(){ return rs; });
+    }).then(function(rs){
+        var nm = it.name || '方案';
+        if(rs && rs.fail && rs.fail.length){
+            nicoShowToast('已切到「' + nm + '」，但 ' + rs.fail.slice(0, 2).join(' / ') + ' 没写成（空间可能不够）');
+        }else{
+            nicoShowToast('已切换到「' + nm + '」');
+        }
+    }).catch(function(e){
+        console.warn('[nico-pst] 切换方案失败', e);
+        nicoShowToast('切换出错，已尽量就地生效');
     });
 }
 function nicoPstRepaintAll(){
@@ -10905,7 +10930,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.34",
+    version: "1.88.35",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
