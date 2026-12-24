@@ -40,7 +40,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2px!important;background:var(--m-bg,#fff)!important;box-shadow:0 0 0 1.5px var(--m-bg,#fff),0 0 0 2.5px var(--m-line,#ececef),0 6px 16px rgba(0,0,0,.12)!important;cursor:pointer;}
+#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2px!important;background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 0 0 2.5px rgba(0,0,0,.07),0 6px 16px rgba(0,0,0,.14)!important;cursor:pointer;}
 #Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:1.5px solid var(--m-bg,#fff)!important;object-fit:cover!important;background:var(--m-fill,#f4f4f5)!important;display:block;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
@@ -870,7 +870,7 @@ var CSS = `
 
 /* ===== v1.87.0 封面全屏铺满（作为 UI 底层背景，不遮挡任何按钮） ===== */
 #Nico-Draw-Panel.nico-has-cover{background-image:var(--nico-cover,none)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;}
-#Nico-Draw-Panel.nico-has-cover::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.5) 42%,rgba(255,255,255,.8) 100%);}
+#Nico-Draw-Panel.nico-has-cover::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.28) 100%);}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover::before{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.46) 42%,rgba(0,0,0,.8) 100%);}
 #Nico-Draw-Panel.nico-has-cover .nico-p-in{background:transparent!important;}
 #Nico-Draw-Panel.nico-has-cover .nico-mono-app{background:transparent!important;}
@@ -879,7 +879,7 @@ var CSS = `
 #Nico-Draw-Panel.nico-has-cover .nico-mono-banner::after{background:none!important;}
 #Nico-Draw-Panel.nico-mono-dark.nico-has-cover .nico-mono-banner::after{background:none!important;}
 /* ===== v1.88.7 daylight polish: edges / depth / contrast (dark untouched) ===== */
-#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.14),0 6px 18px -6px rgba(0,0,0,.22)!important;}
+#Nico-Draw-Panel:not(.nico-mono-dark) .nico-av-bx{background:rgba(255,255,255,.26)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.52),0 0 0 2.5px rgba(0,0,0,.07),0 6px 18px -6px rgba(0,0,0,.22)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-ne-bar{background:#eeeef1!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.055)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mono-console .nico-m-id button{background:#f7f7f9!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)!important;}
 #Nico-Draw-Panel:not(.nico-mono-dark) .nico-mc{box-shadow:0 1px 3px rgba(0,0,0,.10)!important;}
@@ -2260,12 +2260,18 @@ function nicoFavToggle(s){
 /* v1.85.0 切歌跟随当前界面：歌单页走歌单，搜索/收藏页走当前结果列表 */
 var nicoCtx = 'pl';
 var nicoCtxSid = '';
+/* 从搜索结果里的「歌单」点进去播的曲子，切歌/顺序/随机都该走这份歌单快照，
+   而不是单曲搜索列表（那份列表一换关键词就变了，切歌会跳到不相干的歌）。 */
+var nicoCtxList = null;
 function nicoCtxResList(){
     try{
-        if(nicoCtx !== 'res' || !Array.isArray(nicoNeSongs) || !nicoNeSongs.length) return null;
+        var src = null;
+        if(nicoCtx === 'pls') src = nicoCtxList;
+        else if(nicoCtx === 'res') src = nicoNeSongs;
+        if(!Array.isArray(src) || !src.length) return null;
         var out = [], i;
-        for(i = 0; i < nicoNeSongs.length; i++){
-            if(nicoNeSongs[i] && nicoNeSongs[i].id) out.push(nicoNeSongs[i]);
+        for(i = 0; i < src.length; i++){
+            if(src[i] && src[i].id) out.push(src[i]);
         }
         return out.length ? out : null;
     }catch(e){}
@@ -2283,7 +2289,7 @@ function nicoStep(dir){
         var n = (at + dir + list.length) % list.length;
         var song = list[n];
         if(!song) return;
-        if(typeof nicoNePlayItem === 'function'){ nicoNePlayItem(song, null, false); }
+        if(typeof nicoNePlayItem === 'function'){ nicoNePlayItem(song, null, false, list); }
         return;
     }
     if(!playlist.length){ try{ nicoShowToast('歌单是空的，先搜一首加进来'); }catch(e){} return; }
@@ -2573,6 +2579,7 @@ function buildList(){
                 var idx = playlist.indexOf(song);
                 if(idx < 0){ try{ buildList(); }catch(e){} return; }
                 nicoCtx = 'pl';
+                nicoCtxList = null;
                 nicoCtxSid = song.sid ? String(song.sid) : '';
                 cIdx = idx;
                 loadP(); pPlay();
@@ -2924,7 +2931,7 @@ au.onended = function(){
     if(resList){
         if(resList.length <= 1){ pPlay(); return; }
         var pick = resList[Math.floor(Math.random() * resList.length)];
-        if(pick && typeof nicoNePlayItem === 'function') nicoNePlayItem(pick, null, false);
+        if(pick && typeof nicoNePlayItem === 'function') nicoNePlayItem(pick, null, false, resList);
         return;
     }
     cIdx = Math.floor(Math.random() * playlist.length); loadP(); pPlay();
@@ -4976,7 +4983,7 @@ function nicoNeMarkAdded(id){
     }
 }
 
-function nicoNePlayItem(s, rowEl, wantCache){
+function nicoNePlayItem(s, rowEl, wantCache, ctxList){
     if(!s || !s.id) return;
     if(nicoNeBusy[s.id]) return;
     var nicoSeq = ++nicoPlaySeq;
@@ -5004,6 +5011,8 @@ function nicoNePlayItem(s, rowEl, wantCache){
             if(!playlist[idx].pic && s.pic) playlist[idx].pic = s.pic;
         }
         nicoCtx = 'res';
+        nicoCtxList = null;
+        if(ctxList && ctxList.length){ nicoCtx = 'pls'; nicoCtxList = ctxList; }
         nicoCtxSid = String(s.id || '');
         cIdx = idx;
         buildList();
@@ -5044,7 +5053,7 @@ function nicoNeReloadItem(s, btn){
             if(d) playlist[idx].dur = d;
             if(!playlist[idx].pic && s.pic) playlist[idx].pic = s.pic;
         }
-        nicoCtx = 'res';
+        if(nicoCtx !== 'pls'){ nicoCtx = 'res'; nicoCtxList = null; }
         nicoCtxSid = String(s.id || '');
         cIdx = idx;
         buildList();
@@ -5636,7 +5645,7 @@ if(resDom) resDom.addEventListener('click', function(e){
         var ti = parseInt(tr.getAttribute('data-ti'), 10);
         var arr = nicoNePlTracks[pid] || [];
         var ts = nicoNeTrackSong(arr, tr, ti);
-        if(ts) nicoNePlayItem(ts, tr);
+        if(ts) nicoNePlayItem(ts, tr, false, arr);
         return;
     }
     var row = t.closest('.nico-ne-row');
@@ -8893,7 +8902,7 @@ function nicoMonoScheme(){
         nicoSetPalette(dark);
     }catch(e){}
 }
-var nicoCoverThumb = null, nicoCoverSeq = 0, NICO_COVER_W = 900;
+var nicoCoverThumb = null, nicoCoverSeq = 0, NICO_COVER_W = 1400;
 function nicoCoverDown(src, cb){
     try{
         var img = new window.Image();
@@ -8906,7 +8915,7 @@ function nicoCoverDown(src, cb){
                 cv.width = nw; cv.height = nh;
                 cv.getContext('2d').drawImage(img, 0, 0, nw, nh);
                 var out = '';
-                try{ out = cv.toDataURL('image/jpeg', 0.82); }catch(e){ out = ''; }
+                try{ out = cv.toDataURL('image/jpeg', 0.9); }catch(e){ out = ''; }
                 cb({ src: src, data: out || src });
             }catch(e){ cb({ src: src, data: src }); }
         };
@@ -8926,22 +8935,22 @@ function nicoCoverApply(src){
             return;
         }
         var key = String(src);
-        var paint = function(u){
-            pn.style.setProperty('--nico-cover', 'url("' + u + '")');
-            pn.classList.add('nico-has-cover');
-        };
-        if(nicoCoverThumb && nicoCoverThumb.src === key && nicoCoverThumb.data){ paint(nicoCoverThumb.data); return; }
+        /* 显示层直接用原图：原图本来就是本地 dataURL，上屏不多花一次请求；
+           压缩副本只留给云同步与下次冷启动当兜底，不再拿它铺满面板 ——
+           之前那层缩略图被放大成整屏背景，就是白天看着雾蒙蒙的主因。 */
+        pn.style.setProperty('--nico-cover', 'url("' + key + '")');
+        pn.classList.add('nico-has-cover');
+        if(nicoCoverThumb && nicoCoverThumb.src === key && nicoCoverThumb.data) return;
         var seq = ++nicoCoverSeq;
         var settle = function(t){
             if(seq !== nicoCoverSeq || !t || !t.data) return;
             nicoCoverThumb = t;
-            paint(t.data);
             try{ nicoProfileSet('coverbg', t).catch(function(){}); }catch(e){}
         };
         if(nicoCoverThumb === null){
             nicoProfileGet('coverbg').then(function(t){
                 if(seq !== nicoCoverSeq) return;
-                if(t && t.src === key && t.data){ nicoCoverThumb = t; paint(t.data); return; }
+                if(t && t.src === key && t.data){ nicoCoverThumb = t; return; }
                 nicoCoverDown(key, settle);
             }).catch(function(){ if(seq === nicoCoverSeq) nicoCoverDown(key, settle); });
         }else{
