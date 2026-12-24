@@ -179,7 +179,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-danmu-color::placeholder{color:#a1a1aa!important;opacity:1!important;text-transform:none!important;letter-spacing:0!important;}
 #Nico-Draw-Panel .nico-danmu-range{flex:1!important;-webkit-appearance:none!important;appearance:none!important;height:3px!important;border-radius:999px!important;background:#d4d4d8!important;accent-color:var(--m-ink,#0a0a0a)!important;outline:none!important;min-width:0!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-danmu-range{background:rgba(242,242,244,.22)!important;}
-#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{-webkit-appearance:none!important;width:14px!important;height:14px!important;border-radius:50%!important;background:var(--m-ink,#0a0a0a)!important;border:2px solid var(--m-bg,#fff)!important;box-shadow:0 1px 4px rgba(0,0,0,.25)!important;box-sizing:border-box!important;cursor:pointer!important;}
+#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{-webkit-appearance:none!important;appearance:none!important;width:13px!important;height:13px!important;margin-top:-5px!important;border-radius:0!important;background:var(--m-ink,#0a0a0a)!important;border:0!important;box-shadow:none!important;box-sizing:border-box!important;cursor:pointer!important;-webkit-mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;-webkit-mask-size:100% 100%!important;-webkit-mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.4l2.94 6.02 6.62.94-4.79 4.68 1.13 6.6L12 17.53 6.1 20.64l1.13-6.6L2.44 9.36l6.62-.94z'/%3E%3C/svg%3E")!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;mask-position:center!important;}
 #Nico-Draw-Panel .nico-danmu-v{font-size:11px!important;font-weight:500!important;color:var(--m-fg,#0a0a0a)!important;opacity:1!important;min-width:34px!important;text-align:right!important;font-variant-numeric:tabular-nums!important;flex:0 0 auto!important;}
 #Nico-Draw-Panel .nico-danmu-test{height:28px!important;padding:0 13px!important;border:1px solid var(--m-line,#d4d4d8)!important;border-radius:999px!important;background:var(--m-bg,#fff)!important;color:var(--m-fg,#0b0b0c)!important;font-size:11px!important;font-weight:500!important;cursor:pointer!important;}
 #Nico-Draw-Panel .nico-danmu-reset{width:100%!important;margin:2px 0 0!important;padding:9px!important;border:1px solid var(--m-line,#d4d4d8)!important;border-radius:10px!important;background:var(--m-bg,#fff)!important;color:var(--m-fg,#0b0b0c)!important;font-size:11.5px!important;font-weight:500!important;cursor:pointer!important;}
@@ -763,7 +763,7 @@ var CSS = `
 #Nico-Draw-Panel .nico-danmu-more{border-top:0!important;padding-top:0!important;margin-top:0!important;gap:15px!important;}
 #Nico-Draw-Panel .nico-danmu-range{height:2px!important;background:var(--m-line,#e4e4e7)!important;}
 #Nico-Draw-Panel.nico-mono-dark .nico-danmu-range{background:rgba(242,242,244,.18)!important;}
-#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{width:13px!important;height:13px!important;margin-top:-5.5px!important;}
+#Nico-Draw-Panel .nico-danmu-range::-webkit-slider-thumb{width:13px!important;height:13px!important;margin-top:-5px!important;}
 #Nico-Draw-Panel .nico-danmu-reset{border:0!important;background:var(--m-fill,#f4f4f5)!important;height:34px!important;padding:0!important;border-radius:10px!important;font-size:12px!important;font-weight:500!important;color:var(--m-fg,#0b0b0c)!important;margin:4px 0 6px!important;box-shadow:none!important;}
 #Nico-Draw-Panel .nico-danmu-reset:active{opacity:.7!important;}
 #Nico-Draw-Panel .nico-danmu-hex{border:0!important;background:var(--m-fill,#f4f4f5)!important;border-radius:9px!important;height:30px!important;box-shadow:none!important;}
@@ -10866,7 +10866,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.30",
+    version: "1.88.31",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
