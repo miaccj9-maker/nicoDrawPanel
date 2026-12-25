@@ -40,8 +40,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,76px)!important;height:var(--nico-av-h,76px)!important;min-width:var(--nico-av-w,76px)!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,2px)!important;padding:var(--nico-av-pad,0px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
-#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:var(--nico-av-fit,cover)!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,2px)))!important;clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,2px)))!important;}
+#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2.5px!important;box-sizing:border-box!important;border:0!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;}
+#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:0!important;outline:0!important;object-fit:cover!important;background:transparent!important;display:block;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
 #Nico-Draw-Panel .nico-st-v{font-size:16px!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.3px!important;color:var(--m-fg,#0b0b0c)!important;font-variant-numeric:tabular-nums!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
@@ -1925,25 +1925,6 @@ document.addEventListener('touchmove', handlers.tm, {passive: true});
 document.addEventListener('mousedown', handlers.md, {passive: true});
 document.addEventListener('mousemove', handlers.mm, {passive: true});
 document.addEventListener('mouseup', handlers.mu, {passive: true});
-
-/* v1.88.44 电脑端兜底：页面空白处右键也能唤出面板（左滑/顶部下拉唤不出来时用）
-   输入框、可编辑区、选中文字、消息正文、图片/链接/按钮上右键仍保留浏览器原生菜单 */
-try{
-    document.addEventListener('contextmenu', function(e){
-        try{
-            var t = e.target;
-            if(t && t.closest && t.closest('#Nico-Draw-Panel, input, textarea, select, [contenteditable="true"], .mes_text, #chat .mes_block, #send_form, #top-settings-holder, #right-nav-panel, a, button, img, video')) return;
-            var sel = window.getSelection && String(window.getSelection() || '');
-            if(sel && sel.length) return;
-            var p = document.getElementById('Nico-Draw-Panel');
-            if(!p) return;
-            e.preventDefault();
-            e.stopPropagation();
-            p.classList.add('is-open');
-            nicoSyncPanelWidth();
-        }catch(_e){}
-    }, true);
-}catch(e){}
 
 var pl = [];
 if(!window.__nico_sys_audio) window.__nico_sys_audio = new window.Audio();
@@ -6637,7 +6618,7 @@ var danmuSettings = {
 };
 var nicoLyrics = [], nicoLyricKey = '';
 
-var LBl = { band:null, vp:null, list:null, holder:null, els:[], onEl:null, size:20, barH:0, idx:-99, key:'', float:false, suspended:false, suspendUntil:0, marq:null, marqEl:null, rafBeat:0, softTimer:0 };
+var LBl = { band:null, vp:null, list:null, holder:null, els:[], onEl:null, size:20, barH:0, idx:-99, key:'', float:false, suspended:false, suspendUntil:0, marq:null, marqEl:null };
 function parseLRC(lrcText){
     if(!lrcText) return [];
     var res = [];
@@ -6681,32 +6662,14 @@ function nicoLooksForeign(){
 
 function nicoLyrLead(){ return 0.06 + (isNaN(danmuSettings.off) ? 0 : danmuSettings.off); }
 
-/* v1.88.41 音画同步：按时间二分找「当前该显示第几行」。
-   以前是每帧从头 for 一遍整首歌词（几千行 x 60fps，翻译行还要再来一遍），
-   主线程一忙就更掉帧，掉帧又会让人感觉歌词跟声音对不上。 */
-function nicoLyrSeekAt(arr, t){
-    var lo = 0, hi = arr.length - 1, res = -1;
-    while(lo <= hi){
-        var mid = (lo + hi) >> 1;
-        if((Number(arr[mid].time) || 0) <= t){ res = mid; lo = mid + 1; }
-        else hi = mid - 1;
-    }
-    return res;
-}
-
-/* 播放位置：只用 audio.currentTime，它是真正出声的时间轴。
-   不再自己拿 performance.now 推算，避免长播后越跑越偏。 */
-function nicoAudioNow(){
-    try{
-        var t = Number(au && au.currentTime);
-        return isFinite(t) && t >= 0 ? t : 0;
-    }catch(e){ return 0; }
-}
-
 function nicoCurTrText(){
     if(!danmuSettings.tr || !nicoTl.length) return '';
-    var i = nicoLyrSeekAt(nicoTl, nicoAudioNow() + nicoLyrLead());
-    return i < 0 ? '' : (nicoTl[i].text || '');
+    var ct = (au && au.currentTime) || 0, best = '';
+    for(var i=0;i<nicoTl.length;i++){
+        if(nicoTl[i].time <= ct + nicoLyrLead()) best = nicoTl[i].text;
+        else break;
+    }
+    return best;
 }
 
 function nicoApplyTr(i, noKick){
@@ -6714,11 +6677,7 @@ function nicoApplyTr(i, noKick){
     i = Math.min(Math.max(i || 0, 0), LBl.els.length - 1);
     var el = LBl.els[i];
     if(!el) return false;
-    var trEl = el.__nicoTrEl;
-    if(!trEl || !trEl.parentNode){
-        trEl = el.querySelector('.nico-lyr-tb-tr');
-        el.__nicoTrEl = trEl || null;
-    }
+    var trEl = el.querySelector('.nico-lyr-tb-tr');
     if(!trEl) return false;
     var tr = nicoCurTrText();
     var was = LBl.trText || '';
@@ -7189,9 +7148,8 @@ function renderLyricList(){
 
     var init = 0;
     if(arr.length){
-        var ct = nicoAudioNow();
-        var hit = nicoLyrSeekAt(arr, ct + nicoLyrLead());
-        init = hit < 0 ? 0 : hit;
+        var ct = au.currentTime || 0;
+        for(var j=0;j<arr.length;j++){ if(arr[j].time <= ct + nicoLyrLead()) init = j; else break; }
     }
     setActiveLine(init);
     try{ nicoEnsureTr(); }catch(e){}
@@ -7200,26 +7158,15 @@ function renderLyricList(){
     try{ void list.offsetHeight; }catch(e){}
     nicoSyncIconHide();
 }
-function updLyric(force){
+function updLyric(){
     if(!danmuEnabled || !LBl.band) return;
     var key = nicoLyricKey + '|' + nicoLyrics.length;
     if(key !== LBl.key){ LBl.key = key; renderLyricList(); }
     if(!nicoLyrics.length || !LBl.els.length) return;
-    var idx = nicoLyrSeekAt(nicoLyrics, nicoAudioNow() + nicoLyrLead());
-    if(idx < 0) idx = 0;
-    if(idx !== LBl.idx){
-        setActiveLine(idx);
-        LBl.trTick = 0;
-        return;
-    }
-    // 译文按 100ms 节流，不再每帧查一次 DOM
-    if(danmuSettings.tr){
-        var now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
-        if(force || now - (LBl.trTick || 0) > 100){
-            LBl.trTick = now;
-            try{ nicoApplyTr(idx); }catch(e){}
-        }
-    }
+    var ct = au.currentTime || 0, idx = 0;
+    for(var i=0;i<nicoLyrics.length;i++){ if(nicoLyrics[i].time <= ct + nicoLyrLead()) idx = i; else break; }
+    if(idx !== LBl.idx) setActiveLine(idx);
+    else if(danmuSettings.tr){ try{ nicoApplyTr(idx); }catch(e){} }
 }
 
 function nicoHasOpenDrawer(){
@@ -7233,8 +7180,6 @@ function setSuspend(v){
     LBl.suspended = v;
     if(LBl.band){ try{ LBl.band.classList.toggle('suspend', v); }catch(e){} }
     nicoSyncIconHide();
-    // 挂起结束要立刻重新接上逐帧循环，否则drawer 关掉后要等下一个 1.2s 兜底才动
-    if(!v){ try{ nicoLyrRafKick(); }catch(e){} }
 }
 
 function nicoSyncIconHide(){
@@ -7352,8 +7297,7 @@ function applyLyricMode(on){
     if(on){
         setSuspend(false);
         applyLyricStyle();
-        updLyric(true);
-        try{ nicoLyrRafKick(); }catch(e){}
+        updLyric();
         nicoBindTopBar();
         nicoSyncSuspend();
     }
@@ -7483,111 +7427,39 @@ try{ createLyricBand(); }catch(e){}
 try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
-var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.47'; }catch(e){}
-/* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
-   以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
-   歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
 function nicoLyrRafNeed(){
     try{
-        if(!(au && !au.paused && !au.ended)) return false;
-        if(danmuEnabled !== true) return false;
-        if(document.visibilityState === 'hidden') return false;
-        if(!LBl || !LBl.band || !LBl.els || !LBl.els.length) return false;
-        if(LBl.suspended) return false;
-        if(!nicoLyrics.length) return false;
-        if(LBl.band.style && LBl.band.style.display === 'none') return false;
-        return true;
+        return !!(au && !au.paused
+            && document.visibilityState !== 'hidden'
+            && danmuEnabled && nicoLyrics.length && LBl && LBl.els && LBl.els.length
+            && panel && panel.classList && panel.classList.contains('is-open'));
     }catch(e){ return false; }
 }
-function nicoLyrRafLoop(tok){
-    if(tok !== nicoLyrRafTok) return;
+function nicoLyrRafLoop(){
     var need = false;
     try{
-        LBl.rafBeat = Date.now();
         need = nicoLyrRafNeed();
         if(need) updLyric();
     }catch(e){}
-    if(need){
-        try{ requestAnimationFrame(function(){ nicoLyrRafLoop(tok); }); }
-        catch(e){ if(tok === nicoLyrRafTok) nicoLyrRafOn = false; }
-    }else{
-        if(tok === nicoLyrRafTok) nicoLyrRafOn = false;
-    }
+    if(need){ try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; } }
+    else{ nicoLyrRafOn = false; }
 }
-/* 逐帧循环到底还在不在跑：手机锁屏、切 App、浏览器后台标签都会把 rAF 直接冻住，
-   这时 nicoLyrRafOn 还是 true 却再也不回调，只靠「它开着」判断就会永远不再更新歌词。
-   用一帧心跳（rafBeat）超时来识别「假活」，交给 1.2s 兜底定时器强制重启。 */
-function nicoLyrRafAlive(){
-    return !!nicoLyrRafOn && (Date.now() - (LBl.rafBeat || 0) < 600);
-}
-function nicoLyrRafKick(force){
-    if(!force && nicoLyrRafAlive()) return;
-    if(!nicoLyrRafNeed()){
-        // 暂停/隐藏时不空转，但把当前行对齐一次，恢复播放时不会停在上一句
-        nicoLyrRafOn = false;
-        nicoLyrRafTok++;                        // 让可能还挂着的旧帧回调作废，避免两套循环并存
-        try{ if(au && au.paused && danmuEnabled && LBl && LBl.els && LBl.els.length) updLyric(true); }catch(e){}
-        return;
-    }
-    nicoLyrRafTok++;                            // 重启：旧 token 的帧回调会在下一帧自己退出
-    var tok = nicoLyrRafTok;
+function nicoLyrRafKick(){
+    if(nicoLyrRafOn) return;
+    if(!nicoLyrRafNeed()) return;
     nicoLyrRafOn = true;
-    // 这里故意不刷 rafBeat：心跳只由真帧回调写，否则「排了帧但一帧都没跑」会被误判成活着
-    try{ requestAnimationFrame(function(){ nicoLyrRafLoop(tok); }); }
-    catch(e){ if(tok === nicoLyrRafTok) nicoLyrRafOn = false; }
-}
-/* 逐帧循环被浏览器冻住（锁屏、切 App、后台标签、省电模式）时的低速兜底：
-   每 250ms 对齐一次，rAF 一恢复就自己退出，不留第二套常驻循环。 */
-function nicoLyrSoftStop(){
-    if(LBl.softTimer){ try{ clearTimeout(LBl.softTimer); }catch(e){} LBl.softTimer = 0; }
-}
-function nicoLyrSoftLoop(){
-    LBl.softTimer = 0;
-    if(nicoLyrRafAlive()) return;                            // 真帧回来了，兜底退出
-    if(!nicoLyrRafNeed()) return;                            // 暂停/隐藏/挂起，不空转
-    try{ updLyric(); }catch(e){}
-    LBl.softTimer = setTimeout(nicoLyrSoftLoop, 250);
+    try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; }
 }
 function nicoLyrTickOnce(){
-    window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2000 : 1200);
-    // 先按「上一帧的心跳」判断循环是不是真的还活着，再决定是否强制重启
-    var alive = false;
-    try{ alive = nicoLyrRafAlive(); }catch(e){}
-    try{ if(typeof nicoLyrRafKick === 'function') nicoLyrRafKick(alive ? false : true); }catch(e){}
+    window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2600 : 900);
+    try{ if(typeof nicoLyrRafKick === 'function') nicoLyrRafKick(); }catch(e){}
     if(nicoGenBusy) return;
-    try{ if(document.visibilityState === 'hidden'){ nicoLyrSoftStop(); return; } }catch(e){}
-    // 循环没在正常跑：先当场对齐一次，再拉一个 250ms 的低速兜底，避免整段歌词不动
-    if(!alive){
-        try{ updLyric(true); }catch(e){}
-        if(!LBl.softTimer){ try{ nicoLyrSoftLoop(); }catch(e){} }
-    }else{
-        nicoLyrSoftStop();
-    }
+    try{ if(document.visibilityState === 'hidden') return; }catch(e){}
+    try{ updLyric(); }catch(e){}
     try{ nicoSyncSuspend(); }catch(e){}
 }
 try{ if(window.__nicoLyrTick) clearInterval(window.__nicoLyrTick); }catch(e){}
 nicoLyrTickOnce();
-
-/* 播放状态一变就当场对齐一次再交给逐帧循环，拖动进度条、暂停、切歌都不会停在上一句 */
-(function(){
-    if(!au || !au.addEventListener) return;
-    var evts = ['play','playing','pause','seeking','seeked','ratechange','ended','emptied','waiting'];
-    var onEvt = function(){
-        try{ if(danmuEnabled && LBl && LBl.els && LBl.els.length) updLyric(true); }catch(e){}
-        try{ nicoLyrRafKick(); }catch(e){}
-    };
-    for(var i = 0; i < evts.length; i++){
-        try{ au.addEventListener(evts[i], onEvt); }catch(e){}
-    }
-    window.addEventListener('pageshow', onEvt);
-    document.addEventListener('visibilitychange', function(){
-        if(document.visibilityState !== 'hidden'){
-            LBl.rafBeat = 0;         // 回前台：先把心跳标记成「停过」，onEvt 会强制重启逐帧循环
-            onEvt();
-        }
-    });
-})();
 
 var _origLoadP = loadP;
 loadP = function(){
@@ -8431,10 +8303,7 @@ function nicoSaveProfile(){
         avatar: (nicoProfileEls.avatar && nicoProfileEls.avatar.src.indexOf('data:') === 0 && nicoProfileEls.avatar.src.indexOf('data:image/svg') !== 0) ? nicoProfileEls.avatar.src : '',
         navid: (nicoProfileEls.navid && nicoProfileEls.navid.textContent) ? nicoProfileEls.navid.textContent : '',
         cover: (nicoProfileEls.cover && nicoProfileEls.cover.src && nicoProfileEls.cover.src.indexOf('data:') === 0) ? nicoProfileEls.cover.src : '',
-        link: nicoProfileEls.link ? (nicoProfileEls.link.textContent || '') : '',
-        avz: Math.round(((nicoAvT && nicoAvT.s) || 1) * 1000) / 1000,
-        avx: Math.round(((nicoAvT && nicoAvT.x) || 0) / (nicoAvBoxWH().w || 76) * 1000) / 1000,
-        avy: Math.round(((nicoAvT && nicoAvT.y) || 0) / (nicoAvBoxWH().h || 76) * 1000) / 1000
+        link: nicoProfileEls.link ? (nicoProfileEls.link.textContent || '') : ''
     };
     try{ localStorage.setItem('nico-prof-v171', JSON.stringify(p)); }catch(e){}
     var _sp = nicoProfileSet('profile', p).then(function(){
@@ -8544,193 +8413,11 @@ function nicoBindIgBar(){
 }
 nicoBindIgBar();
 
-/* 头像：外框（尺寸/圆角/描边）跟随酒馆主题里真正在用的头像规则，
-   框里的图片不裁不变形，但可以滚轮/双指缩放、按住拖动看细节，双击复位。 */
-var nicoAvT = { s:1, x:0, y:0 };
-function nicoAvBox(){
-    return panel.querySelector('.nico-av-bx[data-edit="avatar"]') || panel.querySelector('.nico-av-bx');
-}
-function nicoAvBoxWH(){
-    var b = nicoAvBox();
-    var w = (b && b.clientWidth) || 0, h = (b && b.clientHeight) || 0;
-    return { w: w || 76, h: h || 76 };
-}
-function nicoAvApply(){
-    var img = nicoProfileEls.avatar;
-    if(!img) return;
-    var wh = nicoAvBoxWH();
-    var s = Math.min(4, Math.max(1, Number(nicoAvT.s) || 1));
-    nicoAvT.s = s;
-    var lx = (wh.w * (s - 1)) / 2, ly = (wh.h * (s - 1)) / 2;
-    if(nicoAvT.x > lx) nicoAvT.x = lx;
-    if(nicoAvT.x < -lx) nicoAvT.x = -lx;
-    if(nicoAvT.y > ly) nicoAvT.y = ly;
-    if(nicoAvT.y < -ly) nicoAvT.y = -ly;
-    if(s <= 1.001){ nicoAvT.x = 0; nicoAvT.y = 0; }
-    img.style.transformOrigin = '50% 50%';
-    img.style.willChange = 'transform';
-    img.style.transform = 'translate3d(' + (Math.round(nicoAvT.x*100)/100) + 'px,' + (Math.round(nicoAvT.y*100)/100) + 'px,0) scale(' + (Math.round(s*1000)/1000) + ')';
-}
-/* 聊天里的角色头像：主题最可能单独调它的尺寸/圆角/描边
-   注意：很多主题把 .avatar 改成铺满整条消息的大图块（几百像素、绝对定位），那不是"头像样式"，
-   拿它当参考会把面板头像撑爆，所以只接受 8~240px 这种真正头像的尺寸 */
-function nicoChatAvatar(){
-    var sels = ['#chat .mes .avatar', '#chat .mesAvatarWrapper .avatar', '#chat .mes img.avatar'];
-    for(var i=0;i<sels.length;i++){
-        var el = null;
-        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
-        if(!el) continue;
-        var ew = el.offsetWidth || 0;
-        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
-        if(ew >= 8 && ew <= 240) return el;
-    }
-    return null;
-}
-/* 兜底参考：其他位置的头像（角色列表/账号头像） */
-function nicoAvatarRef(){
-    var sels = ['#user-settings-block .avatar', '#right-nav-panel .avatar', '#rm_print_characters_block .avatar', '.avatar'];
-    for(var i=0;i<sels.length;i++){
-        var el = null;
-        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
-        if(!el) continue;
-        var ew = el.offsetWidth || 0;
-        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
-        if(ew >= 8 && ew <= 240) return el;
-    }
-    return null;
-}
-var nicoAvLookTick = 0;
-/* 头像框形状判定：圆形/椭圆/花瓣这类异形，图片必须 cover 铺满（contain 会在异形里露出四角空白、图看着变小）；
-   普通方形/小圆角矩形才用 contain 完整显示 */
-function nicoAvShape(w, h, rad, clip){
-    var round = false;
-    if(clip && clip !== 'none' && /circle|ellipse|polygon|path/i.test(clip)) round = true;
-    var m = String(rad || '').match(/(-?[\d.]+)(%|px)/);
-    if(m){
-        var v = parseFloat(m[1]);
-        if(m[2] === '%'){ if(v >= 45) round = true; }
-        else if(Math.min(w, h) > 0 && v * 2 >= Math.min(w, h) * 0.9) round = true;
-    }
-    return { round: round, fit: round ? 'cover' : 'contain' };
-}
-/* 主题真正在用的头像元素：聊天里渲染出来的 .avatar（主题把它做多大都认，它就是"主题的头像代码"） */
-function nicoThemeAvatarEl(){
-    var sels = ['#chat .mes .avatar', '#chat .mesAvatarWrapper .avatar', '#chat .mes img.avatar', '#chat .avatar'];
-    for(var i=0;i<sels.length;i++){
-        var el = null;
-        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
-        if(!el) continue;
-        var ew = el.offsetWidth || 0;
-        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
-        if(ew >= 8) return el;
-    }
-    return null;
-}
-function nicoSyncAvatarLook(){
-    try{
-        var b = nicoAvBox();
-        if(!b) return;
-        /* 全部以「主题给头像写的代码」为准：尺寸、比例、圆角、描边、内边距、裁剪形状、object-fit，
-           都照聊天里真实渲染出来的那个 .avatar；酒馆原生的 --avatar-base-* 一律不参与 */
-        var w = 0, h = 0, rad = '0px', border = '0', pad = NaN, clipRaw = '', fit = 'cover';
-        var ref = nicoThemeAvatarEl();
-        if(!ref) ref = nicoAvatarRef();
-        var cs = ref ? getComputedStyle(ref) : null;
-        if(cs){
-            w = ref.offsetWidth || parseFloat(cs.width) || 0;
-            h = ref.offsetHeight || parseFloat(cs.height) || 0;
-            rad = cs.borderTopLeftRadius || '0px';
-            var bw = parseFloat(cs.borderTopWidth) || 0;
-            if(bw > 0 && cs.borderTopStyle && cs.borderTopStyle !== 'none') border = bw + 'px ' + cs.borderTopStyle + ' ' + cs.borderTopColor;
-            pad = parseFloat(cs.paddingTop);
-            if(cs.clipPath && cs.clipPath !== 'none') clipRaw = cs.clipPath;
-            var refImg = (ref.tagName === 'IMG') ? ref : (ref.querySelector ? ref.querySelector('img') : null);
-            if(refImg){
-                try{
-                    var ics = getComputedStyle(refImg);
-                    /* 只认外层 .avatar 的形状；内部 img 的圆角/裁剪不参与——主题常给 img 写 50% 再靠外层框裁，
-                       照搬会把主题的方形/异形头像做成圆 */
-                    if(ics.objectFit) fit = ics.objectFit;
-                }catch(_e2){}
-            }
-            /* 外层没有裁剪手段时才看内部 img 的百分比 clip-path（真正的异形头像写法） */
-            if(!clipRaw && refImg){
-                try{
-                    var ics2 = getComputedStyle(refImg);
-                    if(ics2.clipPath && ics2.clipPath !== 'none' && ics2.clipPath.indexOf('%') > -1) clipRaw = ics2.clipPath;
-                }catch(_e3){}
-            }
-        }
-        if(!(w >= 8)){
-            // 页面上一个头像都找不到：清掉内联值，交给 CSS 的默认（方头像、contain）
-            panel.style.removeProperty('--nico-av-w');
-            panel.style.removeProperty('--nico-av-h');
-            panel.style.removeProperty('--nico-av-radius');
-            panel.style.removeProperty('--nico-av-pad');
-            panel.style.removeProperty('--nico-av-border');
-            panel.style.removeProperty('--nico-av-fit');
-            panel.style.removeProperty('--nico-av-clip');
-            nicoAvApply();
-            return;
-        }
-        if(!(h >= 8)) h = w;
-        /* 主题的头像常被做成整条消息那么大的图块：形状和比例照它，尺寸按面板宽度等比缩下来，不挤爆布局 */
-        var pw = panel.clientWidth || 0;
-        if(!(pw >= 240)) pw = Math.min(window.innerWidth || 400, 460);   // 面板宽度还没同步好时按视口宽算，别把头像缩没
-        var maxW = Math.max(48, Math.min(Math.round(pw * 0.42), 180));
-        var maxH = 220;
-        if(w > maxW || h > maxH){
-            var k = Math.min(maxW / w, maxH / h);
-            w = Math.round(w * k * 10) / 10;
-            h = Math.round(h * k * 10) / 10;
-        }
-        if(!(w >= 8)) w = 48;
-        if(!(h >= 8)) h = w;
-        if(!(pad >= 0 && pad <= 8)) pad = 0;
-        if(!fit || fit === 'fill') fit = 'cover';      // fill 会把图拉变形，主题没设就按头像惯例 cover
-        /* 异形裁剪优先复用主题的 clip-path（只认百分比写法，跟框大小无关）；
-           px 写法的 clip-path 换到不同尺寸的框上会错位，丢掉改用外框的圆角自己裁 */
-        var useClip = (clipRaw && clipRaw !== 'none' && clipRaw.indexOf('%') > -1) ? clipRaw : 'inset(0 round ' + rad + ')';
-        var oldW = parseFloat(panel.style.getPropertyValue('--nico-av-w')) || 0;
-        var oldH = parseFloat(panel.style.getPropertyValue('--nico-av-h')) || 0;
-        panel.style.setProperty('--nico-av-w', (Math.round(w*10)/10) + 'px');
-        panel.style.setProperty('--nico-av-h', (Math.round(h*10)/10) + 'px');
-        panel.style.setProperty('--nico-av-radius', rad);
-        panel.style.setProperty('--nico-av-border', border);
-        panel.style.setProperty('--nico-av-pad', pad + 'px');
-        panel.style.setProperty('--nico-av-fit', fit);
-        panel.style.setProperty('--nico-av-clip', useClip);
-        // 框的尺寸变了，把图片的取景按比例跟着挪，避免切主题后头像跑偏
-        if(oldW > 0 && oldH > 0 && (Math.abs(w - oldW) > 0.5 || Math.abs(h - oldH) > 0.5)){
-            nicoAvT.x = nicoAvT.x * w / oldW;
-            nicoAvT.y = nicoAvT.y * h / oldH;
-        }
-        nicoAvApply();
-    }catch(e){}
-}
-function nicoSyncAvatarLookSoon(){
-    if(nicoAvLookTick) return;
-    nicoAvLookTick = setTimeout(function(){ nicoAvLookTick = 0; nicoSyncAvatarLook(); }, 260);
-}
-
 function nicoBindAvatarEdit(){
-    var bx = nicoAvBox();
-    if(!bx || bx.__nicoAvBound) return;
-    bx.__nicoAvBound = 1;
-    var pid = 0, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
-    var pts = {}, baseDist = 0, baseScale = 1, clickTimer = 0, saveTimer = 0;
-
-    function saveSoon(){
-        if(saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(function(){ saveTimer = 0; try{ nicoSaveProfile(); }catch(e){} }, 600);
-    }
-    function spread(){
-        var k = Object.keys(pts);
-        if(k.length < 2) return 0;
-        var a = pts[k[0]], c = pts[k[1]];
-        return Math.sqrt((a.x-c.x)*(a.x-c.x) + (a.y-c.y)*(a.y-c.y));
-    }
-    function pickFile(){
+    var bx = panel.querySelector('.nico-av-bx[data-edit="avatar"]');
+    if(!bx) return;
+    bx.addEventListener('click', function(ev){
+        ev.stopPropagation();
         var inp = document.createElement('input');
         inp.type = 'file'; inp.accept = 'image/*';
         inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
@@ -8743,8 +8430,6 @@ function nicoBindAvatarEdit(){
             rd.onload = function(){
                 nicoCompress(rd.result, function(dataURL){
                     if(nicoProfileEls.avatar) nicoProfileEls.avatar.src = dataURL;
-                    nicoAvT = { s:1, x:0, y:0 };       // 换了新图，取景回到原始
-                    nicoAvApply();
                     nicoSaveProfile();
                     done();
                 }, 1024);
@@ -8754,107 +8439,9 @@ function nicoBindAvatarEdit(){
         };
         inp.click();
         setTimeout(done, 120000);
-    }
-
-    bx.addEventListener('pointerdown', function(e){
-        if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
-        if(e.pointerType === 'mouse' && e.button !== 0) return;
-        /* 每次新的主指针按下都重置一次状态：上一次 pointerup 丢失时 moved 会一直卡在 true，
-           导致之后所有单击都被当成"拖动"而打不开选图——这是电脑端点了没反应的主要原因 */
-        if(e.isPrimary){ pts = {}; pid = 0; moved = false; baseDist = 0; }
-        pts[e.pointerId] = { x:e.clientX, y:e.clientY };
-        if(!pid){ pid = e.pointerId; sx = e.clientX; sy = e.clientY; ox = nicoAvT.x; oy = nicoAvT.y; moved = false; }
-        if(Object.keys(pts).length === 2){ baseDist = spread(); baseScale = nicoAvT.s; }
-        try{ bx.setPointerCapture(e.pointerId); }catch(_e){}
     });
-    bx.addEventListener('pointermove', function(e){
-        if(!pts[e.pointerId]) return;
-        pts[e.pointerId] = { x:e.clientX, y:e.clientY };
-        if(Object.keys(pts).length >= 2){
-            var d = spread();
-            if(baseDist > 0 && d > 0){
-                nicoAvT.s = Math.min(4, Math.max(1, baseScale * d / baseDist));
-                moved = true;
-                nicoAvApply();
-                if(e.cancelable) e.preventDefault();
-            }
-            return;
-        }
-        if(e.pointerId !== pid) return;
-        var dx = e.clientX - sx, dy = e.clientY - sy;
-        if(!moved && (Math.abs(dx) + Math.abs(dy)) > 4) moved = true;
-        if(moved){
-            nicoAvT.x = ox + dx; nicoAvT.y = oy + dy;
-            nicoAvApply();
-            if(e.cancelable) e.preventDefault();
-        }
-    });
-    function up(e){
-        if(pts[e.pointerId]) delete pts[e.pointerId];
-        try{ bx.releasePointerCapture(e.pointerId); }catch(_e){}
-        var n = Object.keys(pts).length;
-        if(n === 0){
-            pid = 0; baseDist = 0;
-            if(moved){ saveSoon(); setTimeout(function(){ moved = false; }, 0); }
-        }else if(n === 1){
-            var k = Object.keys(pts)[0];
-            pid = Number(k); sx = pts[k].x; sy = pts[k].y; ox = nicoAvT.x; oy = nicoAvT.y; baseDist = 0;
-        }
-    }
-    bx.addEventListener('pointerup', up);
-    bx.addEventListener('pointercancel', up);
-
-    // 拖过/捏过的那一下不算点击；单纯点一下才打开选图，双击是复位
-    bx.addEventListener('click', function(e){
-        if(moved){ e.preventDefault(); e.stopPropagation(); return; }
-        if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
-        if(clickTimer) return;
-        clickTimer = setTimeout(function(){ clickTimer = 0; pickFile(); }, 180);
-    }, true);
-    bx.addEventListener('dblclick', function(e){
-        e.preventDefault(); e.stopPropagation();
-        if(clickTimer){ clearTimeout(clickTimer); clickTimer = 0; }
-        nicoAvT = { s:1, x:0, y:0 };
-        nicoAvApply();
-        nicoSaveProfile();
-    });
-    bx.addEventListener('wheel', function(e){
-        if(!e.deltaY) return;
-        e.preventDefault();
-        nicoAvT.s = Math.min(4, Math.max(1, nicoAvT.s * Math.exp(-e.deltaY * 0.0016)));
-        nicoAvApply();
-        saveSoon();
-    }, { passive:false });
 }
 nicoBindAvatarEdit();
-try{ nicoSyncAvatarLook(); }catch(e){}
-try{
-    var _nicoAvMo = new MutationObserver(function(){ nicoSyncAvatarLookSoon(); });
-    _nicoAvMo.observe(document.body, { attributes:true, attributeFilter:['class','data-theme'] });
-    _nicoAvMo.observe(document.documentElement, { attributes:true, attributeFilter:['class','data-theme'] });
-    /* 面板打开时对一次：此刻聊天里已经有真实消息，才能读到主题给头像写的尺寸/形状 */
-    var _nicoOpenMo = new MutationObserver(function(){
-        if(panel.classList.contains('is-open')){
-            nicoSyncAvatarLookSoon();
-            setTimeout(function(){ try{ nicoSyncAvatarLook(); }catch(e){} }, 420);   // 等布局稳定再对一次
-            setTimeout(function(){ try{ nicoSyncAvatarLook(); }catch(e){} }, 1200);
-        }
-    });
-    _nicoOpenMo.observe(panel, { attributes:true, attributeFilter:['class'] });
-    /* 聊天区渲染出新消息（含切角色/切存档/重新生成）时，主题头像才真正有尺寸可参照 */
-    var _nicoChatMo = new MutationObserver(function(){ nicoSyncAvatarLookSoon(); });
-    var _nicoBindChatMo = function(){
-        try{
-            var c = document.getElementById('chat');
-            if(!c || c.__nicoAvMo) return;
-            c.__nicoAvMo = 1;
-            _nicoChatMo.observe(c, { childList:true, subtree:true });
-        }catch(_e){}
-    };
-    _nicoBindChatMo();
-    setTimeout(_nicoBindChatMo, 4000);
-    window.addEventListener('resize', nicoSyncAvatarLookSoon, { passive:true });
-}catch(e){}
 
 var nicoQuickImgs = panel.querySelectorAll('.nico-s-in');
 var nicoQuickFile = panel.querySelector('#nico-quick-file');
@@ -8923,15 +8510,6 @@ function nicoApplyProfile(p){
     if(p.cover && p.cover.indexOf('data:') === 0 && nicoProfileEls.cover){ nicoProfileEls.cover.src = p.cover; var _bn = panel.querySelector('.nico-mono-banner'); if(_bn) _bn.classList.add('has-cover'); }
     try{ nicoCoverApply(p.cover); }catch(e){}
     if(p.link && nicoProfileEls.link){ nicoProfileEls.link.textContent = p.link; }
-    try{
-        if(typeof p.avz === 'number' || typeof p.avx === 'number' || typeof p.avy === 'number'){
-            var _bwh = nicoAvBoxWH();
-            nicoAvT.s = Math.min(4, Math.max(1, typeof p.avz === 'number' ? p.avz : 1));
-            nicoAvT.x = (typeof p.avx === 'number' ? p.avx : 0) * (_bwh.w || 76);
-            nicoAvT.y = (typeof p.avy === 'number' ? p.avy : 0) * (_bwh.h || 76);
-            nicoAvApply();
-        }
-    }catch(e){}
 }
 function nicoReloadProfile(){
     return nicoProfileGet('profile').then(function(p){
@@ -11423,7 +11001,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.47",
+    version: "1.88.40",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
