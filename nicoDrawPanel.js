@@ -40,8 +40,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,76px)!important;height:var(--nico-av-h,76px)!important;min-width:var(--nico-av-w,76px)!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,50%)!important;padding:var(--nico-av-pad,2.5px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
-#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:inset(0 round var(--nico-av-radius,50%))!important;clip-path:inset(0 round var(--nico-av-radius,50%))!important;}
+#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,var(--avatar-base-width,76px))!important;height:var(--nico-av-h,var(--avatar-base-height,76px))!important;min-width:var(--nico-av-w,var(--avatar-base-width,76px))!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,var(--avatar-base-border-radius-round,50%))!important;padding:var(--nico-av-pad,0px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
+#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:inset(0 round var(--nico-av-radius,var(--avatar-base-border-radius-round,50%)))!important;clip-path:inset(0 round var(--nico-av-radius,var(--avatar-base-border-radius-round,50%)))!important;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
 #Nico-Draw-Panel .nico-st-v{font-size:16px!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.3px!important;color:var(--m-fg,#0b0b0c)!important;font-variant-numeric:tabular-nums!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
@@ -1925,6 +1925,25 @@ document.addEventListener('touchmove', handlers.tm, {passive: true});
 document.addEventListener('mousedown', handlers.md, {passive: true});
 document.addEventListener('mousemove', handlers.mm, {passive: true});
 document.addEventListener('mouseup', handlers.mu, {passive: true});
+
+/* v1.88.44 电脑端兜底：页面空白处右键也能唤出面板（左滑/顶部下拉唤不出来时用）
+   输入框、可编辑区、选中文字、消息正文、图片/链接/按钮上右键仍保留浏览器原生菜单 */
+try{
+    document.addEventListener('contextmenu', function(e){
+        try{
+            var t = e.target;
+            if(t && t.closest && t.closest('#Nico-Draw-Panel, input, textarea, select, [contenteditable="true"], .mes_text, #chat .mes_block, #send_form, #top-settings-holder, #right-nav-panel, a, button, img, video')) return;
+            var sel = window.getSelection && String(window.getSelection() || '');
+            if(sel && sel.length) return;
+            var p = document.getElementById('Nico-Draw-Panel');
+            if(!p) return;
+            e.preventDefault();
+            e.stopPropagation();
+            p.classList.add('is-open');
+            nicoSyncPanelWidth();
+        }catch(_e){}
+    }, true);
+}catch(e){}
 
 var pl = [];
 if(!window.__nico_sys_audio) window.__nico_sys_audio = new window.Audio();
@@ -7465,7 +7484,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.43'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.44'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8552,7 +8571,9 @@ function nicoAvApply(){
     img.style.willChange = 'transform';
     img.style.transform = 'translate3d(' + (Math.round(nicoAvT.x*100)/100) + 'px,' + (Math.round(nicoAvT.y*100)/100) + 'px,0) scale(' + (Math.round(s*1000)/1000) + ')';
 }
-/* 聊天里的角色头像：主题最可能单独调它的尺寸/圆角/描边 */
+/* 聊天里的角色头像：主题最可能单独调它的尺寸/圆角/描边
+   注意：很多主题把 .avatar 改成铺满整条消息的大图块（几百像素、绝对定位），那不是"头像样式"，
+   拿它当参考会把面板头像撑爆，所以只接受 8~240px 这种真正头像的尺寸 */
 function nicoChatAvatar(){
     var sels = ['#chat .mes .avatar', '#chat .mesAvatarWrapper .avatar', '#chat .mes img.avatar'];
     for(var i=0;i<sels.length;i++){
@@ -8561,7 +8582,7 @@ function nicoChatAvatar(){
         if(!el) continue;
         var ew = el.offsetWidth || 0;
         if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
-        if(ew >= 8) return el;
+        if(ew >= 8 && ew <= 240) return el;
     }
     return null;
 }
@@ -8574,7 +8595,7 @@ function nicoAvatarRef(){
         if(!el) continue;
         var ew = el.offsetWidth || 0;
         if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
-        if(ew >= 8) return el;
+        if(ew >= 8 && ew <= 240) return el;
     }
     return null;
 }
@@ -8613,9 +8634,18 @@ function nicoSyncAvatarLook(){
                 if(!rad) rad = fcs.borderTopLeftRadius || '';
             }
         }
-        if(!(w >= 8 && w <= 240)) return;              // 拿不到就保持上一次的值，绝不写死覆盖主题
+        if(!(w >= 8 && w <= 240)){
+            // 拿不到合法参考：清掉内联变量，让 CSS 直接跟随主题的 --avatar-base-*（绝不留一个比主题大的兜底尺寸）
+            panel.style.removeProperty('--nico-av-w');
+            panel.style.removeProperty('--nico-av-h');
+            panel.style.removeProperty('--nico-av-radius');
+            panel.style.removeProperty('--nico-av-pad');
+            panel.style.removeProperty('--nico-av-border');
+            nicoAvApply();
+            return;
+        }
         if(!(h >= 8 && h <= 240)) h = w;
-        if(!rad || rad === '0px') rad = '50%';
+        if(!rad) rad = '50%';
         if(!(pad >= 0 && pad <= 8)) pad = 0;
         var oldW = parseFloat(panel.style.getPropertyValue('--nico-av-w')) || 0;
         var oldH = parseFloat(panel.style.getPropertyValue('--nico-av-h')) || 0;
@@ -8683,6 +8713,9 @@ function nicoBindAvatarEdit(){
     bx.addEventListener('pointerdown', function(e){
         if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
         if(e.pointerType === 'mouse' && e.button !== 0) return;
+        /* 每次新的主指针按下都重置一次状态：上一次 pointerup 丢失时 moved 会一直卡在 true，
+           导致之后所有单击都被当成"拖动"而打不开选图——这是电脑端点了没反应的主要原因 */
+        if(e.isPrimary){ pts = {}; pid = 0; moved = false; baseDist = 0; }
         pts[e.pointerId] = { x:e.clientX, y:e.clientY };
         if(!pid){ pid = e.pointerId; sx = e.clientX; sy = e.clientY; ox = nicoAvT.x; oy = nicoAvT.y; moved = false; }
         if(Object.keys(pts).length === 2){ baseDist = spread(); baseScale = nicoAvT.s; }
@@ -8730,7 +8763,7 @@ function nicoBindAvatarEdit(){
         if(moved){ e.preventDefault(); e.stopPropagation(); return; }
         if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
         if(clickTimer) return;
-        clickTimer = setTimeout(function(){ clickTimer = 0; pickFile(); }, 220);
+        clickTimer = setTimeout(function(){ clickTimer = 0; pickFile(); }, 180);
     }, true);
     bx.addEventListener('dblclick', function(e){
         e.preventDefault(); e.stopPropagation();
@@ -11323,7 +11356,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.43",
+    version: "1.88.44",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
