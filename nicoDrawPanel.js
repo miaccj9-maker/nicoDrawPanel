@@ -40,8 +40,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:76px!important;height:76px!important;min-width:76px!important;flex:0 0 76px!important;border-radius:50%!important;padding:2.5px!important;box-sizing:border-box!important;border:0!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;}
-#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:50%!important;border:0!important;outline:0!important;object-fit:cover!important;background:transparent!important;display:block;}
+#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,76px)!important;height:var(--nico-av-h,76px)!important;min-width:var(--nico-av-w,76px)!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,50%)!important;padding:var(--nico-av-pad,2.5px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
+#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:contain!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:inset(0 round var(--nico-av-radius,50%))!important;clip-path:inset(0 round var(--nico-av-radius,50%))!important;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
 #Nico-Draw-Panel .nico-st-v{font-size:16px!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.3px!important;color:var(--m-fg,#0b0b0c)!important;font-variant-numeric:tabular-nums!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
@@ -7465,7 +7465,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.42'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.43'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8412,7 +8412,10 @@ function nicoSaveProfile(){
         avatar: (nicoProfileEls.avatar && nicoProfileEls.avatar.src.indexOf('data:') === 0 && nicoProfileEls.avatar.src.indexOf('data:image/svg') !== 0) ? nicoProfileEls.avatar.src : '',
         navid: (nicoProfileEls.navid && nicoProfileEls.navid.textContent) ? nicoProfileEls.navid.textContent : '',
         cover: (nicoProfileEls.cover && nicoProfileEls.cover.src && nicoProfileEls.cover.src.indexOf('data:') === 0) ? nicoProfileEls.cover.src : '',
-        link: nicoProfileEls.link ? (nicoProfileEls.link.textContent || '') : ''
+        link: nicoProfileEls.link ? (nicoProfileEls.link.textContent || '') : '',
+        avz: Math.round(((nicoAvT && nicoAvT.s) || 1) * 1000) / 1000,
+        avx: Math.round(((nicoAvT && nicoAvT.x) || 0) / (nicoAvBoxWH().w || 76) * 1000) / 1000,
+        avy: Math.round(((nicoAvT && nicoAvT.y) || 0) / (nicoAvBoxWH().h || 76) * 1000) / 1000
     };
     try{ localStorage.setItem('nico-prof-v171', JSON.stringify(p)); }catch(e){}
     var _sp = nicoProfileSet('profile', p).then(function(){
@@ -8522,11 +8525,136 @@ function nicoBindIgBar(){
 }
 nicoBindIgBar();
 
+/* 头像：外框（尺寸/圆角/描边）跟随酒馆主题里真正在用的头像规则，
+   框里的图片不裁不变形，但可以滚轮/双指缩放、按住拖动看细节，双击复位。 */
+var nicoAvT = { s:1, x:0, y:0 };
+function nicoAvBox(){
+    return panel.querySelector('.nico-av-bx[data-edit="avatar"]') || panel.querySelector('.nico-av-bx');
+}
+function nicoAvBoxWH(){
+    var b = nicoAvBox();
+    var w = (b && b.clientWidth) || 0, h = (b && b.clientHeight) || 0;
+    return { w: w || 76, h: h || 76 };
+}
+function nicoAvApply(){
+    var img = nicoProfileEls.avatar;
+    if(!img) return;
+    var wh = nicoAvBoxWH();
+    var s = Math.min(4, Math.max(1, Number(nicoAvT.s) || 1));
+    nicoAvT.s = s;
+    var lx = (wh.w * (s - 1)) / 2, ly = (wh.h * (s - 1)) / 2;
+    if(nicoAvT.x > lx) nicoAvT.x = lx;
+    if(nicoAvT.x < -lx) nicoAvT.x = -lx;
+    if(nicoAvT.y > ly) nicoAvT.y = ly;
+    if(nicoAvT.y < -ly) nicoAvT.y = -ly;
+    if(s <= 1.001){ nicoAvT.x = 0; nicoAvT.y = 0; }
+    img.style.transformOrigin = '50% 50%';
+    img.style.willChange = 'transform';
+    img.style.transform = 'translate3d(' + (Math.round(nicoAvT.x*100)/100) + 'px,' + (Math.round(nicoAvT.y*100)/100) + 'px,0) scale(' + (Math.round(s*1000)/1000) + ')';
+}
+/* 聊天里的角色头像：主题最可能单独调它的尺寸/圆角/描边 */
+function nicoChatAvatar(){
+    var sels = ['#chat .mes .avatar', '#chat .mesAvatarWrapper .avatar', '#chat .mes img.avatar'];
+    for(var i=0;i<sels.length;i++){
+        var el = null;
+        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
+        if(!el) continue;
+        var ew = el.offsetWidth || 0;
+        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
+        if(ew >= 8) return el;
+    }
+    return null;
+}
+/* 兜底参考：其他位置的头像（角色列表/账号头像） */
+function nicoAvatarRef(){
+    var sels = ['#user-settings-block .avatar', '#right-nav-panel .avatar', '#rm_print_characters_block .avatar', '.avatar'];
+    for(var i=0;i<sels.length;i++){
+        var el = null;
+        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
+        if(!el) continue;
+        var ew = el.offsetWidth || 0;
+        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
+        if(ew >= 8) return el;
+    }
+    return null;
+}
+var nicoAvLookTick = 0;
+function nicoSyncAvatarLook(){
+    try{
+        var b = nicoAvBox();
+        if(!b) return;
+        var w = 0, h = 0, rad = '', border = '0', pad = NaN;
+        var ref = nicoChatAvatar();
+        var cs = ref ? getComputedStyle(ref) : null;
+        if(cs){
+            w = ref.offsetWidth || parseFloat(cs.width) || 0;
+            h = ref.offsetHeight || parseFloat(cs.height) || 0;
+            rad = cs.borderTopLeftRadius || '';
+            var bw = parseFloat(cs.borderTopWidth) || 0;
+            if(bw > 0 && cs.borderTopStyle && cs.borderTopStyle !== 'none') border = bw + 'px ' + cs.borderTopStyle + ' ' + cs.borderTopColor;
+            pad = parseFloat(cs.paddingTop);
+        }else{
+            // 没有聊天头像时，读主题设的头像变量（酒馆就是靠这几个变量统一定义头像尺寸）
+            var rs = getComputedStyle(document.documentElement);
+            var bdy = getComputedStyle(document.body);
+            var gv = function(n){
+                var v = rs.getPropertyValue(n).trim();
+                if(!v) v = bdy.getPropertyValue(n).trim();
+                return v;
+            };
+            w = parseFloat(gv('--avatar-base-width')) || 0;
+            h = parseFloat(gv('--avatar-base-height')) || 0;
+            rad = gv('--avatar-base-border-radius-round') || '';
+            var fb = nicoAvatarRef();
+            if(!(w >= 8 && w <= 240) && fb){
+                var fcs = getComputedStyle(fb);
+                w = fb.offsetWidth || parseFloat(fcs.width) || 0;
+                h = fb.offsetHeight || parseFloat(fcs.height) || 0;
+                if(!rad) rad = fcs.borderTopLeftRadius || '';
+            }
+        }
+        if(!(w >= 8 && w <= 240)) return;              // 拿不到就保持上一次的值，绝不写死覆盖主题
+        if(!(h >= 8 && h <= 240)) h = w;
+        if(!rad || rad === '0px') rad = '50%';
+        if(!(pad >= 0 && pad <= 8)) pad = 0;
+        var oldW = parseFloat(panel.style.getPropertyValue('--nico-av-w')) || 0;
+        var oldH = parseFloat(panel.style.getPropertyValue('--nico-av-h')) || 0;
+        panel.style.setProperty('--nico-av-w', (Math.round(w*10)/10) + 'px');
+        panel.style.setProperty('--nico-av-h', (Math.round(h*10)/10) + 'px');
+        panel.style.setProperty('--nico-av-radius', rad);
+        panel.style.setProperty('--nico-av-border', border);
+        panel.style.setProperty('--nico-av-pad', pad + 'px');
+        // 框的尺寸变了，把图片的取景按比例跟着挪，避免切主题后头像跑偏
+        if(oldW > 0 && oldH > 0 && (Math.abs(w - oldW) > 0.5 || Math.abs(h - oldH) > 0.5)){
+            nicoAvT.x = nicoAvT.x * w / oldW;
+            nicoAvT.y = nicoAvT.y * h / oldH;
+        }
+        nicoAvApply();
+    }catch(e){}
+}
+function nicoSyncAvatarLookSoon(){
+    if(nicoAvLookTick) return;
+    nicoAvLookTick = setTimeout(function(){ nicoAvLookTick = 0; nicoSyncAvatarLook(); }, 260);
+}
+
 function nicoBindAvatarEdit(){
-    var bx = panel.querySelector('.nico-av-bx[data-edit="avatar"]');
-    if(!bx) return;
-    bx.addEventListener('click', function(ev){
-        ev.stopPropagation();
+    var bx = nicoAvBox();
+    if(!bx || bx.__nicoAvBound) return;
+    bx.__nicoAvBound = 1;
+    var pid = 0, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+    var pts = {}, baseDist = 0, baseScale = 1, clickTimer = 0, saveTimer = 0;
+
+    function saveSoon(){
+        if(saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function(){ saveTimer = 0; try{ nicoSaveProfile(); }catch(e){} }, 600);
+    }
+    function spread(){
+        var k = Object.keys(pts);
+        if(k.length < 2) return 0;
+        var a = pts[k[0]], c = pts[k[1]];
+        return Math.sqrt((a.x-c.x)*(a.x-c.x) + (a.y-c.y)*(a.y-c.y));
+    }
+    function pickFile(){
         var inp = document.createElement('input');
         inp.type = 'file'; inp.accept = 'image/*';
         inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
@@ -8539,6 +8667,8 @@ function nicoBindAvatarEdit(){
             rd.onload = function(){
                 nicoCompress(rd.result, function(dataURL){
                     if(nicoProfileEls.avatar) nicoProfileEls.avatar.src = dataURL;
+                    nicoAvT = { s:1, x:0, y:0 };       // 换了新图，取景回到原始
+                    nicoAvApply();
                     nicoSaveProfile();
                     done();
                 }, 1024);
@@ -8548,9 +8678,83 @@ function nicoBindAvatarEdit(){
         };
         inp.click();
         setTimeout(done, 120000);
+    }
+
+    bx.addEventListener('pointerdown', function(e){
+        if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
+        if(e.pointerType === 'mouse' && e.button !== 0) return;
+        pts[e.pointerId] = { x:e.clientX, y:e.clientY };
+        if(!pid){ pid = e.pointerId; sx = e.clientX; sy = e.clientY; ox = nicoAvT.x; oy = nicoAvT.y; moved = false; }
+        if(Object.keys(pts).length === 2){ baseDist = spread(); baseScale = nicoAvT.s; }
+        try{ bx.setPointerCapture(e.pointerId); }catch(_e){}
     });
+    bx.addEventListener('pointermove', function(e){
+        if(!pts[e.pointerId]) return;
+        pts[e.pointerId] = { x:e.clientX, y:e.clientY };
+        if(Object.keys(pts).length >= 2){
+            var d = spread();
+            if(baseDist > 0 && d > 0){
+                nicoAvT.s = Math.min(4, Math.max(1, baseScale * d / baseDist));
+                moved = true;
+                nicoAvApply();
+                if(e.cancelable) e.preventDefault();
+            }
+            return;
+        }
+        if(e.pointerId !== pid) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        if(!moved && (Math.abs(dx) + Math.abs(dy)) > 4) moved = true;
+        if(moved){
+            nicoAvT.x = ox + dx; nicoAvT.y = oy + dy;
+            nicoAvApply();
+            if(e.cancelable) e.preventDefault();
+        }
+    });
+    function up(e){
+        if(pts[e.pointerId]) delete pts[e.pointerId];
+        try{ bx.releasePointerCapture(e.pointerId); }catch(_e){}
+        var n = Object.keys(pts).length;
+        if(n === 0){
+            pid = 0; baseDist = 0;
+            if(moved){ saveSoon(); setTimeout(function(){ moved = false; }, 0); }
+        }else if(n === 1){
+            var k = Object.keys(pts)[0];
+            pid = Number(k); sx = pts[k].x; sy = pts[k].y; ox = nicoAvT.x; oy = nicoAvT.y; baseDist = 0;
+        }
+    }
+    bx.addEventListener('pointerup', up);
+    bx.addEventListener('pointercancel', up);
+
+    // 拖过/捏过的那一下不算点击；单纯点一下才打开选图，双击是复位
+    bx.addEventListener('click', function(e){
+        if(moved){ e.preventDefault(); e.stopPropagation(); return; }
+        if(e.target && e.target.closest && e.target.closest('.nico-theme-btn')) return;
+        if(clickTimer) return;
+        clickTimer = setTimeout(function(){ clickTimer = 0; pickFile(); }, 220);
+    }, true);
+    bx.addEventListener('dblclick', function(e){
+        e.preventDefault(); e.stopPropagation();
+        if(clickTimer){ clearTimeout(clickTimer); clickTimer = 0; }
+        nicoAvT = { s:1, x:0, y:0 };
+        nicoAvApply();
+        nicoSaveProfile();
+    });
+    bx.addEventListener('wheel', function(e){
+        if(!e.deltaY) return;
+        e.preventDefault();
+        nicoAvT.s = Math.min(4, Math.max(1, nicoAvT.s * Math.exp(-e.deltaY * 0.0016)));
+        nicoAvApply();
+        saveSoon();
+    }, { passive:false });
 }
 nicoBindAvatarEdit();
+try{ nicoSyncAvatarLook(); }catch(e){}
+try{
+    var _nicoAvMo = new MutationObserver(function(){ nicoSyncAvatarLookSoon(); });
+    _nicoAvMo.observe(document.body, { attributes:true, attributeFilter:['class','data-theme'] });
+    _nicoAvMo.observe(document.documentElement, { attributes:true, attributeFilter:['class','data-theme'] });
+    window.addEventListener('resize', nicoSyncAvatarLookSoon, { passive:true });
+}catch(e){}
 
 var nicoQuickImgs = panel.querySelectorAll('.nico-s-in');
 var nicoQuickFile = panel.querySelector('#nico-quick-file');
@@ -8619,6 +8823,15 @@ function nicoApplyProfile(p){
     if(p.cover && p.cover.indexOf('data:') === 0 && nicoProfileEls.cover){ nicoProfileEls.cover.src = p.cover; var _bn = panel.querySelector('.nico-mono-banner'); if(_bn) _bn.classList.add('has-cover'); }
     try{ nicoCoverApply(p.cover); }catch(e){}
     if(p.link && nicoProfileEls.link){ nicoProfileEls.link.textContent = p.link; }
+    try{
+        if(typeof p.avz === 'number' || typeof p.avx === 'number' || typeof p.avy === 'number'){
+            var _bwh = nicoAvBoxWH();
+            nicoAvT.s = Math.min(4, Math.max(1, typeof p.avz === 'number' ? p.avz : 1));
+            nicoAvT.x = (typeof p.avx === 'number' ? p.avx : 0) * (_bwh.w || 76);
+            nicoAvT.y = (typeof p.avy === 'number' ? p.avy : 0) * (_bwh.h || 76);
+            nicoAvApply();
+        }
+    }catch(e){}
 }
 function nicoReloadProfile(){
     return nicoProfileGet('profile').then(function(p){
@@ -11110,7 +11323,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.42",
+    version: "1.88.43",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
