@@ -40,8 +40,8 @@ var CSS = `
 #Nico-Draw-Panel.nico-mono-dark .nico-theme-btn:hover{background:rgba(255,255,255,.28)!important;}
 #Nico-Draw-Panel .nico-mono-profile{position:relative;z-index:2;margin-top:-38px;padding:0 20px 16px;}
 #Nico-Draw-Panel .nico-hdr{display:flex!important;align-items:flex-end!important;gap:16px!important;padding:0!important;margin:0!important;border:0!important;flex-shrink:0;}
-#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,var(--avatar-base-width,76px))!important;height:var(--nico-av-h,var(--avatar-base-height,76px))!important;min-width:var(--nico-av-w,var(--avatar-base-width,76px))!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,var(--avatar-base-border-radius-round,50%))!important;padding:var(--nico-av-pad,0px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
-#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:var(--nico-av-fit,cover)!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,50%)))!important;clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,50%)))!important;}
+#Nico-Draw-Panel .nico-av-bx{width:var(--nico-av-w,76px)!important;height:var(--nico-av-h,76px)!important;min-width:var(--nico-av-w,76px)!important;flex:0 0 auto!important;border-radius:var(--nico-av-radius,2px)!important;padding:var(--nico-av-pad,0px)!important;box-sizing:border-box!important;border:var(--nico-av-border,0)!important;outline:0!important;background:rgba(255,255,255,.14)!important;backdrop-filter:blur(16px) saturate(160%)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;box-shadow:0 6px 18px -8px rgba(0,0,0,.24)!important;cursor:pointer;touch-action:none!important;}
+#Nico-Draw-Panel .nico-av-in{width:100%!important;height:100%!important;border-radius:inherit!important;border:0!important;outline:0!important;object-fit:var(--nico-av-fit,cover)!important;object-position:center!important;background:transparent!important;display:block;-webkit-clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,2px)))!important;clip-path:var(--nico-av-clip,inset(0 round var(--nico-av-radius,2px)))!important;}
 #Nico-Draw-Panel .nico-stats{display:flex!important;flex:1!important;justify-content:space-around!important;gap:6px!important;padding:0 2px 6px!important;text-align:center!important;}
 #Nico-Draw-Panel .nico-st-it{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;flex:1!important;min-width:0;}
 #Nico-Draw-Panel .nico-st-v{font-size:16px!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.3px!important;color:var(--m-fg,#0b0b0c)!important;font-variant-numeric:tabular-nums!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
@@ -7484,7 +7484,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.46'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.47'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8613,67 +8613,56 @@ function nicoAvShape(w, h, rad, clip){
     }
     return { round: round, fit: round ? 'cover' : 'contain' };
 }
+/* 主题真正在用的头像元素：聊天里渲染出来的 .avatar（主题把它做多大都认，它就是"主题的头像代码"） */
+function nicoThemeAvatarEl(){
+    var sels = ['#chat .mes .avatar', '#chat .mesAvatarWrapper .avatar', '#chat .mes img.avatar', '#chat .avatar'];
+    for(var i=0;i<sels.length;i++){
+        var el = null;
+        try{ el = document.querySelector(sels[i]); }catch(e){ el = null; }
+        if(!el) continue;
+        var ew = el.offsetWidth || 0;
+        if(!ew){ try{ ew = parseFloat(getComputedStyle(el).width) || 0; }catch(_e){ ew = 0; } }
+        if(ew >= 8) return el;
+    }
+    return null;
+}
 function nicoSyncAvatarLook(){
     try{
         var b = nicoAvBox();
         if(!b) return;
-        var w = 0, h = 0, rad = '', border = '0', pad = NaN, clipRaw = '';
-        /* ① 尺寸以「主题设置项」为准：酒馆设置里的头像大小/形状就是这几个变量 */
-        var rs = getComputedStyle(document.documentElement);
-        var bdy = getComputedStyle(document.body);
-        var gv = function(n){
-            var v = rs.getPropertyValue(n).trim();
-            if(!v) v = bdy.getPropertyValue(n).trim();
-            return v;
-        };
-        w = parseFloat(gv('--avatar-base-width')) || 0;
-        h = parseFloat(gv('--avatar-base-height')) || 0;
-        /* ② 形状（方/圆/异形/描边/内边距/比例）一律照聊天里真实渲染的头像——
-           不管它多大都读，因为主题经常把它做成整条消息的大图块；
-           这个主题的 .avatar 是方的（border-radius 0px），以前被 --avatar-base-border-radius-round 套成圆，所以完全不像 */
-        var shapeRef = null;
-        try{
-            shapeRef = document.querySelector('#chat .mes .avatar') || document.querySelector('#chat .mesAvatarWrapper .avatar') || document.querySelector('#chat .mes img.avatar');
-        }catch(_se){ shapeRef = null; }
-        var scs = shapeRef ? getComputedStyle(shapeRef) : null;
-        if(scs){
-            rad = scs.borderTopLeftRadius || '';
-            var bw = parseFloat(scs.borderTopWidth) || 0;
-            if(bw > 0 && scs.borderTopStyle && scs.borderTopStyle !== 'none') border = bw + 'px ' + scs.borderTopStyle + ' ' + scs.borderTopColor;
-            pad = parseFloat(scs.paddingTop);
-            if(scs.clipPath && scs.clipPath !== 'none') clipRaw = scs.clipPath;
-            var simg = shapeRef.querySelector ? shapeRef.querySelector('img') : null;
-            if(simg){
+        /* 全部以「主题给头像写的代码」为准：尺寸、比例、圆角、描边、内边距、裁剪形状、object-fit，
+           都照聊天里真实渲染出来的那个 .avatar；酒馆原生的 --avatar-base-* 一律不参与 */
+        var w = 0, h = 0, rad = '0px', border = '0', pad = NaN, clipRaw = '', fit = 'cover';
+        var ref = nicoThemeAvatarEl();
+        if(!ref) ref = nicoAvatarRef();
+        var cs = ref ? getComputedStyle(ref) : null;
+        if(cs){
+            w = ref.offsetWidth || parseFloat(cs.width) || 0;
+            h = ref.offsetHeight || parseFloat(cs.height) || 0;
+            rad = cs.borderTopLeftRadius || '0px';
+            var bw = parseFloat(cs.borderTopWidth) || 0;
+            if(bw > 0 && cs.borderTopStyle && cs.borderTopStyle !== 'none') border = bw + 'px ' + cs.borderTopStyle + ' ' + cs.borderTopColor;
+            pad = parseFloat(cs.paddingTop);
+            if(cs.clipPath && cs.clipPath !== 'none') clipRaw = cs.clipPath;
+            var refImg = (ref.tagName === 'IMG') ? ref : (ref.querySelector ? ref.querySelector('img') : null);
+            if(refImg){
                 try{
-                    var sics = getComputedStyle(simg);
-                    if(sics.clipPath && sics.clipPath !== 'none') clipRaw = sics.clipPath;
-                    if((!rad || rad === '0px') && sics.borderTopLeftRadius && sics.borderTopLeftRadius !== '0px') rad = sics.borderTopLeftRadius;
+                    var ics = getComputedStyle(refImg);
+                    /* 只认外层 .avatar 的形状；内部 img 的圆角/裁剪不参与——主题常给 img 写 50% 再靠外层框裁，
+                       照搬会把主题的方形/异形头像做成圆 */
+                    if(ics.objectFit) fit = ics.objectFit;
                 }catch(_e2){}
             }
-        }
-        /* ③ 尺寸兜底：合法的聊天头像 → 其它位置的头像 */
-        if(!(w >= 8 && w <= 240)){
-            var ref = nicoChatAvatar();
-            if(ref){
-                w = ref.offsetWidth || 0;
-                h = ref.offsetHeight || 0;
+            /* 外层没有裁剪手段时才看内部 img 的百分比 clip-path（真正的异形头像写法） */
+            if(!clipRaw && refImg){
+                try{
+                    var ics2 = getComputedStyle(refImg);
+                    if(ics2.clipPath && ics2.clipPath !== 'none' && ics2.clipPath.indexOf('%') > -1) clipRaw = ics2.clipPath;
+                }catch(_e3){}
             }
         }
-        if(!(w >= 8 && w <= 240)){
-            var fb = nicoAvatarRef();
-            if(fb){
-                var fcs = getComputedStyle(fb);
-                w = fb.offsetWidth || parseFloat(fcs.width) || 0;
-                h = fb.offsetHeight || parseFloat(fcs.height) || 0;
-            }
-        }
-        /* 没有聊天消息时没有真实头像可参照：默认用酒馆的方形头像圆角（--avatar-base-border-radius），
-           绝不默认成圆——这个主题的聊天头像就是方的 */
-        if(rad === ''){
-            rad = gv('--avatar-base-border-radius') || '2px';
-        }
-        if(!(w >= 8 && w <= 240)){
-            // 拿不到合法参考：清掉内联变量，让 CSS 直接跟随主题的 --avatar-base-*（绝不留一个比主题大的兜底尺寸）
+        if(!(w >= 8)){
+            // 页面上一个头像都找不到：清掉内联值，交给 CSS 的默认（方头像、contain）
             panel.style.removeProperty('--nico-av-w');
             panel.style.removeProperty('--nico-av-h');
             panel.style.removeProperty('--nico-av-radius');
@@ -8684,23 +8673,21 @@ function nicoSyncAvatarLook(){
             nicoAvApply();
             return;
         }
-        if(!(h >= 8 && h <= 240)) h = w;
-        /* 主题把头像做成了非正方形（很多皮肤把它当竖长/横长图块），面板也按同一比例，
-           宽度仍锚在主题设置的大小上，只把高度按比例算出来，避免"一个方一块"完全不像 */
-        if(scs && shapeRef){
-            var rw = shapeRef.offsetWidth || 0, rh = shapeRef.offsetHeight || 0;
-            if(rw > 0 && rh > 0){
-                var ratio = rh / rw;
-                if(ratio >= 0.35 && ratio <= 3 && (ratio < 0.85 || ratio > 1.18)){
-                    var nh = Math.round(w * ratio * 10) / 10;
-                    if(nh >= 8 && nh <= 240) h = nh;
-                }
-            }
+        if(!(h >= 8)) h = w;
+        /* 主题的头像常被做成整条消息那么大的图块：形状和比例照它，尺寸按面板宽度等比缩下来，不挤爆布局 */
+        var pw = panel.clientWidth || 0;
+        if(!(pw >= 240)) pw = Math.min(window.innerWidth || 400, 460);   // 面板宽度还没同步好时按视口宽算，别把头像缩没
+        var maxW = Math.max(48, Math.min(Math.round(pw * 0.42), 180));
+        var maxH = 220;
+        if(w > maxW || h > maxH){
+            var k = Math.min(maxW / w, maxH / h);
+            w = Math.round(w * k * 10) / 10;
+            h = Math.round(h * k * 10) / 10;
         }
-        var shape = nicoAvShape(w, h, rad, clipRaw);
-        if(shape.round && (!rad || rad === '0px')) rad = '50%';
-        if(!rad) rad = '50%';
+        if(!(w >= 8)) w = 48;
+        if(!(h >= 8)) h = w;
         if(!(pad >= 0 && pad <= 8)) pad = 0;
+        if(!fit || fit === 'fill') fit = 'cover';      // fill 会把图拉变形，主题没设就按头像惯例 cover
         /* 异形裁剪优先复用主题的 clip-path（只认百分比写法，跟框大小无关）；
            px 写法的 clip-path 换到不同尺寸的框上会错位，丢掉改用外框的圆角自己裁 */
         var useClip = (clipRaw && clipRaw !== 'none' && clipRaw.indexOf('%') > -1) ? clipRaw : 'inset(0 round ' + rad + ')';
@@ -8711,7 +8698,7 @@ function nicoSyncAvatarLook(){
         panel.style.setProperty('--nico-av-radius', rad);
         panel.style.setProperty('--nico-av-border', border);
         panel.style.setProperty('--nico-av-pad', pad + 'px');
-        panel.style.setProperty('--nico-av-fit', shape.fit);
+        panel.style.setProperty('--nico-av-fit', fit);
         panel.style.setProperty('--nico-av-clip', useClip);
         // 框的尺寸变了，把图片的取景按比例跟着挪，避免切主题后头像跑偏
         if(oldW > 0 && oldH > 0 && (Math.abs(w - oldW) > 0.5 || Math.abs(h - oldH) > 0.5)){
@@ -8845,6 +8832,27 @@ try{
     var _nicoAvMo = new MutationObserver(function(){ nicoSyncAvatarLookSoon(); });
     _nicoAvMo.observe(document.body, { attributes:true, attributeFilter:['class','data-theme'] });
     _nicoAvMo.observe(document.documentElement, { attributes:true, attributeFilter:['class','data-theme'] });
+    /* 面板打开时对一次：此刻聊天里已经有真实消息，才能读到主题给头像写的尺寸/形状 */
+    var _nicoOpenMo = new MutationObserver(function(){
+        if(panel.classList.contains('is-open')){
+            nicoSyncAvatarLookSoon();
+            setTimeout(function(){ try{ nicoSyncAvatarLook(); }catch(e){} }, 420);   // 等布局稳定再对一次
+            setTimeout(function(){ try{ nicoSyncAvatarLook(); }catch(e){} }, 1200);
+        }
+    });
+    _nicoOpenMo.observe(panel, { attributes:true, attributeFilter:['class'] });
+    /* 聊天区渲染出新消息（含切角色/切存档/重新生成）时，主题头像才真正有尺寸可参照 */
+    var _nicoChatMo = new MutationObserver(function(){ nicoSyncAvatarLookSoon(); });
+    var _nicoBindChatMo = function(){
+        try{
+            var c = document.getElementById('chat');
+            if(!c || c.__nicoAvMo) return;
+            c.__nicoAvMo = 1;
+            _nicoChatMo.observe(c, { childList:true, subtree:true });
+        }catch(_e){}
+    };
+    _nicoBindChatMo();
+    setTimeout(_nicoBindChatMo, 4000);
     window.addEventListener('resize', nicoSyncAvatarLookSoon, { passive:true });
 }catch(e){}
 
@@ -11415,7 +11423,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.46",
+    version: "1.88.47",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
