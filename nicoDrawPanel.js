@@ -6618,7 +6618,7 @@ var danmuSettings = {
 };
 var nicoLyrics = [], nicoLyricKey = '';
 
-var LBl = { band:null, vp:null, list:null, holder:null, els:[], onEl:null, size:20, barH:0, idx:-99, key:'', float:false, suspended:false, suspendUntil:0, marq:null, marqEl:null };
+var LBl = { band:null, vp:null, list:null, holder:null, els:[], onEl:null, size:20, barH:0, idx:-99, key:'', float:false, suspended:false, suspendUntil:0, marq:null, marqEl:null, rafBeat:0, softTimer:0 };
 function parseLRC(lrcText){
     if(!lrcText) return [];
     var res = [];
@@ -6662,14 +6662,32 @@ function nicoLooksForeign(){
 
 function nicoLyrLead(){ return 0.06 + (isNaN(danmuSettings.off) ? 0 : danmuSettings.off); }
 
+/* v1.88.41 音画同步：按时间二分找「当前该显示第几行」。
+   以前是每帧从头 for 一遍整首歌词（几千行 x 60fps，翻译行还要再来一遍），
+   主线程一忙就更掉帧，掉帧又会让人感觉歌词跟声音对不上。 */
+function nicoLyrSeekAt(arr, t){
+    var lo = 0, hi = arr.length - 1, res = -1;
+    while(lo <= hi){
+        var mid = (lo + hi) >> 1;
+        if((Number(arr[mid].time) || 0) <= t){ res = mid; lo = mid + 1; }
+        else hi = mid - 1;
+    }
+    return res;
+}
+
+/* 播放位置：只用 audio.currentTime，它是真正出声的时间轴。
+   不再自己拿 performance.now 推算，避免长播后越跑越偏。 */
+function nicoAudioNow(){
+    try{
+        var t = Number(au && au.currentTime);
+        return isFinite(t) && t >= 0 ? t : 0;
+    }catch(e){ return 0; }
+}
+
 function nicoCurTrText(){
     if(!danmuSettings.tr || !nicoTl.length) return '';
-    var ct = (au && au.currentTime) || 0, best = '';
-    for(var i=0;i<nicoTl.length;i++){
-        if(nicoTl[i].time <= ct + nicoLyrLead()) best = nicoTl[i].text;
-        else break;
-    }
-    return best;
+    var i = nicoLyrSeekAt(nicoTl, nicoAudioNow() + nicoLyrLead());
+    return i < 0 ? '' : (nicoTl[i].text || '');
 }
 
 function nicoApplyTr(i, noKick){
@@ -6677,7 +6695,11 @@ function nicoApplyTr(i, noKick){
     i = Math.min(Math.max(i || 0, 0), LBl.els.length - 1);
     var el = LBl.els[i];
     if(!el) return false;
-    var trEl = el.querySelector('.nico-lyr-tb-tr');
+    var trEl = el.__nicoTrEl;
+    if(!trEl || !trEl.parentNode){
+        trEl = el.querySelector('.nico-lyr-tb-tr');
+        el.__nicoTrEl = trEl || null;
+    }
     if(!trEl) return false;
     var tr = nicoCurTrText();
     var was = LBl.trText || '';
@@ -7148,8 +7170,9 @@ function renderLyricList(){
 
     var init = 0;
     if(arr.length){
-        var ct = au.currentTime || 0;
-        for(var j=0;j<arr.length;j++){ if(arr[j].time <= ct + nicoLyrLead()) init = j; else break; }
+        var ct = nicoAudioNow();
+        var hit = nicoLyrSeekAt(arr, ct + nicoLyrLead());
+        init = hit < 0 ? 0 : hit;
     }
     setActiveLine(init);
     try{ nicoEnsureTr(); }catch(e){}
@@ -7158,15 +7181,26 @@ function renderLyricList(){
     try{ void list.offsetHeight; }catch(e){}
     nicoSyncIconHide();
 }
-function updLyric(){
+function updLyric(force){
     if(!danmuEnabled || !LBl.band) return;
     var key = nicoLyricKey + '|' + nicoLyrics.length;
     if(key !== LBl.key){ LBl.key = key; renderLyricList(); }
     if(!nicoLyrics.length || !LBl.els.length) return;
-    var ct = au.currentTime || 0, idx = 0;
-    for(var i=0;i<nicoLyrics.length;i++){ if(nicoLyrics[i].time <= ct + nicoLyrLead()) idx = i; else break; }
-    if(idx !== LBl.idx) setActiveLine(idx);
-    else if(danmuSettings.tr){ try{ nicoApplyTr(idx); }catch(e){} }
+    var idx = nicoLyrSeekAt(nicoLyrics, nicoAudioNow() + nicoLyrLead());
+    if(idx < 0) idx = 0;
+    if(idx !== LBl.idx){
+        setActiveLine(idx);
+        LBl.trTick = 0;
+        return;
+    }
+    // 译文按 100ms 节流，不再每帧查一次 DOM
+    if(danmuSettings.tr){
+        var now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+        if(force || now - (LBl.trTick || 0) > 100){
+            LBl.trTick = now;
+            try{ nicoApplyTr(idx); }catch(e){}
+        }
+    }
 }
 
 function nicoHasOpenDrawer(){
@@ -7180,6 +7214,8 @@ function setSuspend(v){
     LBl.suspended = v;
     if(LBl.band){ try{ LBl.band.classList.toggle('suspend', v); }catch(e){} }
     nicoSyncIconHide();
+    // 挂起结束要立刻重新接上逐帧循环，否则drawer 关掉后要等下一个 1.2s 兜底才动
+    if(!v){ try{ nicoLyrRafKick(); }catch(e){} }
 }
 
 function nicoSyncIconHide(){
@@ -7297,7 +7333,8 @@ function applyLyricMode(on){
     if(on){
         setSuspend(false);
         applyLyricStyle();
-        updLyric();
+        updLyric(true);
+        try{ nicoLyrRafKick(); }catch(e){}
         nicoBindTopBar();
         nicoSyncSuspend();
     }
@@ -7427,39 +7464,111 @@ try{ createLyricBand(); }catch(e){}
 try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
+var nicoLyrRafTok = 0;
+try{ window.__nicoLyrSyncV = '1.88.42'; }catch(e){}
+/* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
+   以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
+   歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
 function nicoLyrRafNeed(){
     try{
-        return !!(au && !au.paused
-            && document.visibilityState !== 'hidden'
-            && danmuEnabled && nicoLyrics.length && LBl && LBl.els && LBl.els.length
-            && panel && panel.classList && panel.classList.contains('is-open'));
+        if(!(au && !au.paused && !au.ended)) return false;
+        if(danmuEnabled !== true) return false;
+        if(document.visibilityState === 'hidden') return false;
+        if(!LBl || !LBl.band || !LBl.els || !LBl.els.length) return false;
+        if(LBl.suspended) return false;
+        if(!nicoLyrics.length) return false;
+        if(LBl.band.style && LBl.band.style.display === 'none') return false;
+        return true;
     }catch(e){ return false; }
 }
-function nicoLyrRafLoop(){
+function nicoLyrRafLoop(tok){
+    if(tok !== nicoLyrRafTok) return;
     var need = false;
     try{
+        LBl.rafBeat = Date.now();
         need = nicoLyrRafNeed();
         if(need) updLyric();
     }catch(e){}
-    if(need){ try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; } }
-    else{ nicoLyrRafOn = false; }
+    if(need){
+        try{ requestAnimationFrame(function(){ nicoLyrRafLoop(tok); }); }
+        catch(e){ if(tok === nicoLyrRafTok) nicoLyrRafOn = false; }
+    }else{
+        if(tok === nicoLyrRafTok) nicoLyrRafOn = false;
+    }
 }
-function nicoLyrRafKick(){
-    if(nicoLyrRafOn) return;
-    if(!nicoLyrRafNeed()) return;
+/* 逐帧循环到底还在不在跑：手机锁屏、切 App、浏览器后台标签都会把 rAF 直接冻住，
+   这时 nicoLyrRafOn 还是 true 却再也不回调，只靠「它开着」判断就会永远不再更新歌词。
+   用一帧心跳（rafBeat）超时来识别「假活」，交给 1.2s 兜底定时器强制重启。 */
+function nicoLyrRafAlive(){
+    return !!nicoLyrRafOn && (Date.now() - (LBl.rafBeat || 0) < 600);
+}
+function nicoLyrRafKick(force){
+    if(!force && nicoLyrRafAlive()) return;
+    if(!nicoLyrRafNeed()){
+        // 暂停/隐藏时不空转，但把当前行对齐一次，恢复播放时不会停在上一句
+        nicoLyrRafOn = false;
+        nicoLyrRafTok++;                        // 让可能还挂着的旧帧回调作废，避免两套循环并存
+        try{ if(au && au.paused && danmuEnabled && LBl && LBl.els && LBl.els.length) updLyric(true); }catch(e){}
+        return;
+    }
+    nicoLyrRafTok++;                            // 重启：旧 token 的帧回调会在下一帧自己退出
+    var tok = nicoLyrRafTok;
     nicoLyrRafOn = true;
-    try{ requestAnimationFrame(nicoLyrRafLoop); }catch(e){ nicoLyrRafOn = false; }
+    // 这里故意不刷 rafBeat：心跳只由真帧回调写，否则「排了帧但一帧都没跑」会被误判成活着
+    try{ requestAnimationFrame(function(){ nicoLyrRafLoop(tok); }); }
+    catch(e){ if(tok === nicoLyrRafTok) nicoLyrRafOn = false; }
+}
+/* 逐帧循环被浏览器冻住（锁屏、切 App、后台标签、省电模式）时的低速兜底：
+   每 250ms 对齐一次，rAF 一恢复就自己退出，不留第二套常驻循环。 */
+function nicoLyrSoftStop(){
+    if(LBl.softTimer){ try{ clearTimeout(LBl.softTimer); }catch(e){} LBl.softTimer = 0; }
+}
+function nicoLyrSoftLoop(){
+    LBl.softTimer = 0;
+    if(nicoLyrRafAlive()) return;                            // 真帧回来了，兜底退出
+    if(!nicoLyrRafNeed()) return;                            // 暂停/隐藏/挂起，不空转
+    try{ updLyric(); }catch(e){}
+    LBl.softTimer = setTimeout(nicoLyrSoftLoop, 250);
 }
 function nicoLyrTickOnce(){
-    window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2600 : 900);
-    try{ if(typeof nicoLyrRafKick === 'function') nicoLyrRafKick(); }catch(e){}
+    window.__nicoLyrTick = setTimeout(nicoLyrTickOnce, nicoGenBusy ? 2000 : 1200);
+    // 先按「上一帧的心跳」判断循环是不是真的还活着，再决定是否强制重启
+    var alive = false;
+    try{ alive = nicoLyrRafAlive(); }catch(e){}
+    try{ if(typeof nicoLyrRafKick === 'function') nicoLyrRafKick(alive ? false : true); }catch(e){}
     if(nicoGenBusy) return;
-    try{ if(document.visibilityState === 'hidden') return; }catch(e){}
-    try{ updLyric(); }catch(e){}
+    try{ if(document.visibilityState === 'hidden'){ nicoLyrSoftStop(); return; } }catch(e){}
+    // 循环没在正常跑：先当场对齐一次，再拉一个 250ms 的低速兜底，避免整段歌词不动
+    if(!alive){
+        try{ updLyric(true); }catch(e){}
+        if(!LBl.softTimer){ try{ nicoLyrSoftLoop(); }catch(e){} }
+    }else{
+        nicoLyrSoftStop();
+    }
     try{ nicoSyncSuspend(); }catch(e){}
 }
 try{ if(window.__nicoLyrTick) clearInterval(window.__nicoLyrTick); }catch(e){}
 nicoLyrTickOnce();
+
+/* 播放状态一变就当场对齐一次再交给逐帧循环，拖动进度条、暂停、切歌都不会停在上一句 */
+(function(){
+    if(!au || !au.addEventListener) return;
+    var evts = ['play','playing','pause','seeking','seeked','ratechange','ended','emptied','waiting'];
+    var onEvt = function(){
+        try{ if(danmuEnabled && LBl && LBl.els && LBl.els.length) updLyric(true); }catch(e){}
+        try{ nicoLyrRafKick(); }catch(e){}
+    };
+    for(var i = 0; i < evts.length; i++){
+        try{ au.addEventListener(evts[i], onEvt); }catch(e){}
+    }
+    window.addEventListener('pageshow', onEvt);
+    document.addEventListener('visibilitychange', function(){
+        if(document.visibilityState !== 'hidden'){
+            LBl.rafBeat = 0;         // 回前台：先把心跳标记成「停过」，onEvt 会强制重启逐帧循环
+            onEvt();
+        }
+    });
+})();
 
 var _origLoadP = loadP;
 loadP = function(){
@@ -11001,7 +11110,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.40",
+    version: "1.88.42",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
