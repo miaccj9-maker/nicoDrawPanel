@@ -1333,7 +1333,12 @@ var NICO_PST_KEY = 'presets';
 var NICO_PST_LS = ['nico-prof-v171','nico-quick-v171','nico-gal-order-v190','nico-galava-v180','nico-galname-v180'];
 /* 装扮类的 localStorage 全都要进方案：以前只写死了五个键，收藏、本地歌单、弹幕配色这些一换方案就丢。
    排除的是跟「装扮」无关、或换机器必须保留的：重置标记、网易云 cookie、API 地址、云同步开关。 */
-var NICO_PST_LS_SKIP = ['nico-reset-171','nico-ncm-cookie','nico-api-id','nico-api-music','nico-cloud','nico-presets'];
+var NICO_PST_LS_SKIP = ['nico-reset-171','nico-ncm-cookie','nico-api-id','nico-api-music','nico-cloud','nico-presets','nico-favs','nico-favs-bak','nico-playlist','nico-playlist-bak','nico-au-index'];
+/* 收藏、播放列表、音频缓存索引是「用户的歌」，不是装扮：切方案绝不能拿旧快照把它们盖掉 */
+function nicoPstLsProtected(k){
+    k = String(k || '');
+    return k === 'nico-favs' || k === 'nico-favs-bak' || k === 'nico-playlist' || k === 'nico-playlist-bak' || k === 'nico-au-index';
+}
 function nicoPstLsKeys(){
     var out = [], i, k;
     try{
@@ -1498,7 +1503,10 @@ function nicoPstRestore(data){
             });
         }, Promise.resolve()).then(function(){
             var ls = data.ls || {};
-            Object.keys(ls).forEach(function(k){ try{ localStorage.setItem(k, ls[k]); }catch(e){ failed.push(k); } });
+            Object.keys(ls).forEach(function(k){
+                if(nicoPstLsProtected(k)) return;
+                try{ localStorage.setItem(k, ls[k]); }catch(e){ failed.push(k); }
+            });
             try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
             return { ok: !failed.length, fail: failed };
         });
@@ -1658,7 +1666,10 @@ function nicoPstApply(id){
         }catch(e){}
         try{
             var _ls = dat.ls || {};
-            Object.keys(_ls).forEach(function(k){ try{ localStorage.setItem(k, _ls[k]); }catch(e){} });
+            Object.keys(_ls).forEach(function(k){
+                if(nicoPstLsProtected(k)) return;
+                try{ localStorage.setItem(k, _ls[k]); }catch(e){}
+            });
         }catch(e){}
         return nicoPstRestore(dat).then(function(rs){
             st.cur = it.id;
@@ -2415,10 +2426,35 @@ setTimeout(nicoStageSync, 900);
 
 var savedPl = null;
 try{ var _raw = localStorage.getItem('nico-playlist'); if(_raw) savedPl = JSON.parse(_raw); }catch(e){ savedPl = null; }
+try{
+    if(!Array.isArray(savedPl) || !savedPl.length){
+        var _plBak = localStorage.getItem('nico-playlist-bak');
+        if(_plBak){ var _pbo = JSON.parse(_plBak); if(Array.isArray(_pbo) && _pbo.length){ savedPl = _pbo; try{ localStorage.setItem('nico-playlist', _plBak); }catch(e){} } }
+    }
+}catch(e){}
 var nicoFavs = [];
 try{ var _favRaw = localStorage.getItem('nico-favs'); if(_favRaw){ var _fo = JSON.parse(_favRaw); if(_fo && _fo.length) nicoFavs = _fo; } }catch(e){ nicoFavs = []; }
+/* 主键被某次同步 / 换方案覆盖空了：从影子备份捞回来，收藏不会凭空少一截 */
+try{
+    if(!Array.isArray(nicoFavs) || !nicoFavs.length){
+        var _favBak = localStorage.getItem('nico-favs-bak');
+        if(_favBak){ var _fbo = JSON.parse(_favBak); if(Array.isArray(_fbo) && _fbo.length){ nicoFavs = _fbo; try{ localStorage.setItem('nico-favs', _favBak); }catch(e){} } }
+    }
+}catch(e){}
 var nicoFavView = false, nicoFavBackup = null;
-function nicoFavSave(){ try{ localStorage.setItem('nico-favs', JSON.stringify(nicoFavs)); }catch(e){} try{ nicoCloudTouch(); }catch(e){} }
+function nicoFavSave(){
+    try{
+        if(!nicoFavs || !nicoFavs.length){
+            /* 用户自己把收藏全部取消了：影子备份一起清，别下次又把取消过的歌捞回来 */
+            try{ localStorage.removeItem('nico-favs-bak'); }catch(e){}
+        }else{
+            var _old = localStorage.getItem('nico-favs');
+            if(_old && _old !== '[]'){ try{ localStorage.setItem('nico-favs-bak', _old); }catch(e){} }
+        }
+        localStorage.setItem('nico-favs', JSON.stringify(nicoFavs));
+    }catch(e){}
+    try{ nicoCloudTouch(); }catch(e){}
+}
 function nicoFavKey(s){
     if(!s) return '';
     if(s.sid) return 's:' + String(s.sid);
@@ -2499,6 +2535,7 @@ if(savedPl && savedPl.length){
         if(_allPh){
             playlist = [];
             try{ localStorage.removeItem('nico-playlist'); }catch(e){}
+            try{ localStorage.removeItem('nico-playlist-bak'); }catch(e){}
         }
     }
 } else {
@@ -2506,6 +2543,12 @@ if(savedPl && savedPl.length){
 }
 function nicoSavePlaylist(){
     try{
+        if(!playlist || !playlist.length){
+            try{ localStorage.removeItem('nico-playlist-bak'); }catch(e){}
+        }else{
+            var _oldP = localStorage.getItem('nico-playlist');
+            if(_oldP && _oldP !== '[]'){ try{ localStorage.setItem('nico-playlist-bak', _oldP); }catch(e){} }
+        }
         localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
     }catch(e){}
     try{ nicoCloudTouch(); }catch(e){}
@@ -7487,7 +7530,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.50'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.51'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -11132,7 +11175,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.50",
+    version: "1.88.51",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -11419,13 +11462,61 @@ function nicoCloudPush(){
         return false;
     }).then(function(ok){ nicoCloudBusy = false; return ok; });
 }
+/* 云端与本地的收藏 / 播放列表只做并集：以前这里直接拿云端覆盖本地，
+   只要云端是旧的、或本机新存的歌还没推上去，一次同步就少几首。 */
+function nicoLsArr(v){ try{ var a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function nicoLsUnion(local, cloud, keyFn){
+    var out = [], seen = {}, i, k, x;
+    for(i = 0; i < (local || []).length; i++){
+        x = local[i]; if(!x) continue;
+        k = keyFn(x); if(!k || seen[k]) continue;
+        seen[k] = 1; out.push(x);
+    }
+    for(i = 0; i < (cloud || []).length; i++){
+        x = cloud[i]; if(!x) continue;
+        k = keyFn(x); if(!k || seen[k]) continue;
+        seen[k] = 1; out.push(x);
+    }
+    return out;
+}
+function nicoFavKeyOf(x){
+    if(!x) return '';
+    if(x.sid) return 's|' + String(x.src || '') + '|' + String(x.sid);
+    if(x.id) return 'i|' + String(x.id);
+    return 'n|' + String(x.name || '') + '|' + String(x.artist || '');
+}
+function nicoPlKeyOf(x){
+    if(!x) return '';
+    if(x.sid) return 's|' + String(x.src || '') + '|' + String(x.sid);
+    return 'n|' + String(x.name || '') + '|' + String(x.artist || '') + '|' + String(x.url || '');
+}
+function nicoCloudMergeLs(ls){
+    var ks = Object.keys(ls || {}), i, k, v;
+    for(i = 0; i < ks.length; i++){
+        k = ks[i]; v = ls[k];
+        try{
+            if(k === 'nico-favs'){
+                localStorage.setItem(k, JSON.stringify(nicoLsUnion(nicoLsArr(localStorage.getItem(k)), nicoLsArr(v), nicoFavKeyOf)));
+                continue;
+            }
+            if(k === 'nico-playlist'){
+                localStorage.setItem(k, JSON.stringify(nicoLsUnion(nicoLsArr(localStorage.getItem(k)), nicoLsArr(v), nicoPlKeyOf)));
+                continue;
+            }
+            localStorage.setItem(k, v);
+        }catch(e){}
+    }
+    try{
+        var nf = nicoLsArr(localStorage.getItem('nico-favs'));
+        if(nf.length && typeof nicoFavs !== 'undefined') nicoFavs = nf;
+    }catch(e){}
+}
 function nicoCloudPull(silent){
     if(nicoCloudBusy) return Promise.resolve(false);
     nicoCloudBusy = true;
     return nicoCloudReq('/snapshot').then(function(r){ return r.ok ? r.json() : null; }).then(function(snap){
         if(!snap || snap.app !== 'nicoDrawPanel') return false;
-        var ks = Object.keys(snap.ls || {});
-        for(var i = 0; i < ks.length; i++){ try{ localStorage.setItem(ks[i], snap.ls[ks[i]]); }catch(e){} }
+        nicoCloudMergeLs(snap.ls || {});
         try{ localStorage.setItem('nico-reset-171', '1'); }catch(e){}
         return nicoCloudDbOpen().then(function(db){
             var stores = Object.keys(snap.idb || {});
@@ -11478,10 +11569,14 @@ function nicoCloudPull(silent){
 function nicoCloudLocalEmpty(){
     return nicoCloudDbOpen().then(function(db){
         return Promise.all([
-            nicoCloudDbRead(db, 'gallery').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; }),
-            nicoCloudDbRead(db, 'images').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; }),
-            nicoCloudDbRead(db, 'profile').then(function(r){ return (r.keys || []).length; }).catch(function(){ return 0; })
-        ]).then(function(a){ return (a[0] + a[1] + a[2]) === 0; });
+            nicoCloudDbRead(db, 'gallery').then(function(r){ return (r && Array.isArray(r.keys)) ? r.keys.length : null; }).catch(function(){ return null; }),
+            nicoCloudDbRead(db, 'images').then(function(r){ return (r && Array.isArray(r.keys)) ? r.keys.length : null; }).catch(function(){ return null; }),
+            nicoCloudDbRead(db, 'profile').then(function(r){ return (r && Array.isArray(r.keys)) ? r.keys.length : null; }).catch(function(){ return null; })
+        ]).then(function(a){
+            /* 只要有一项读不出来（null）就当作「不确定」，绝不误判成本地为空去拉云端覆盖 */
+            for(var i = 0; i < a.length; i++){ if(a[i] === null) return false; }
+            return (a[0] + a[1] + a[2]) === 0;
+        });
     }).catch(function(){ return false; });
 }
 function nicoCloudBoot(){
