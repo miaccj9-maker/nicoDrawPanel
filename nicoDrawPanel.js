@@ -4906,6 +4906,7 @@ function nicoNeSongOf(s){
     }
     return {
         id: s.id,
+        src: (s.src || 'netease'),
         name: s.name || '',
         artist: names.join(' / '),
         album: (s.al && s.al.name) || (s.album && s.album.name) || '',
@@ -4935,8 +4936,22 @@ function nicoNePlOf(p){
     };
 }
 
+/* 行级快照：渲染那一刻就把「这一行是哪首歌」钉在行上（token -> 歌曲对象）。
+   不靠下标、不靠裸 id、不靠全局快照——只要这一行还是当初画出来的那一行，点它就一定是那首歌。 */
+var nicoNeTokGen = 0, nicoNeTokSeq = 0, nicoNeTokMap = Object.create(null);
+function nicoNeTokPut(s){
+    if(!s) return '';
+    var t = 'n' + nicoNeTokGen + '_' + (++nicoNeTokSeq);
+    nicoNeTokMap[t] = s;
+    if(nicoNeTokSeq > 6000){ nicoNeTokGen++; nicoNeTokSeq = 0; nicoNeTokMap = Object.create(null); }
+    return t;
+}
+function nicoNeTokGet(t){ return (t && nicoNeTokMap[t]) ? nicoNeTokMap[t] : null; }
+
 function nicoNeRowSong(row){
     if(!row) return null;
+    var tk = row.getAttribute('data-tok');
+    if(tk){ var ts = nicoNeTokGet(tk); if(ts) return ts; }
     var sid = row.getAttribute('data-sid') || '';
     var src = row.getAttribute('data-src') || '';
     var pool = (nicoNeRenderSnap && nicoNeRenderSnap.length) ? nicoNeRenderSnap : nicoNeSongs;
@@ -4961,6 +4976,10 @@ function nicoNeRowSong(row){
     return s || null;
 }
 function nicoNeTrackSong(arr, row, ti){
+    if(row){
+        var tk0 = row.getAttribute('data-tk');
+        if(tk0){ var t0 = nicoNeTokGet(tk0); if(t0) return t0; }
+    }
     if(!arr) return null;
     var sid = row ? row.getAttribute('data-tsid') : '';
     if(sid){
@@ -4980,7 +4999,7 @@ function nicoNeRenderSongs(){
         if(s.album) sub += ' · ' + nicoNeEsc(s.album);
         badge = (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '')
             + ((s.cov === 2 || nicoNeBadName(s.name)) ? '<span class="nico-ne-alt">翻唱</span>' : '');
-        h.push('<div class="nico-ne-row" data-i="' + i + '" data-k="' + i + '" data-src="' + nicoNeEsc(String(s.src || '')) + '" data-sid="' + nicoNeEsc(String(s.id || '')) + '">'
+        h.push('<div class="nico-ne-row" data-i="' + i + '" data-k="' + i + '" data-tok="' + nicoNeTokPut(s) + '" data-src="' + nicoNeEsc(String(s.src || '')) + '" data-sid="' + nicoNeEsc(String(s.id || '')) + '">'
             + (s.pic ? '<img class="nico-ne-cv" src="' + nicoNeEsc(s.pic) + '" loading="lazy" alt="">' : '<div class="nico-ne-cv ph">♪</div>')
             + '<div class="nico-ne-main"><div class="nico-ne-t1"><span class="nico-ne-nm">' + nicoNeEsc(s.name) + '</span>' + badge + '</div>'
             + '<div class="nico-ne-t2"><svg class="nico-ne-mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + sub + '</span></div></div>'
@@ -5006,7 +5025,7 @@ function nicoNePlBodyHtml(pid){
     var i, s;
     for(i = 0; i < arr.length; i++){
         s = arr[i];
-        h.push('<div class="nico-ne-tr' + (nicoNeAdded[s.id] ? ' done' : '') + '" data-pid="' + pid + '" data-ti="' + i + '" data-tsid="' + nicoNeEsc(String(s.id || '')) + '">'
+        h.push('<div class="nico-ne-tr' + (nicoNeAdded[s.id] ? ' done' : '') + '" data-pid="' + pid + '" data-ti="' + i + '" data-tk="' + nicoNeTokPut(s) + '" data-tsid="' + nicoNeEsc(String(s.id || '')) + '">'
             + '<span class="idx">' + (i + 1) + '</span>'
             + '<span class="nm">' + nicoNeEsc(s.name) + (s.vip ? '<span class="nico-ne-vip">VIP</span>' : '') + '</span>'
             + (s.artist ? '<span class="ar">' + nicoNeEsc(s.artist) + '</span>' : '')
@@ -5153,12 +5172,12 @@ function nicoNeUrlDeep(s){
 function nicoNeFindDup(id, src){
     /* 同一首「歌」判定必须同时看平台：不同平台的 id 数字可能撞车，
        只按 id 匹配会把 A 当成 B 的旧项，直接沿用 B 的音源 —— 这是「点A播B」的元凶之一 */
-    var wantSrc = src ? String(src) : '';
+    var wantSrc = String(src || 'netease');
     for(var i = 0; i < playlist.length; i++){
         var s = playlist[i];
         if(!s || !s.sid) continue;
         if(String(s.sid) !== String(id)) continue;
-        if(wantSrc && s.src && String(s.src) !== wantSrc) continue;
+        if(String(s.src || 'netease') !== wantSrc) continue;
         return i;
     }
     return -1;
@@ -5171,8 +5190,9 @@ function nicoNeMarkAdded(id){
     var nodes = resDom.querySelectorAll('[data-add]'), i, d, s;
     for(i = 0; i < nodes.length; i++){
         d = nodes[i].getAttribute('data-add');
+        var tokA = nodes[i].getAttribute('data-tok');
         var pool = (nicoNeRenderSnap && nicoNeRenderSnap.length) ? nicoNeRenderSnap : nicoNeSongs;
-        s = pool[parseInt(d, 10)];
+        s = tokA ? nicoNeTokGet(tokA) : pool[parseInt(d, 10)];
         if(s && String(s.id) === String(id)){
             nodes[i].className = 'nico-ne-add added';
             nodes[i].textContent = '✓';
@@ -5184,7 +5204,9 @@ function nicoNeMarkAdded(id){
         var pid = trs[i].getAttribute('data-pid');
         var ti = parseInt(trs[i].getAttribute('data-ti'), 10);
         var arr = nicoNePlTracks[pid];
-        if(arr && arr[ti] && String(arr[ti].id) === String(id)) trs[i].className = 'nico-ne-tr done';
+        var tokT = trs[i].getAttribute('data-tk');
+        var sT = tokT ? nicoNeTokGet(tokT) : (arr && arr[ti]);
+        if(sT && String(sT.id) === String(id)) trs[i].className = 'nico-ne-tr done';
     }
 }
 
@@ -7465,7 +7487,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.42'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.50'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -11110,7 +11132,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.42",
+    version: "1.88.50",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
