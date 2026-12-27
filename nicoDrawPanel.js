@@ -7546,7 +7546,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.55'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.56'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8103,6 +8103,55 @@ function nicoDlWav(buf){
     }
     return new Blob([ab], { type: 'audio/wav' });
 }
+function nicoDlIsMobile(){
+    try{
+        if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return true;
+        if(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) return true;
+    }catch(e){}
+    return false;
+}
+function nicoDlFileOf(blob, name){
+    try{ if(typeof File === 'function') return new File([blob], name, { type: blob.type || 'audio/wav' }); }catch(e){}
+    return null;
+}
+function nicoDlCanShare(){
+    try{
+        if(!navigator.share || !navigator.canShare) return false;
+        var f = nicoDlFileOf(new Blob(['nico'], { type: 'audio/wav' }), 'n.wav');
+        return !!(f && navigator.canShare({ files: [f] }));
+    }catch(e){ return false; }
+}
+function nicoDlSaveTap(){
+    var last = nicoDlUI && nicoDlUI._last;
+    if(!last) return;
+    var f = nicoDlFileOf(last.blob, last.name);
+    if(f && nicoDlCanShare()){
+        try{
+            navigator.share({ files: [f], title: last.name }).then(function(){
+                nicoDlClose();
+                try{ nicoShowToast('已交给系统保存', '', null, 2400); }catch(e){}
+            }).catch(function(err){
+                if(String((err && err.name) || '') === 'AbortError') return;
+                nicoDlSave(last.blob, last.name);
+            });
+            return;
+        }catch(e){}
+    }
+    /* 关键：这里是在按钮点击的手势里同步触发，手机上才肯真的存 */
+    nicoDlSave(last.blob, last.name);
+}
+function nicoDlOpenBlob(){
+    var last = nicoDlUI && nicoDlUI._last;
+    if(!last) return;
+    try{
+        var u = URL.createObjectURL(last.blob);
+        var w = null;
+        try{ w = window.open(u, '_blank'); }catch(e){}
+        if(!w){ nicoDlSetSt('浏览器拦了弹出窗口，改用上面的「保存文件」按钮', true); return; }
+        setTimeout(function(){ try{ URL.revokeObjectURL(u); }catch(e){} }, 180000);
+        nicoDlSetSt('已在新标签打开。长按音频可以「存储到文件」或分享。');
+    }catch(e){ nicoDlSetSt('打开失败：' + String((e && e.message) || e), true); }
+}
 function nicoDlSave(blob, name){
     var u = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -8163,6 +8212,8 @@ function nicoDlBuild(){
         '    <div class="nico-dl-tip">安卓：把文件放进 Ringtones 文件夹，或「设置 → 声音 → 铃声 → 本地音乐」里选。<br>iPhone：在「文件」里分享到库乐队 → 长按 → 共享 → 电话铃声。</div>',
         '  </div>',
         '  <div id="nico-dl-st"></div>',
+        '  <button class="nico-dl-btn primary" id="nico-dl-save" type="button" style="display:none;">保存文件</button>',
+        '  <button class="nico-dl-btn" id="nico-dl-open" type="button" style="display:none;">在浏览器里打开（长按可存）</button>',
         '  <button class="nico-dl-btn" id="nico-dl-retry" type="button" style="display:none;">重试</button>',
         '</div>'
     ].join('');
@@ -8178,6 +8229,8 @@ function nicoDlBuild(){
         durv: mask.querySelector('#nico-dl-durv'),
         full: mask.querySelector('#nico-dl-full'),
         cut: mask.querySelector('#nico-dl-cut'),
+        save: mask.querySelector('#nico-dl-save'),
+        open: mask.querySelector('#nico-dl-open'),
         retry: mask.querySelector('#nico-dl-retry'),
         st: mask.querySelector('#nico-dl-st')
     };
@@ -8193,6 +8246,8 @@ function nicoDlBuild(){
         nicoDlSyncDurMax();
     });
     ui.full.addEventListener('click', function(){ nicoDlFull(); });
+    ui.save.addEventListener('click', function(){ nicoDlSaveTap(); });
+    ui.open.addEventListener('click', function(){ nicoDlOpenBlob(); });
     ui.retry.addEventListener('click', function(){
         var f = ui._retry;
         if(!f) return;
@@ -8257,7 +8312,7 @@ function nicoDlOpen(){
     ui.durv.textContent = '30 秒';
     nicoDlSyncDurMax();
     nicoDlSetSt('');
-    try{ ui.retry.style.display = 'none'; ui._retry = null; }catch(e){}
+    try{ ui.retry.style.display = 'none'; ui._retry = null; ui.save.style.display = 'none'; ui.open.style.display = 'none'; }catch(e){}
     ui.cut.disabled = false;
     ui.full.disabled = false;
     nicoDlBusy = false;
@@ -8269,7 +8324,20 @@ function nicoDlClose(){
 function nicoDlDone(blob, name){
     try{ nicoDlUI._last = { blob: blob, name: name }; }catch(e){}
     try{ nicoDlUI.retry.style.display = 'none'; nicoDlUI._retry = null; }catch(e){}
+    if(nicoDlIsMobile()){
+        /* 手机浏览器在异步回调里自己触发下载会被静默丢掉，所以这里只把文件备好，
+           等用户点按钮时在真实手势里存 —— 这一步是手机端能不能落地的关键。 */
+        nicoDlSetSt('文件已做好（' + (blob.size / 1048576).toFixed(1) + ' MB）。点下面的按钮存进手机。');
+        try{
+            nicoDlUI.save.style.display = '';
+            nicoDlUI.save.textContent = nicoDlCanShare() ? '保存 / 分享到文件' : '保存文件';
+            nicoDlUI.open.style.display = '';
+        }catch(e){}
+        nicoDlLock(false);
+        return;
+    }
     nicoDlSetSt('已导出 ' + name + '（' + (blob.size / 1048576).toFixed(1) + ' MB）');
+    nicoDlSave(blob, name);
     setTimeout(function(){
         nicoDlClose();
         setTimeout(function(){
@@ -8279,7 +8347,7 @@ function nicoDlDone(blob, name){
                 }, 5200);
             }catch(e){}
         }, 240);
-    }, 260);
+    }, 300);
 }
 function nicoDlFail(e, retry){
     var m = nicoDlErrMsg(e);
@@ -8326,7 +8394,6 @@ function nicoDlFull(){
         if(!blob || blob.size < 4096) throw new Error('拿到的音源是空的');
         var ext = nicoDlExt(blob.type, song.url);
         var nm = nicoDlClearName(song) + '.' + ext;
-        nicoDlSave(blob, nm);
         nicoDlDone(blob, nm);
     }).catch(function(e){ nicoDlFail(e, nicoDlFull); });
 }
@@ -8354,7 +8421,6 @@ function nicoDlCut(){
         nicoDlSetSt('正在生成文件…');
         var blob = nicoDlWav(out);
         var nm = nicoDlClearName(song) + '（铃声 ' + du + 's）.wav';
-        nicoDlSave(blob, nm);
         nicoDlDone(blob, nm);
     }).catch(function(e){ nicoDlFail(e, nicoDlCut); });
 }
@@ -11572,7 +11638,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.55",
+    version: "1.88.56",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
