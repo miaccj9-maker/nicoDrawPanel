@@ -1149,6 +1149,7 @@ panel.innerHTML=`
         </div>
         <svg id="nico-mu-next" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         <svg id="nico-mu-list" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+        <svg id="nico-mu-dl" viewBox="0 0 24 24"><title>导出 / 铃声片段</title><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16 6.3 10.3l1.4-1.4L11 12.2V3zM5 18h14v2.2H5z"/></svg>
       </div>
       <div class="nico-m-res" id="nico-mu-res"></div>
       <div class="nico-m-lst-hd" id="nico-mu-lsthd"></div>
@@ -3151,6 +3152,7 @@ panel.querySelector('#nico-mu-play').onclick = function(){
 };
 panel.querySelector('#nico-mu-prev').onclick = function(){ nicoStep(-1); };
 panel.querySelector('#nico-mu-next').onclick = function(){ nicoStep(1); };
+if(panel.querySelector('#nico-mu-dl')) panel.querySelector('#nico-mu-dl').onclick = function(){ nicoDlOpen(); };
 panel.querySelector('#nico-mu-list').onclick = function(){
     var on = lDom.classList.toggle('show');
     if(lDomHd) lDomHd.classList.toggle('show', on);
@@ -7530,7 +7532,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.51'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.52'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -7968,6 +7970,324 @@ function nicoAuQueue(sid, url, dur, name){
 }
 var nicoAuSwapping = false;
 var nicoSwapGuardUntil = 0;
+/* ===== v1.88.52 导出：整首原曲 / 铃声片段 =====
+   浏览器无权把音频写进系统铃声，这里只负责「截好片段、导出成文件」，
+   安卓放 Ringtones 目录、iPhone 走库乐队即可。 */
+var nicoDlUI = null, nicoDlBuf = null, nicoDlBufKey = '', nicoDlBusy = false;
+function nicoDlSongNow(){
+    try{
+        if(typeof playlist !== 'undefined' && playlist && playlist.length){
+            var x = playlist[cIdx];
+            if(x) return x;
+        }
+    }catch(e){}
+    return null;
+}
+function nicoDlClearName(s){
+    var n = String((s && s.name) || 'nico').replace(/[\\/:*?"<>|\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    var a = String((s && s.artist) || '').replace(/[\\/:*?"<>|\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return (a ? (n + ' - ' + a) : n) || 'nico';
+}
+function nicoDlExt(type, url){
+    var t = String(type || '').toLowerCase(), u = String(url || '').toLowerCase();
+    if(t.indexOf('mpeg') >= 0 || t.indexOf('mp3') >= 0) return 'mp3';
+    if(t.indexOf('mp4') >= 0 || t.indexOf('m4a') >= 0 || t.indexOf('aac') >= 0) return 'm4a';
+    if(t.indexOf('flac') >= 0) return 'flac';
+    if(t.indexOf('wav') >= 0) return 'wav';
+    if(t.indexOf('ogg') >= 0) return 'ogg';
+    var m = u.match(/\.(mp3|m4a|aac|flac|wav|ogg)(\?|$)/);
+    return m ? m[1] : 'mp3';
+}
+function nicoDlSec(v){ var n = Math.max(0, Math.floor(Number(v) || 0)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+function nicoDlSetSt(t, bad){
+    try{
+        if(!nicoDlUI) return;
+        nicoDlUI.st.textContent = t || '';
+        nicoDlUI.st.style.opacity = bad ? '.85' : '.62';
+        nicoDlUI.st.style.color = bad ? '#d94a4a' : '';
+    }catch(e){}
+}
+function nicoDlFetchRaw(song){
+    var u = String((song && song.url) || '');
+    if(!u) return Promise.reject(new Error('这首歌还没有可用的音源，先在列表里点一下 ↻ 重新取一次'));
+    var opt = (u.indexOf('data:') === 0) ? undefined : { credentials: 'omit' };
+    return fetch(u, opt).then(function(r){
+        if(!r.ok) throw new Error('音源不接受下载（HTTP ' + r.status + '）');
+        return r.blob();
+    });
+}
+function nicoDlBlob(song){
+    var sid = String((song && song.sid) || '');
+    if(!(sid && nicoAuKnown[sid])) return nicoDlFetchRaw(song);
+    return nicoIdbGet('audio', sid).then(function(rec){
+        if(!rec || !rec.blob || rec.blob.size < 4096) return nicoDlFetchRaw(song);
+        /* 缓存键是裸 sid，跨平台会撞号：先核对时长，差太多就老老实实走直链 */
+        return nicoAuBlobDur(rec.blob).then(function(d){
+            var want = Number((song && song.dur) || 0);
+            if(!d || !want || Math.abs(d - want) < 30) return rec.blob;
+            return nicoDlFetchRaw(song);
+        });
+    }).catch(function(){ return nicoDlFetchRaw(song); });
+}
+function nicoDlDecode(blob){
+    return blob.arrayBuffer().then(function(ab){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(!AC) throw new Error('这台设备不支持音频解码');
+        var ctx = new AC(), done = false;
+        return new Promise(function(res, rej){
+            function ok(b){ if(done) return; done = true; try{ ctx.close(); }catch(e){} res(b); }
+            function bad(e){ if(done) return; done = true; try{ ctx.close(); }catch(e){} rej(e || new Error('解码失败')); }
+            try{
+                var pr = ctx.decodeAudioData(ab, ok, bad);
+                if(pr && typeof pr.then === 'function') pr.then(ok, bad);
+            }catch(e){ bad(e); }
+        });
+    });
+}
+function nicoDlRender(buf, start, dur){
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if(!OAC) return Promise.reject(new Error('这台设备不支持离线渲染'));
+    var sr = 44100;
+    var total = Number(buf.duration) || 0;
+    var st = Math.max(0, Math.min(Number(start) || 0, Math.max(0, total - 1)));
+    var sec = Math.max(1, Math.min(Number(dur) || 30, Math.max(1, total - st)));
+    var ch = Math.min(2, Math.max(1, buf.numberOfChannels));
+    var ctx = new OAC(ch, Math.ceil(sec * sr), sr);
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0, st, sec);
+    var pr = ctx.startRendering();
+    return (pr && pr.then) ? pr : Promise.reject(new Error('渲染失败'));
+}
+function nicoDlWav(buf){
+    var ch = Math.min(2, Math.max(1, buf.numberOfChannels));
+    var len = buf.length, sr = buf.sampleRate;
+    var ab = new ArrayBuffer(44 + len * ch * 2), dv = new DataView(ab), i, c, v, off = 44;
+    function ws(o, str){ for(var j = 0; j < str.length; j++) dv.setUint8(o + j, str.charCodeAt(j)); }
+    ws(0, 'RIFF'); dv.setUint32(4, ab.byteLength - 8, true); ws(8, 'WAVE');
+    ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+    ws(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+    var chans = [];
+    for(c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+    for(i = 0; i < len; i++){
+        for(c = 0; c < ch; c++){
+            v = chans[c][i];
+            v = v < -1 ? -1 : (v > 1 ? 1 : v);
+            dv.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7FFF, true);
+            off += 2;
+        }
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+}
+function nicoDlSave(blob, name){
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = name; a.rel = 'noopener'; a.target = '_self';
+    a.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(a);
+    try{ a.click(); }catch(e){}
+    setTimeout(function(){ try{ URL.revokeObjectURL(u); }catch(e){} try{ a.remove(); }catch(e){} }, 8000);
+}
+function nicoDlBuild(){
+    if(nicoDlUI) return nicoDlUI;
+    var css = [
+        '#nico-dl-mask{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .18s ease;}',
+        '#nico-dl-mask.on{opacity:1;pointer-events:auto;}',
+        '#nico-dl-card{box-sizing:border-box;width:100%;max-width:480px;background:var(--nico-dl-bg,#fff);color:var(--nico-dl-fg,#111);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.26);transform:translateY(20px);transition:transform .22s cubic-bezier(.2,.8,.3,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;}',
+        '@media(min-width:700px){#nico-dl-mask{align-items:center;}#nico-dl-card{border-radius:20px;}}',
+        '#nico-dl-mask.on #nico-dl-card{transform:none;}',
+        '#nico-dl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;}',
+        '#nico-dl-hd b{font-size:15px;font-weight:700;letter-spacing:.2px;}',
+        '#nico-dl-x{width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;background:var(--nico-dl-fill,#f4f4f5);color:inherit;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}',
+        '#nico-dl-x:active{opacity:.6;}',
+        '#nico-dl-name{margin:10px 0 0;font-size:14px;font-weight:600;line-height:1.35;word-break:break-all;}',
+        '#nico-dl-meta{margin-top:2px;font-size:12px;opacity:.55;}',
+        '.nico-dl-sec{margin-top:14px;padding-top:13px;border-top:1px solid rgba(128,128,128,.2);}',
+        '.nico-dl-lb{font-size:11.5px;letter-spacing:.4px;opacity:.5;margin-bottom:9px;}',
+        '.nico-dl-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:12px;}',
+        '.nico-dl-row .k{flex:0 0 30px;opacity:.5;}',
+        '.nico-dl-row .v{flex:0 0 44px;text-align:right;font-variant-numeric:tabular-nums;opacity:.7;}',
+        '.nico-dl-row input[type=range]{flex:1 1 auto;min-width:0;height:20px;accent-color:var(--nico-dl-fg,#111);background:transparent;}',
+        '.nico-dl-btn{width:100%;margin-top:11px;padding:11px 12px;border:0;border-radius:12px;font-size:13.5px;font-weight:600;cursor:pointer;background:var(--nico-dl-fill,#f4f4f5);color:inherit;}',
+        '.nico-dl-btn.primary{background:var(--nico-dl-ink,#111);color:var(--nico-dl-on,#fff);}',
+        '.nico-dl-btn:active{opacity:.72;}',
+        '.nico-dl-btn[disabled]{opacity:.45;pointer-events:none;}',
+        '.nico-dl-tip{margin-top:11px;font-size:11.5px;line-height:1.65;opacity:.5;}',
+        '#nico-dl-st{margin-top:9px;font-size:12px;line-height:1.5;min-height:16px;opacity:.62;word-break:break-all;}'
+    ].join('');
+    var st = document.createElement('style');
+    st.id = 'nico-dl-style';
+    st.textContent = css;
+    document.head.appendChild(st);
+
+    var mask = document.createElement('div');
+    mask.id = 'nico-dl-mask';
+    mask.innerHTML = [
+        '<div id="nico-dl-card">',
+        '  <div id="nico-dl-hd"><b>导出</b><button id="nico-dl-x" type="button" aria-label="关闭">&times;</button></div>',
+        '  <div id="nico-dl-name">—</div>',
+        '  <div id="nico-dl-meta"></div>',
+        '  <div class="nico-dl-sec">',
+        '    <div class="nico-dl-lb">整首原曲</div>',
+        '    <button class="nico-dl-btn" id="nico-dl-full" type="button">导出整首（原始音质）</button>',
+        '  </div>',
+        '  <div class="nico-dl-sec">',
+        '    <div class="nico-dl-lb">铃声片段</div>',
+        '    <div class="nico-dl-row"><span class="k">起点</span><input id="nico-dl-start" type="range" min="0" max="300" step="1" value="0" aria-label="铃声起点"><span class="v" id="nico-dl-startv">0:00</span></div>',
+        '    <div class="nico-dl-row"><span class="k">时长</span><input id="nico-dl-dur" type="range" min="5" max="40" step="1" value="30" aria-label="铃声时长"><span class="v" id="nico-dl-durv">30 秒</span></div>',
+        '    <button class="nico-dl-btn primary" id="nico-dl-cut" type="button">导出铃声（WAV，44.1kHz）</button>',
+        '    <div class="nico-dl-tip">安卓：把文件放进 Ringtones 文件夹，或「设置 → 声音 → 铃声 → 本地音乐」里选。<br>iPhone：在「文件」里分享到库乐队 → 长按 → 共享 → 电话铃声。</div>',
+        '  </div>',
+        '  <div id="nico-dl-st"></div>',
+        '</div>'
+    ].join('');
+    document.body.appendChild(mask);
+
+    var ui = {
+        mask: mask,
+        name: mask.querySelector('#nico-dl-name'),
+        meta: mask.querySelector('#nico-dl-meta'),
+        start: mask.querySelector('#nico-dl-start'),
+        startv: mask.querySelector('#nico-dl-startv'),
+        dur: mask.querySelector('#nico-dl-dur'),
+        durv: mask.querySelector('#nico-dl-durv'),
+        full: mask.querySelector('#nico-dl-full'),
+        cut: mask.querySelector('#nico-dl-cut'),
+        st: mask.querySelector('#nico-dl-st')
+    };
+    nicoDlUI = ui;
+    mask.querySelector('#nico-dl-x').onclick = nicoDlClose;
+    mask.addEventListener('click', function(e){ if(e.target === mask) nicoDlClose(); });
+    ui.start.addEventListener('input', function(){
+        ui.startv.textContent = nicoDlSec(ui.start.value);
+        nicoDlSyncDurMax();
+    });
+    ui.dur.addEventListener('input', function(){
+        ui.durv.textContent = ui.dur.value + ' 秒';
+        nicoDlSyncDurMax();
+    });
+    ui.full.addEventListener('click', function(){ nicoDlFull(); });
+    ui.cut.addEventListener('click', function(){ nicoDlCut(); });
+    return ui;
+}
+function nicoDlPaintTheme(){
+    try{
+        var pn = document.getElementById('Nico-Draw-Panel');
+        if(!pn || !nicoDlUI) return;
+        var cs = getComputedStyle(pn);
+        var gv = function(k, d){ var v = cs.getPropertyValue(k); return (v && String(v).trim()) || d; };
+        nicoDlUI.mask.style.setProperty('--nico-dl-bg', gv('--m-bg', '#fff'));
+        nicoDlUI.mask.style.setProperty('--nico-dl-fg', gv('--m-fg', '#111'));
+        nicoDlUI.mask.style.setProperty('--nico-dl-fill', gv('--m-fill', '#f4f4f5'));
+        nicoDlUI.mask.style.setProperty('--nico-dl-ink', gv('--m-ink', '#111'));
+        nicoDlUI.mask.style.setProperty('--nico-dl-on', gv('--m-on-ink', '#fff'));
+    }catch(e){}
+}
+function nicoDlSyncDurMax(){
+    try{
+        var st = Number(nicoDlUI.start.value) || 0, d = Number(nicoDlUI.dur.value) || 30;
+        var total = Number(nicoDlUI._total) || 0;
+        if(total > 0){
+            var left = Math.max(1, Math.floor(total - st));
+            var lim = Math.max(5, Math.min(40, left));
+            nicoDlUI.dur.max = String(lim);
+            if(d > lim) nicoDlUI.dur.value = String(lim);
+            nicoDlUI.durv.textContent = nicoDlUI.dur.value + ' 秒';
+        }
+    }catch(e){}
+}
+function nicoDlOpen(){
+    var song = nicoDlSongNow();
+    if(!song){ try{ nicoShowToast('先放一首歌，再导出'); }catch(e){} return; }
+    var ui = nicoDlBuild();
+    nicoDlPaintTheme();
+    var total = Number(song.dur || 0) || (au && isFinite(au.duration) ? Number(au.duration) : 0) || 0;
+    ui._total = total;
+    ui._song = song;
+    ui.name.textContent = song.name || '未命名曲目';
+    ui.meta.textContent = (song.artist ? (song.artist + ' · ') : '') + (total ? nicoDlSec(total) : '时长未知') + (song.src ? (' · ' + song.src) : '');
+    ui.start.max = String(total ? Math.max(1, Math.floor(total)) : 600);
+    ui.start.value = String(Math.max(0, Math.min(Math.floor((au && au.currentTime) || 0), Math.max(0, (total || 600) - 30))));
+    ui.startv.textContent = nicoDlSec(ui.start.value);
+    ui.dur.value = '30';
+    ui.durv.textContent = '30 秒';
+    nicoDlSyncDurMax();
+    nicoDlSetSt('');
+    ui.cut.disabled = false;
+    ui.full.disabled = false;
+    nicoDlBusy = false;
+    ui.mask.classList.add('on');
+}
+function nicoDlClose(){
+    try{ if(nicoDlUI) nicoDlUI.mask.classList.remove('on'); }catch(e){}
+}
+function nicoDlLock(on){
+    nicoDlBusy = !!on;
+    try{
+        if(!nicoDlUI) return;
+        nicoDlUI.cut.disabled = !!on;
+        nicoDlUI.full.disabled = !!on;
+    }catch(e){}
+}
+function nicoDlErrMsg(e){
+    var m = String((e && e.message) || e || '出错了');
+    if(/Failed to fetch|NetworkError|Load failed|CORS/i.test(m)){
+        return '这条音源不允许跨域读取。先让这首歌在面板里播一次（会落到本地缓存），再来导出。';
+    }
+    return m;
+}
+function nicoDlFull(){
+    if(nicoDlBusy) return;
+    var song = (nicoDlUI && nicoDlUI._song) || nicoDlSongNow();
+    if(!song) return;
+    nicoDlLock(true);
+    nicoDlSetSt('正在获取音源…');
+    nicoDlBlob(song).then(function(blob){
+        if(!blob || blob.size < 4096) throw new Error('拿到的音源是空的');
+        var ext = nicoDlExt(blob.type, song.url);
+        var nm = nicoDlClearName(song) + '.' + ext;
+        nicoDlSave(blob, nm);
+        nicoDlSetSt('已导出 ' + nm + '（' + (blob.size / 1048576).toFixed(1) + ' MB），在浏览器的下载里找。');
+        nicoDlLock(false);
+    }).catch(function(e){
+        nicoDlSetSt(nicoDlErrMsg(e), true);
+        nicoDlLock(false);
+    });
+}
+function nicoDlCut(){
+    if(nicoDlBusy) return;
+    var song = (nicoDlUI && nicoDlUI._song) || nicoDlSongNow();
+    if(!song) return;
+    var st = Number(nicoDlUI.start.value) || 0;
+    var du = Number(nicoDlUI.dur.value) || 30;
+    var key = String(song.sid || '') + '|' + String(song.url || '');
+    nicoDlLock(true);
+    nicoDlSetSt('正在获取音源…');
+    var p = (nicoDlBuf && nicoDlBufKey === key) ? Promise.resolve(nicoDlBuf) : nicoDlBlob(song).then(function(blob){
+        if(!blob || blob.size < 4096) throw new Error('拿到的音源是空的');
+        nicoDlSetSt('正在解码（几分钟的长歌要等几秒）…');
+        return nicoDlDecode(blob).then(function(buf){
+            nicoDlBuf = buf; nicoDlBufKey = key;
+            return buf;
+        });
+    });
+    p.then(function(buf){
+        nicoDlSetSt('正在截取片段…');
+        return nicoDlRender(buf, st, du);
+    }).then(function(out){
+        nicoDlSetSt('正在生成文件…');
+        var blob = nicoDlWav(out);
+        var nm = nicoDlClearName(song) + '（铃声 ' + du + 's）.wav';
+        nicoDlSave(blob, nm);
+        nicoDlSetSt('已导出 ' + nm + '（' + (blob.size / 1048576).toFixed(1) + ' MB）。安卓放 Ringtones 目录，iPhone 用库乐队导入后导出为铃声。');
+        nicoDlLock(false);
+    }).catch(function(e){
+        nicoDlSetSt(nicoDlErrMsg(e), true);
+        nicoDlLock(false);
+    });
+}
 function nicoAuSrcOf(s){
     try{
         if(s && s._blob && nicoAuMem[String(s.sid || '')] === s._blob) return s._blob;
@@ -11175,7 +11495,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.51",
+    version: "1.88.52",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
