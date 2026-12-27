@@ -5665,25 +5665,54 @@ function nicoNeDedup(arr){
     }
     return out;
 }
+/* 版本标记判定：歌名/专辑里写了翻唱、伴奏、纯音乐、钢琴版这些，就不是原唱，
+   排序时要明确压到原唱后面。括号里的内容单独看，避免《钢琴课》这类正经歌名被误伤。 */
+function nicoNeBrText(x){
+    var out = [], re = /[（(\[【]([^）)\]】]*)[）)\]】]/g, m, v = String(x || '');
+    while((m = re.exec(v))){ if(m[1]) out.push(m[1]); }
+    return out.join(' ');
+}
+function nicoNeIsCover(name, artist, album, cov){
+    if(cov === 2) return true;
+    if(cov === 1) return false;
+    var nm = String(name || ''), al = String(album || ''), ar = String(artist || '');
+    var br = (nicoNeBrText(nm) + ' ' + nicoNeBrText(al)).toLowerCase();
+    var soft = (nm + ' ' + al).toLowerCase() + ' ' + br;
+    var hard = (nm + ' ' + al + ' ' + ar).toLowerCase();
+    if(/翻唱|翻自|cover|karaoke|instrumental|纯音乐|伴奏|翻奏|ai翻|盗版|铃声|串烧|合集|清唱|哼唱|remix|acoustic/.test(hard)) return true;
+    if(/(女声|男声|童声|钢琴|吉他|演奏|dj|加速|降调|升调|片段|剪辑|改编|电音|8bit)[^，,]{0,4}版/.test(soft)) return true;
+    if(/(女声|男声|童声|钢琴|吉他|演奏|dj|加速|降调|升调|片段|剪辑|改编|电音|8bit)/.test(br)) return true;
+    return false;
+}
+function nicoNeIsAltTake(name, album){
+    var t = (String(name || '') + ' ' + String(album || '') + ' ' + nicoNeBrText(name) + ' ' + nicoNeBrText(album)).toLowerCase();
+    return /live|现场|试听|演唱会/.test(t);
+}
 function nicoNeScore(s, nk){
     var nn = nicoJxKey(s.name), an = nicoNormTitle(s.artist), sc = 0;
     var nmRaw = String(s.name || '');
     var dirty = nicoJxDirty(nmRaw);
+    /* 翻唱版即使与歌名一字不差，也不能和原唱同分——这是之前搜索结果全是翻唱的根因：
+       nicoJxKey 会把「（翻唱）」这类括号整段删掉，于是翻唱拿到和原唱一样的 exact 命中分。 */
+    var cover = nicoNeIsCover(s.name, s.artist, s.album, s.cov);
+    var alt = nicoNeIsAltTake(s.name, s.album);
     var exact = !!(nk && nn && nn === nk);
     var like = !!(nk && !exact && nicoJxLike(nn, nk));
-    if(exact) sc += (dirty ? 700 : 1000);
-    else if(like) sc += 320;
+    if(exact) sc += (cover ? 360 : 1000);
+    else if(like) sc += (cover ? 120 : 320);
     if(nk && an && an.indexOf(nk) >= 0) sc += 80;
     var pop = Number(s.pop) || 0;
     sc += (pop > 100 ? 100 : pop) * 2;
-    if(s.cov === 1) sc += 120;
-    else if(s.cov === 2) sc -= 160;
+    if(s.cov === 1) sc += 140;
+    if(cover) sc -= 430;
+    if(alt) sc -= 110;
     if(dirty) sc -= 100;
     /* 原唱源：曲库里排第一且不带任何版本标记的那条就是原唱，压过各平台翻唱 */
     if(s.src === 'joox'){
         var jx = (typeof s.jxIdx === 'number') ? s.jxIdx : 0;
-        sc += 220;
-        if(jx === 0 && !dirty) sc += 220;
+        sc += 300;
+        if(jx === 0 && !dirty) sc += 300;
+        if(cover) sc -= 200;
     }
     if(nk && !exact && !like && an.indexOf(nk) < 0) sc -= 520;
     return sc;
@@ -5798,7 +5827,17 @@ function nicoNeJxMerge(kw, ticket, emptyOnly){
             }
             return;
         }
+        var allCover = true, ci;
+        for(ci = 0; ci < (nicoNeSongs || []).length; ci++){
+            if(!nicoNeIsCover(nicoNeSongs[ci].name, nicoNeSongs[ci].artist, nicoNeSongs[ci].album, nicoNeSongs[ci].cov)){ allCover = false; break; }
+        }
         nicoNeSongs = nicoNeRank(nicoNeSongs.concat(add), kw);
+        /* 网易云整页都是翻唱时，不能只靠分数——直接把外站原唱提到列表最前 */
+        if(allCover && nicoNeSongs.length){
+            var jxHead = [], jxRest = [], ji;
+            for(ji = 0; ji < nicoNeSongs.length; ji++) (nicoNeSongs[ji].src === 'joox' ? jxHead : jxRest).push(nicoNeSongs[ji]);
+            if(jxHead.length) nicoNeSongs = jxHead.concat(jxRest);
+        }
         if(emptyOnly){ nicoNePage.total = 0; nicoNePage.more = false; }
         nicoNePaint(nicoNeRenderSongs() + nicoNeFootHtml('song'), true);
         nicoNeHint('网易云 + 原唱源');
@@ -7546,7 +7585,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.57'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.58'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -11679,7 +11718,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.57",
+    version: "1.88.58",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
