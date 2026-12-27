@@ -7546,7 +7546,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.54'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.55'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8017,18 +8017,24 @@ function nicoDlSetSt(t, bad){
     try{
         if(!nicoDlUI) return;
         nicoDlUI.st.textContent = t || '';
-        nicoDlUI.st.style.opacity = bad ? '.85' : '.62';
-        nicoDlUI.st.style.color = bad ? '#d94a4a' : '';
+        if(bad){
+            /* 失败必须一眼看得见：抽屉底下一行小灰字用户根本注意不到 */
+            nicoDlUI.st.style.cssText = 'margin-top:10px;font-size:12.5px;line-height:1.62;padding:9px 11px;border-radius:10px;background:rgba(214,69,69,.13);color:#d64545;font-weight:500;word-break:break-word;';
+        }else{
+            nicoDlUI.st.style.cssText = 'margin-top:9px;font-size:12px;line-height:1.5;min-height:16px;opacity:.62;word-break:break-word;';
+        }
     }catch(e){}
 }
 function nicoDlFetchRaw(song){
     var u = String((song && song.url) || '');
     if(!u) return Promise.reject(new Error('这首歌还没有可用的音源，先在列表里点一下 ↻ 重新取一次'));
-    var opt = (u.indexOf('data:') === 0) ? undefined : { credentials: 'omit' };
-    return fetch(u, opt).then(function(r){
-        if(!r.ok) throw new Error('音源不接受下载（HTTP ' + r.status + '）');
-        return r.blob();
-    });
+    if(u.indexOf('data:') === 0 || u.indexOf('blob:') === 0){
+        return fetch(u, { cache: 'no-store' }).then(function(r){
+            if(!r.ok) throw new Error('读取本地音频失败（http ' + r.status + '）');
+            return r.blob();
+        });
+    }
+    return nicoAuFetchBlob(u, 120 * 1024 * 1024);
 }
 function nicoDlBlob(song){
     var sid = String((song && song.sid) || '');
@@ -8038,8 +8044,10 @@ function nicoDlBlob(song){
         /* 缓存键是裸 sid，跨平台会撞号：先核对时长，差太多就老老实实走直链 */
         return nicoAuBlobDur(rec.blob).then(function(d){
             var want = Number((song && song.dur) || 0);
-            if(!d || !want || Math.abs(d - want) < 30) return rec.blob;
-            return nicoDlFetchRaw(song);
+            /* 只有「缓存明显是个不到 45 秒的试听片段、而这歌本该更长」才丢掉重取，
+               以前按 ±30 秒硬比，API 时长略有偏差就会误判成撞号，白白去撞跨域墙 */
+            if(d && d < 45 && want > 90) return nicoDlFetchRaw(song);
+            return rec.blob;
         });
     }).catch(function(){ return nicoDlFetchRaw(song); });
 }
@@ -8098,7 +8106,7 @@ function nicoDlWav(buf){
 function nicoDlSave(blob, name){
     var u = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = u; a.download = name; a.rel = 'noopener'; a.target = '_self';
+    a.href = u; a.download = name; a.rel = 'noopener';
     a.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';
     document.body.appendChild(a);
     try{ a.click(); }catch(e){}
@@ -8155,6 +8163,7 @@ function nicoDlBuild(){
         '    <div class="nico-dl-tip">安卓：把文件放进 Ringtones 文件夹，或「设置 → 声音 → 铃声 → 本地音乐」里选。<br>iPhone：在「文件」里分享到库乐队 → 长按 → 共享 → 电话铃声。</div>',
         '  </div>',
         '  <div id="nico-dl-st"></div>',
+        '  <button class="nico-dl-btn" id="nico-dl-retry" type="button" style="display:none;">重试</button>',
         '</div>'
     ].join('');
     document.body.appendChild(mask);
@@ -8169,6 +8178,7 @@ function nicoDlBuild(){
         durv: mask.querySelector('#nico-dl-durv'),
         full: mask.querySelector('#nico-dl-full'),
         cut: mask.querySelector('#nico-dl-cut'),
+        retry: mask.querySelector('#nico-dl-retry'),
         st: mask.querySelector('#nico-dl-st')
     };
     nicoDlUI = ui;
@@ -8183,6 +8193,12 @@ function nicoDlBuild(){
         nicoDlSyncDurMax();
     });
     ui.full.addEventListener('click', function(){ nicoDlFull(); });
+    ui.retry.addEventListener('click', function(){
+        var f = ui._retry;
+        if(!f) return;
+        ui.retry.style.display = 'none';
+        try{ f(); }catch(e){}
+    });
     ui.cut.addEventListener('click', function(){ nicoDlCut(); });
     return ui;
 }
@@ -8241,6 +8257,7 @@ function nicoDlOpen(){
     ui.durv.textContent = '30 秒';
     nicoDlSyncDurMax();
     nicoDlSetSt('');
+    try{ ui.retry.style.display = 'none'; ui._retry = null; }catch(e){}
     ui.cut.disabled = false;
     ui.full.disabled = false;
     nicoDlBusy = false;
@@ -8251,6 +8268,7 @@ function nicoDlClose(){
 }
 function nicoDlDone(blob, name){
     try{ nicoDlUI._last = { blob: blob, name: name }; }catch(e){}
+    try{ nicoDlUI.retry.style.display = 'none'; nicoDlUI._retry = null; }catch(e){}
     nicoDlSetSt('已导出 ' + name + '（' + (blob.size / 1048576).toFixed(1) + ' MB）');
     setTimeout(function(){
         nicoDlClose();
@@ -8263,11 +8281,15 @@ function nicoDlDone(blob, name){
         }, 240);
     }, 260);
 }
-function nicoDlFail(e){
+function nicoDlFail(e, retry){
     var m = nicoDlErrMsg(e);
     nicoDlSetSt(m, true);
-    try{ nicoShowToast('导出失败：' + m, '', null, 4200); }catch(_e){}
     nicoDlLock(false);
+    try{
+        nicoDlUI._retry = retry || null;
+        if(nicoDlUI.retry) nicoDlUI.retry.style.display = retry ? '' : 'none';
+    }catch(_e){}
+    try{ console.warn('[nico-dl] 导出失败', e); }catch(_e){}
 }
 function nicoDlLock(on){
     nicoDlBusy = !!on;
@@ -8278,11 +8300,21 @@ function nicoDlLock(on){
     }catch(e){}
 }
 function nicoDlErrMsg(e){
-    var m = String((e && e.message) || e || '出错了');
-    if(/Failed to fetch|NetworkError|Load failed|CORS/i.test(m)){
-        return '这条音源不允许跨域读取。先让这首歌在面板里播一次（会落到本地缓存），再来导出。';
+    var raw = String((e && e.message) || e || '出错了');
+    var host = '';
+    try{
+        var sg = (nicoDlUI && nicoDlUI._song);
+        if(sg && sg.url && sg.url.indexOf('http') === 0) host = new URL(sg.url).host;
+    }catch(_e){}
+    if(/Failed to fetch|NetworkError|Load failed|CORS|http 0/i.test(raw)){
+        return '音源' + (host ? '（' + host + '）' : '') + '不允许网页直接读取音频，这是浏览器的跨域安全限制，不是插件坏了。办法有两个：①让这首歌在面板里完整播一遍，它会自动存进本地缓存，之后导出就能直接拿到；②在列表里点 ↻ 换一条音源再试。';
     }
-    return m;
+    if(/http 4\d\d|http 5\d\d/.test(raw)){
+        return '音源服务器拒绝了下载（' + raw + '），这条直链多半已经过期，先在列表里点 ↻ 重新取一次音源再来。';
+    }
+    if(/not audio/.test(raw)) return '这条地址返回的不是音频文件（可能是版权页或错误页），点 ↻ 重取音源再试。';
+    if(/too big/.test(raw)) return '这个文件超过 120MB，暂时不导出。';
+    return raw;
 }
 function nicoDlFull(){
     if(nicoDlBusy) return;
@@ -8296,7 +8328,7 @@ function nicoDlFull(){
         var nm = nicoDlClearName(song) + '.' + ext;
         nicoDlSave(blob, nm);
         nicoDlDone(blob, nm);
-    }).catch(function(e){ nicoDlFail(e); });
+    }).catch(function(e){ nicoDlFail(e, nicoDlFull); });
 }
 function nicoDlCut(){
     if(nicoDlBusy) return;
@@ -8324,7 +8356,7 @@ function nicoDlCut(){
         var nm = nicoDlClearName(song) + '（铃声 ' + du + 's）.wav';
         nicoDlSave(blob, nm);
         nicoDlDone(blob, nm);
-    }).catch(function(e){ nicoDlFail(e); });
+    }).catch(function(e){ nicoDlFail(e, nicoDlCut); });
 }
 try{
     window.nicoExport = {
@@ -11540,7 +11572,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.54",
+    version: "1.88.55",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
