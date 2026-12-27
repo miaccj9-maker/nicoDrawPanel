@@ -3153,6 +3153,20 @@ panel.querySelector('#nico-mu-play').onclick = function(){
 panel.querySelector('#nico-mu-prev').onclick = function(){ nicoStep(-1); };
 panel.querySelector('#nico-mu-next').onclick = function(){ nicoStep(1); };
 if(panel.querySelector('#nico-mu-dl')) panel.querySelector('#nico-mu-dl').onclick = function(){ nicoDlOpen(); };
+/* 面板被重建或热更换代后 onclick 会跟着旧节点丢掉，这里用一次事件委托兜住 */
+try{
+    if(!window.__nicoDlBound){
+        window.__nicoDlBound = 1;
+        document.addEventListener('click', function(e){
+            var t = e.target;
+            if(!t || typeof t.closest !== 'function') return;
+            var b = t.closest('#nico-mu-dl');
+            if(!b || !b.closest('#Nico-Draw-Panel')) return;
+            try{ e.preventDefault(); }catch(_e){}
+            try{ nicoDlOpen(); }catch(err){ try{ console.warn('[nico-dl] 打开失败', err); }catch(_e2){} }
+        }, true);
+    }
+}catch(e){}
 panel.querySelector('#nico-mu-list').onclick = function(){
     var on = lDom.classList.toggle('show');
     if(lDomHd) lDomHd.classList.toggle('show', on);
@@ -7532,7 +7546,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.53'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.54'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8199,10 +8213,22 @@ function nicoDlSyncDurMax(){
     }catch(e){}
 }
 function nicoDlOpen(){
-    var song = nicoDlSongNow();
-    if(!song){ try{ nicoShowToast('先放一首歌，再导出'); }catch(e){} return; }
     var ui = nicoDlBuild();
     nicoDlPaintTheme();
+    var song = nicoDlSongNow();
+    if(!song){
+        /* 没有正在播放的歌时也把抽屉打开、把原因写在里面，不再只闪一下提示条 */
+        ui._song = null; ui._total = 0;
+        ui.name.textContent = '还没有正在播放的歌曲';
+        ui.meta.textContent = '先在下面的曲目列表里点一首，再回来导出';
+        ui.start.max = '600'; ui.start.value = '0'; ui.startv.textContent = '0:00';
+        ui.dur.value = '30'; ui.durv.textContent = '30 秒';
+        ui.cut.disabled = true; ui.full.disabled = true;
+        nicoDlSetSt('列表里点一首歌之后，这两个按钮就能用了');
+        nicoDlBusy = false;
+        ui.mask.classList.add('on');
+        return;
+    }
     var total = Number(song.dur || 0) || (au && isFinite(au.duration) ? Number(au.duration) : 0) || 0;
     ui._total = total;
     ui._song = song;
@@ -8300,6 +8326,13 @@ function nicoDlCut(){
         nicoDlDone(blob, nm);
     }).catch(function(e){ nicoDlFail(e); });
 }
+try{
+    window.nicoExport = {
+        open: function(){ try{ nicoDlOpen(); }catch(e){ console.warn(e); } },
+        song: function(){ return nicoDlSongNow(); },
+        close: function(){ try{ nicoDlClose(); }catch(e){} }
+    };
+}catch(e){}
 function nicoAuSrcOf(s){
     try{
         if(s && s._blob && nicoAuMem[String(s.sid || '')] === s._blob) return s._blob;
@@ -11507,7 +11540,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.53",
+    version: "1.88.54",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
