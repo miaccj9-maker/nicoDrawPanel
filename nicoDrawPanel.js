@@ -7585,7 +7585,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.58'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.59'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8051,6 +8051,14 @@ function nicoDlExt(type, url){
     var m = u.match(/\.(mp3|m4a|aac|flac|wav|ogg)(\?|$)/);
     return m ? m[1] : 'mp3';
 }
+function nicoDlBitrate(blob, dur){
+    try{
+        var d = Number(dur) || 0, b = Number(blob && blob.size) || 0;
+        if(!(d > 20) || !(b > 8192)) return 0;
+        var k = Math.round(b * 8 / d / 1000);
+        return (k > 20 && k < 1200) ? k : 0;
+    }catch(e){ return 0; }
+}
 function nicoDlSec(v){ var n = Math.max(0, Math.floor(Number(v) || 0)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
 function nicoDlSetSt(t, bad){
     try{
@@ -8086,6 +8094,12 @@ function nicoDlBlob(song){
             /* 只有「缓存明显是个不到 45 秒的试听片段、而这歌本该更长」才丢掉重取，
                以前按 ±30 秒硬比，API 时长略有偏差就会误判成撞号，白白去撞跨域墙 */
             if(d && d < 45 && want > 90) return nicoDlFetchRaw(song);
+            /* 缓存里若是 96~128k 的试听源，听感明显发糊：先试一次直链，
+               拿不到再退回缓存，保证不会因为换源失败而导不出来 */
+            var kb = d ? Math.round(rec.blob.size * 8 / d / 1000) : 0;
+            if(d > 60 && kb > 0 && kb < 100){
+                return nicoDlFetchRaw(song).catch(function(){ return rec.blob; });
+            }
             return rec.blob;
         });
     }).catch(function(){ return nicoDlFetchRaw(song); });
@@ -8094,7 +8108,13 @@ function nicoDlDecode(blob){
     return blob.arrayBuffer().then(function(ab){
         var AC = window.AudioContext || window.webkitAudioContext;
         if(!AC) throw new Error('这台设备不支持音频解码');
-        var ctx = new AC(), done = false;
+        /* 源大多是 44.1k，用同采样率的上下文解码，避免先升到设备采样率再降回来；
+           老设备不支持指定采样率时退回默认 */
+        var ctx = null;
+        try{ ctx = new AC({ sampleRate: 44100 }); }catch(e){ ctx = null; }
+        if(!ctx){ try{ ctx = new AC(); }catch(e){ ctx = null; } }
+        if(!ctx) throw new Error('这台设备不支持音频解码');
+        var done = false;
         return new Promise(function(res, rej){
             function ok(b){ if(done) return; done = true; try{ ctx.close(); }catch(e){} res(b); }
             function bad(e){ if(done) return; done = true; try{ ctx.close(); }catch(e){} rej(e || new Error('解码失败')); }
@@ -8108,7 +8128,9 @@ function nicoDlDecode(blob){
 function nicoDlRender(buf, start, dur){
     var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!OAC) return Promise.reject(new Error('这台设备不支持离线渲染'));
-    var sr = 44100;
+    /* 按解码后的真实采样率输出。硬写 44100 会让 48k 的音源再被重采样一次，高频发闷 */
+    var sr = Number(buf.sampleRate) || 44100;
+    if(!(sr >= 8000 && sr <= 192000)) sr = 44100;
     var total = Number(buf.duration) || 0;
     var st = Math.max(0, Math.min(Number(start) || 0, Math.max(0, total - 1)));
     var sec = Math.max(1, Math.min(Number(dur) || 30, Math.max(1, total - st)));
@@ -8132,11 +8154,16 @@ function nicoDlWav(buf){
     ws(36, 'data'); dv.setUint32(40, len * ch * 2, true);
     var chans = [];
     for(c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+    var q;
     for(i = 0; i < len; i++){
         for(c = 0; c < ch; c++){
             v = chans[c][i];
             v = v < -1 ? -1 : (v > 1 ? 1 : v);
-            dv.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7FFF, true);
+            /* TPDF 抖动：32bit 浮点降到 16bit 时补一点三角噪声，低电平细节不被量化吃掉 */
+            q = Math.round(v * 32767 + (Math.random() - Math.random()) * 0.5);
+            if(q > 32767) q = 32767;
+            else if(q < -32768) q = -32768;
+            dv.setInt16(off, q, true);
             off += 2;
         }
     }
@@ -8400,13 +8427,14 @@ function nicoDlOpen(){
 function nicoDlClose(){
     try{ if(nicoDlUI) nicoDlUI.mask.classList.remove('on'); }catch(e){}
 }
-function nicoDlDone(blob, name){
+function nicoDlDone(blob, name, note){
     try{ nicoDlUI._last = { blob: blob, name: name }; }catch(e){}
     try{ nicoDlUI.retry.style.display = 'none'; nicoDlUI._retry = null; }catch(e){}
+    var info = (blob.size / 1048576).toFixed(1) + ' MB' + (note ? ('，' + note) : '');
     if(nicoDlIsMobile()){
         /* 手机浏览器在异步回调里自己触发下载会被静默丢掉，所以这里只把文件备好，
            等用户点按钮时在真实手势里存 —— 这一步是手机端能不能落地的关键。 */
-        nicoDlSetSt('文件已做好（' + (blob.size / 1048576).toFixed(1) + ' MB）。点下面的按钮存进手机。');
+        nicoDlSetSt('文件已做好（' + info + '）。点下面的按钮存进手机。');
         try{
             nicoDlUI.save.style.display = '';
             nicoDlUI.save.textContent = nicoDlCanShare() ? '保存 / 分享到文件' : '保存文件';
@@ -8416,7 +8444,7 @@ function nicoDlDone(blob, name){
         nicoDlFit();
         return;
     }
-    nicoDlSetSt('已导出 ' + name + '（' + (blob.size / 1048576).toFixed(1) + ' MB）');
+    nicoDlSetSt('已导出 ' + name + '（' + info + '）');
     nicoDlSave(blob, name);
     setTimeout(function(){
         nicoDlClose();
@@ -8474,7 +8502,9 @@ function nicoDlFull(){
         if(!blob || blob.size < 4096) throw new Error('拿到的音源是空的');
         var ext = nicoDlExt(blob.type, song.url);
         var nm = nicoDlClearName(song) + '.' + ext;
-        nicoDlDone(blob, nm);
+        var kb = nicoDlBitrate(blob, Number(song.dur) || 0);
+        var note = kb ? ('源码约 ' + kb + ' kbps' + (kb < 150 ? '，偏低，列表里点 ↻ 可换源' : '')) : '原始文件，未重新编码';
+        nicoDlDone(blob, nm, note);
     }).catch(function(e){ nicoDlFail(e, nicoDlFull); });
 }
 function nicoDlCut(){
@@ -8501,7 +8531,7 @@ function nicoDlCut(){
         nicoDlSetSt('正在生成文件…');
         var blob = nicoDlWav(out);
         var nm = nicoDlClearName(song) + '（铃声 ' + du + 's）.wav';
-        nicoDlDone(blob, nm);
+        nicoDlDone(blob, nm, (Math.round(out.sampleRate / 100) / 10) + 'kHz / 16bit / ' + out.numberOfChannels + '声道');
     }).catch(function(e){ nicoDlFail(e, nicoDlCut); });
 }
 try{
@@ -11718,7 +11748,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.58",
+    version: "1.88.59",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
