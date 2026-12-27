@@ -7546,7 +7546,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.56'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.57'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8166,7 +8166,7 @@ function nicoDlBuild(){
     var css = [
         '#nico-dl-mask{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .18s ease;}',
         '#nico-dl-mask.on{opacity:1;pointer-events:auto;}',
-        '#nico-dl-card{box-sizing:border-box;width:100%;max-width:480px;background:var(--nico-dl-bg,#fff);color:var(--nico-dl-fg,#111);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.26);transform:translateY(20px);transition:transform .22s cubic-bezier(.2,.8,.3,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;}',
+        '#nico-dl-card{box-sizing:border-box;width:100%;max-width:480px;max-height:calc(100% - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--nico-dl-bg,#fff);color:var(--nico-dl-fg,#111);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 44px rgba(0,0,0,.26);transform:translateY(20px);transition:transform .22s cubic-bezier(.2,.8,.3,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;}',
         '@media(min-width:700px){#nico-dl-mask{align-items:center;}#nico-dl-card{border-radius:20px;}}',
         '#nico-dl-mask.on #nico-dl-card{transform:none;}',
         '#nico-dl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;}',
@@ -8221,6 +8221,7 @@ function nicoDlBuild(){
 
     var ui = {
         mask: mask,
+        card: mask.querySelector('#nico-dl-card'),
         name: mask.querySelector('#nico-dl-name'),
         meta: mask.querySelector('#nico-dl-meta'),
         start: mask.querySelector('#nico-dl-start'),
@@ -8235,6 +8236,18 @@ function nicoDlBuild(){
         st: mask.querySelector('#nico-dl-st')
     };
     nicoDlUI = ui;
+    if(!window.__nicoDlFitBound){
+        window.__nicoDlFitBound = 1;
+        var nicoDlOnFit = function(){ try{ if(nicoDlUI && nicoDlUI.mask.classList.contains('on')) nicoDlFit(); }catch(e){} };
+        window.addEventListener('resize', nicoDlOnFit, { passive: true });
+        window.addEventListener('orientationchange', nicoDlOnFit, { passive: true });
+        try{
+            if(window.visualViewport){
+                window.visualViewport.addEventListener('resize', nicoDlOnFit, { passive: true });
+                window.visualViewport.addEventListener('scroll', nicoDlOnFit, { passive: true });
+            }
+        }catch(e){}
+    }
     mask.querySelector('#nico-dl-x').onclick = nicoDlClose;
     mask.addEventListener('click', function(e){ if(e.target === mask) nicoDlClose(); });
     ui.start.addEventListener('input', function(){
@@ -8283,6 +8296,31 @@ function nicoDlSyncDurMax(){
         }
     }catch(e){}
 }
+function nicoDlFit(){
+    var m = nicoDlUI && nicoDlUI.mask;
+    if(!m) return;
+    try{
+        m.style.transform = 'none';
+        m.style.left = '0px'; m.style.top = '0px';
+        m.style.right = 'auto'; m.style.bottom = 'auto';
+        var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+        var r, k;
+        /* 有的主题会给 html/body 加 transform 或 zoom，fixed 的参照系就被换掉了：
+           遮罩按整页高度铺开，卡片被 flex-end 推到屏幕外，用户看到的就是"弹窗飞出去、没任何提示"。
+           这里按实测矩形反推真实像素，把尺寸和位置掰回视口。 */
+        for(k = 0; k < 2; k++){
+            m.style.width = vw + 'px';
+            m.style.height = vh + 'px';
+            r = m.getBoundingClientRect();
+            if(Math.abs(r.width - vw) > 2 && r.width > 4) vw = Math.max(160, Math.round(vw * vw / r.width));
+            if(Math.abs(r.height - vh) > 2 && r.height > 4) vh = Math.max(200, Math.round(vh * vh / r.height));
+        }
+        r = m.getBoundingClientRect();
+        var dx = -Math.round(r.left), dy = -Math.round(r.top);
+        if(dx || dy) m.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        if(nicoDlUI.card) nicoDlUI.card.style.maxHeight = Math.max(200, Math.round(vh * 0.92)) + 'px';
+    }catch(e){}
+}
 function nicoDlOpen(){
     var ui = nicoDlBuild();
     nicoDlPaintTheme();
@@ -8298,6 +8336,7 @@ function nicoDlOpen(){
         nicoDlSetSt('列表里点一首歌之后，这两个按钮就能用了');
         nicoDlBusy = false;
         ui.mask.classList.add('on');
+        nicoDlFit();
         return;
     }
     var total = Number(song.dur || 0) || (au && isFinite(au.duration) ? Number(au.duration) : 0) || 0;
@@ -8317,6 +8356,7 @@ function nicoDlOpen(){
     ui.full.disabled = false;
     nicoDlBusy = false;
     ui.mask.classList.add('on');
+    nicoDlFit();
 }
 function nicoDlClose(){
     try{ if(nicoDlUI) nicoDlUI.mask.classList.remove('on'); }catch(e){}
@@ -8334,6 +8374,7 @@ function nicoDlDone(blob, name){
             nicoDlUI.open.style.display = '';
         }catch(e){}
         nicoDlLock(false);
+        nicoDlFit();
         return;
     }
     nicoDlSetSt('已导出 ' + name + '（' + (blob.size / 1048576).toFixed(1) + ' MB）');
@@ -11638,7 +11679,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.56",
+    version: "1.88.57",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
