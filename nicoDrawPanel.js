@@ -7532,7 +7532,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.52'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.53'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -8223,6 +8223,26 @@ function nicoDlOpen(){
 function nicoDlClose(){
     try{ if(nicoDlUI) nicoDlUI.mask.classList.remove('on'); }catch(e){}
 }
+function nicoDlDone(blob, name){
+    try{ nicoDlUI._last = { blob: blob, name: name }; }catch(e){}
+    nicoDlSetSt('已导出 ' + name + '（' + (blob.size / 1048576).toFixed(1) + ' MB）');
+    setTimeout(function(){
+        nicoDlClose();
+        setTimeout(function(){
+            try{
+                nicoShowToast('已导出 ' + name, '没看到？再存一次', function(){
+                    try{ nicoDlSave(blob, name); }catch(e){}
+                }, 5200);
+            }catch(e){}
+        }, 240);
+    }, 260);
+}
+function nicoDlFail(e){
+    var m = nicoDlErrMsg(e);
+    nicoDlSetSt(m, true);
+    try{ nicoShowToast('导出失败：' + m, '', null, 4200); }catch(_e){}
+    nicoDlLock(false);
+}
 function nicoDlLock(on){
     nicoDlBusy = !!on;
     try{
@@ -8249,12 +8269,8 @@ function nicoDlFull(){
         var ext = nicoDlExt(blob.type, song.url);
         var nm = nicoDlClearName(song) + '.' + ext;
         nicoDlSave(blob, nm);
-        nicoDlSetSt('已导出 ' + nm + '（' + (blob.size / 1048576).toFixed(1) + ' MB），在浏览器的下载里找。');
-        nicoDlLock(false);
-    }).catch(function(e){
-        nicoDlSetSt(nicoDlErrMsg(e), true);
-        nicoDlLock(false);
-    });
+        nicoDlDone(blob, nm);
+    }).catch(function(e){ nicoDlFail(e); });
 }
 function nicoDlCut(){
     if(nicoDlBusy) return;
@@ -8281,12 +8297,8 @@ function nicoDlCut(){
         var blob = nicoDlWav(out);
         var nm = nicoDlClearName(song) + '（铃声 ' + du + 's）.wav';
         nicoDlSave(blob, nm);
-        nicoDlSetSt('已导出 ' + nm + '（' + (blob.size / 1048576).toFixed(1) + ' MB）。安卓放 Ringtones 目录，iPhone 用库乐队导入后导出为铃声。');
-        nicoDlLock(false);
-    }).catch(function(e){
-        nicoDlSetSt(nicoDlErrMsg(e), true);
-        nicoDlLock(false);
-    });
+        nicoDlDone(blob, nm);
+    }).catch(function(e){ nicoDlFail(e); });
 }
 function nicoAuSrcOf(s){
     try{
@@ -11495,7 +11507,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.52",
+    version: "1.88.53",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
