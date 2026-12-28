@@ -2686,7 +2686,8 @@ function nicoHeartClean(list, cur){
         s = list[i];
         if(!s || !s.name) continue;
         if(cid && String(s.id) === cid) continue;
-        if(cn && nicoNormTitle(s.name) === cn && (!ca || nicoNormTitle(s.artist) === ca)) continue;
+        /* 同名就算重复：翻唱版和原唱同名，不能让心动队列里出现「当前这首歌」的翻版 */
+        if(cn && nicoNormTitle(s.name) === cn) continue;
         k = nicoNormTitle(s.name) + '|' + nicoNormTitle(s.artist);
         if(!k || k === '|') k = 'id|' + String(s.id || s.name);
         if(seen[k]) continue;
