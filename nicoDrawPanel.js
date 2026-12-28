@@ -297,6 +297,15 @@ var CSS = `
 #Nico-Draw-Panel .nico-m-lst-fav{margin-left:auto!important;width:26px!important;height:26px!important;min-width:26px!important;padding:0!important;border:0!important;border-radius:7px!important;background:none!important;color:var(--m-sub,#8e8e93)!important;font-size:15px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;transition:color .14s,transform .12s!important;}
 #Nico-Draw-Panel .nico-m-lst-fav.on{color:var(--m-fg,#0a0a0a)!important;}
 #Nico-Draw-Panel .nico-m-lst-fav:active{transform:scale(.88)!important;}
+#Nico-Draw-Panel .nico-m-lst-heart{display:inline-flex!important;align-items:center!important;gap:4px!important;height:24px!important;padding:0 9px 0 7px!important;margin-left:6px!important;border:0!important;border-radius:8px!important;background:var(--m-fill,#f4f4f5)!important;color:var(--m-sub,#71717a)!important;font:600 11px/1 -apple-system,sans-serif!important;cursor:pointer!important;flex:0 0 auto!important;white-space:nowrap!important;transition:background .16s,color .16s,transform .12s!important;}
+#Nico-Draw-Panel .nico-m-lst-hd .nico-m-lst-ttl{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;}
+#Nico-Draw-Panel .nico-m-lst-heart svg{width:12px!important;height:12px!important;flex:0 0 12px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+#Nico-Draw-Panel .nico-m-lst-heart.on{background:var(--m-ink,#111)!important;color:var(--m-on-ink,#fff)!important;}
+#Nico-Draw-Panel .nico-m-lst-heart.on svg{fill:currentColor!important;}
+#Nico-Draw-Panel .nico-m-lst-heart:active{transform:scale(.94)!important;}
+#Nico-Draw-Panel .nico-m-lst-heart.busy{opacity:.62!important;}
+#Nico-Draw-Panel .nico-m-lst-heart.busy svg{animation:nicoHeartBeat .9s ease-in-out infinite!important;}
+@keyframes nicoHeartBeat{0%,100%{transform:scale(1);}50%{transform:scale(1.18);}}
 @keyframes nicoPgInL{from{opacity:.35;transform:translateX(28px);}to{opacity:1;transform:none;}}
 @keyframes nicoPgInR{from{opacity:.35;transform:translateX(-28px);}to{opacity:1;transform:none;}}
 #Nico-Draw-Panel .nico-m-res.nico-pg-l{animation:nicoPgInL .22s ease!important;}
@@ -2543,6 +2552,7 @@ if(savedPl && savedPl.length){
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
 function nicoSavePlaylist(){
+    try{ if(nicoHeart && nicoHeart.on) return; }catch(e){}
     try{
         if(!playlist || !playlist.length){
             try{ localStorage.removeItem('nico-playlist-bak'); }catch(e){}
@@ -2582,6 +2592,203 @@ function nicoCvSrc(u){
     if(u.indexOf('?') < 0) u += '?param=96y96';
     return u;
 }
+/* ===== 心动模式（照网易云：拿当前这首歌当种子，推荐相似的歌连成一条队列） ===== */
+var nicoHeart = { on: false, loading: false, reqId: 0, seed: '', seedName: '', saved: null, savedIdx: 0 };
+var nicoHeartCap = 30;
+function nicoHeartBtnHtml(){
+    var ico = '<svg viewBox="0 0 24 24"><path d="M20.4 5.7a5 5 0 0 0-7.1 0L12 7l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8.2a5 5 0 0 0 0-7.1Z"></path></svg>';
+    var on = !!nicoHeart.on, ld = !!nicoHeart.loading;
+    return '<button type="button" class="nico-m-lst-heart' + (on ? ' on' : '') + (ld ? ' busy' : '') + '" data-heart="1" title="' + (on ? '退出心动模式' : '心动模式：按当前这首歌推荐') + '">' + ico + '<span>' + (ld ? '挑歌中' : (on ? '心动中' : '心动')) + '</span></button>';
+}
+function nicoHeartClone(s){
+    var o = {}, k;
+    if(!s) return o;
+    for(k in s){ if(Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k]; }
+    return o;
+}
+function nicoHeartTracks(list){
+    var out = [], i, s;
+    for(i = 0; i < (list || []).length; i++){
+        s = list[i];
+        if(!s || !s.name) continue;
+        out.push({ name: s.name, artist: s.artist || '', url: '', sid: String(s.id || ''), src: 'netease', dur: s.dur || 0, pic: s.pic || '', vip: s.vip ? 1 : 0, cov: s.cov || 0 });
+    }
+    return out;
+}
+function nicoHeartShuffle(a){
+    var i, j, t;
+    for(i = (a || []).length - 1; i > 0; i--){
+        j = Math.floor(Math.random() * (i + 1));
+        t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+}
+/* 种子歌转成网易云 id：本身就是网易云的就直接用，别的平台先用歌名+歌手反查一次 */
+function nicoHeartNt(song){
+    var sid = String((song && (song.sid || song.id)) || '');
+    if(song && (!song.src || song.src === 'netease') && /^\d{3,}$/.test(sid)) return Promise.resolve(sid);
+    var kw = (((song && song.name) || '') + ' ' + ((song && song.artist) || '')).trim();
+    if(!kw) return Promise.resolve('');
+    var want = nicoHeartClone(song);
+    return nicoNeSearch(kw, 'song', 0, 10).then(function(list){
+        if(!list || !list.length) return '';
+        var i, it, n1 = nicoNormTitle(want.name);
+        for(i = 0; i < list.length; i++){
+            it = nicoNeSongOf(list[i]);
+            if(n1 && nicoNormTitle(it.name) === n1) return String(it.id || '');
+        }
+        return String(nicoNeSongOf(list[0]).id || '');
+    }).catch(function(){ return ''; });
+}
+function nicoHeartSimi(id){
+    if(!id) return Promise.resolve([]);
+    return nicoNeJson('simi/song?id=' + encodeURIComponent(String(id)) + '&limit=40', 7000).then(function(j){
+        var arr = (j && j.songs) || [];
+        return arr.map(nicoNeSongOf).filter(function(s){ return s && s.name; });
+    }).catch(function(){ return []; });
+}
+function nicoHeartArtistHit(a, want){
+    if(!want) return false;
+    var t = nicoNormTitle(a), w = nicoNormTitle(want);
+    return !!(t && w && t.indexOf(w) >= 0);
+}
+function nicoHeartArtist(artist){
+    var want = String(artist || '').split('/')[0].trim();
+    if(!want) return Promise.resolve([]);
+    return nicoNeSearch(want, 'song', 0, 30).then(function(list){
+        var out = [], i, s;
+        for(i = 0; i < (list || []).length; i++){
+            s = nicoNeSongOf(list[i]);
+            if(!s || !s.name) continue;
+            if(!nicoHeartArtistHit(s.artist, want)) continue;
+            out.push(s);
+        }
+        return out;
+    }).catch(function(){ return []; });
+}
+/* 相似歌单：心动模式里「听着像」那一档，官方 simi/song 只给几条时靠它撑量 */
+function nicoHeartSimiPl(id){
+    if(!id) return Promise.resolve([]);
+    return nicoNeJson('simi/playlist?id=' + encodeURIComponent(String(id)), 6000).then(function(j){
+        var pls = (j && j.playlists) || [];
+        if(!pls.length) return [];
+        return nicoNeJson('playlist/track/all?id=' + encodeURIComponent(String(pls[0].id)) + '&limit=40', 9000).then(function(k){
+            var songs = (k && k.songs) || [];
+            return songs.map(nicoNeSongOf).filter(function(s){ return s && s.name; });
+        }).catch(function(){ return []; });
+    }).catch(function(){ return []; });
+}
+function nicoHeartClean(list, cur){
+    var out = [], seen = {}, i, s, k;
+    var cid = String((cur && (cur.sid || cur.id)) || '');
+    var cn = nicoNormTitle(cur && cur.name), ca = nicoNormTitle(cur && cur.artist);
+    for(i = 0; i < (list || []).length; i++){
+        s = list[i];
+        if(!s || !s.name) continue;
+        if(cid && String(s.id) === cid) continue;
+        if(cn && nicoNormTitle(s.name) === cn && (!ca || nicoNormTitle(s.artist) === ca)) continue;
+        k = nicoNormTitle(s.name) + '|' + nicoNormTitle(s.artist);
+        if(!k || k === '|') k = 'id|' + String(s.id || s.name);
+        if(seen[k]) continue;
+        seen[k] = 1;
+        out.push(s);
+    }
+    return out;
+}
+function nicoHeartOrigOnly(list){
+    var o = [], i, s;
+    for(i = 0; i < (list || []).length; i++){
+        s = list[i];
+        if(!s) continue;
+        if(nicoNeIsCover(s.name, s.artist, s.album, s.cov)) continue;
+        o.push(s);
+    }
+    return o;
+}
+function nicoHeartOn(){
+    var cur = playlist[cIdx];
+    if(!cur){ try{ nicoShowToast('先放一首歌再开心动模式'); }catch(e){} return; }
+    if(nicoHeart.loading) return;
+    var req = ++nicoHeart.reqId;
+    nicoHeart.loading = true;
+    nicoHeart.seedName = cur.name || '';
+    try{ nicoLstHdPaint(); }catch(e){}
+    nicoHeartNt(cur).then(function(id){
+        if(req !== nicoHeart.reqId) return null;
+        nicoHeart.seed = id;
+        /* 三路并发：官方相似、同歌手、相似歌单，谁先回来都不空等 */
+        return Promise.all([
+            nicoHeartSimi(id),
+            nicoHeartArtist(cur.artist),
+            nicoHeartSimiPl(id)
+        ]).then(function(res){
+            var simi = res[0] || [], ar = res[1] || [], pl = res[2] || [];
+            /* 同歌手只取一部分，其余留给相似歌单，别整条队列都唱同一个人 */
+            ar = nicoHeartShuffle(ar.slice()).slice(0, 12);
+            pl = nicoHeartShuffle(pl.slice()).slice(0, 14);
+            var picked = nicoHeartClean(simi, cur);
+            var more = nicoHeartClean(ar.concat(pl), cur);
+            var all = nicoHeartClean(picked.concat(more), cur);
+            /* 翻唱、伴奏先按住；剩得太少才放开 */
+            var orig = nicoHeartOrigOnly(all);
+            if(orig.length >= 10) all = orig;
+            if(all.length > nicoHeartCap) all = all.slice(0, nicoHeartCap);
+            /* 最相似的前三首保留顺位，其余打散，每次开出来都不一样 */
+            if(all.length > 4){
+                all = all.slice(0, 3).concat(nicoHeartShuffle(all.slice(3)));
+            }
+            return all;
+        });
+    }).then(function(list){
+        if(req !== nicoHeart.reqId) return;
+        nicoHeart.loading = false;
+        if(!list || list.length < 3){
+            nicoHeart.on = false;
+            try{ nicoShowToast('没取到足够的推荐，换首歌再试'); }catch(e){}
+            try{ nicoLstHdPaint(); }catch(e){}
+            return;
+        }
+        nicoHeart.saved = playlist.slice();
+        nicoHeart.savedIdx = cIdx;
+        playlist = [nicoHeartClone(cur)].concat(nicoHeartTracks(list));
+        cIdx = 0;
+        nicoHeart.on = true;
+        try{ buildList(); }catch(e){}
+        try{ loadP(); }catch(e){}
+        try{ nicoShowToast('心动模式已开启 · 按《' + (cur.name || '') + '》挑了 ' + list.length + ' 首'); }catch(e){}
+    }).catch(function(){
+        if(req !== nicoHeart.reqId) return;
+        nicoHeart.loading = false;
+        nicoHeart.on = false;
+        try{ nicoShowToast('心动模式开启失败，稍后再试'); }catch(e){}
+        try{ nicoLstHdPaint(); }catch(e){}
+    });
+}
+function nicoHeartOff(){
+    if(!nicoHeart.on && !nicoHeart.loading) return;
+    var cur = playlist[cIdx];
+    var saved = nicoHeart.saved || [];
+    nicoHeart.on = false;
+    nicoHeart.loading = false;
+    nicoHeart.reqId++;
+    nicoHeart.saved = null;
+    if(!saved.length){ try{ nicoLstHdPaint(); }catch(e){} return; }
+    playlist = saved;
+    var idx = -1, i;
+    if(cur){
+        for(i = 0; i < playlist.length; i++){ if(nicoSongKey(playlist[i]) === nicoSongKey(cur)){ idx = i; break; } }
+    }
+    if(idx < 0) idx = Math.min(nicoHeart.savedIdx, playlist.length - 1);
+    cIdx = idx < 0 ? 0 : idx;
+    try{ buildList(); }catch(e){}
+    try{ loadP(); }catch(e){}
+    try{ nicoShowToast('已退出心动模式'); }catch(e){}
+}
+function nicoHeartTap(){
+    if(nicoHeart.loading){ try{ nicoShowToast('正在为你挑歌…'); }catch(e){} return; }
+    if(nicoHeart.on) nicoHeartOff(); else nicoHeartOn();
+}
+
 var nicoLstPg = 'list';
 function nicoLstHdHtml(){
     var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.2"></circle><circle cx="16.5" cy="16" r="2.2"></circle></svg>';
@@ -2589,14 +2796,20 @@ function nicoLstHdHtml(){
     var fav = nicoLstPg === 'fav';
     var cnt = fav ? (nicoFavs || []).length : playlist.length;
     var dots = '<span class="nico-m-lst-dots"><i class="' + (fav ? '' : 'on') + '"></i><i class="' + (fav ? 'on' : '') + '"></i></span>';
-    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="' + (fav ? '收藏 ' + cnt + ' 首' : '歌单共 ' + cnt + ' 首') + '">' + (fav ? hrt : ico) + cnt + '</span><span class="nico-m-lst-ttl">' + (fav ? '我的收藏' : '我的歌单') + '</span>' + dots + '</div>';
+    var ttl = fav ? '我的收藏' : (nicoHeart.on ? '心动模式' : '我的歌单');
+    var tip = fav ? ('收藏 ' + cnt + ' 首') : (nicoHeart.on ? ('心动模式 · 根据《' + String(nicoHeart.seedName || '').replace(/"/g, '') + '》推荐 ' + cnt + ' 首') : ('歌单共 ' + cnt + ' 首'));
+    return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="' + tip + '">' + (fav ? hrt : ico) + cnt + '</span><span class="nico-m-lst-ttl" title="' + tip + '">' + ttl + '</span>' + dots + (fav ? '' : nicoHeartBtnHtml()) + '</div>';
 }
+
 function nicoLstHdPaint(){
     if(!lDomHd) return;
     lDomHd.innerHTML = nicoLstHdHtml();
     var fb = lDomHd.querySelector('[data-favview]');
     if(fb) fb.addEventListener('click', function(e){ e.stopPropagation(); nicoPgToggleFav(); });
+    var hb = lDomHd.querySelector('[data-heart]');
+    if(hb) hb.addEventListener('click', function(e){ e.stopPropagation(); nicoHeartTap(); });
 }
+
 function nicoLstFavPaint(){
     if(!lDom) return;
     nicoLstPg = 'fav';
@@ -7585,7 +7798,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.59'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.60'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -11748,7 +11961,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.59",
+    version: "1.88.60",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
