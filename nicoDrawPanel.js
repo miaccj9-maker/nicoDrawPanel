@@ -2597,7 +2597,7 @@ var nicoHeart = { on: false, loading: false, reqId: 0, seed: '', seedName: '', s
 var nicoHeartCap = 30;
 function nicoHeartBtnHtml(){
     var ico = '<svg viewBox="0 0 24 24"><path d="M20.4 5.7a5 5 0 0 0-7.1 0L12 7l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8.2a5 5 0 0 0 0-7.1Z"></path></svg>';
-    var on = !!nicoHeart.on, ld = !!nicoHeart.loading;
+    var on = !!(nicoHeart && nicoHeart.on), ld = !!(nicoHeart && nicoHeart.loading);
     return '<button type="button" class="nico-m-lst-heart' + (on ? ' on' : '') + (ld ? ' busy' : '') + '" data-heart="1" title="' + (on ? '退出心动模式' : '心动模式：按当前这首歌推荐') + '">' + ico + '<span>' + (ld ? '挑歌中' : (on ? '心动中' : '心动')) + '</span></button>';
 }
 function nicoHeartClone(s){
@@ -2796,8 +2796,9 @@ function nicoLstHdHtml(){
     var fav = nicoLstPg === 'fav';
     var cnt = fav ? (nicoFavs || []).length : playlist.length;
     var dots = '<span class="nico-m-lst-dots"><i class="' + (fav ? '' : 'on') + '"></i><i class="' + (fav ? 'on' : '') + '"></i></span>';
-    var ttl = fav ? '我的收藏' : (nicoHeart.on ? '心动模式' : '我的歌单');
-    var tip = fav ? ('收藏 ' + cnt + ' 首') : (nicoHeart.on ? ('心动模式 · 根据《' + String(nicoHeart.seedName || '').replace(/"/g, '') + '》推荐 ' + cnt + ' 首') : ('歌单共 ' + cnt + ' 首'));
+    var hOn = !!(nicoHeart && nicoHeart.on);
+    var ttl = fav ? '我的收藏' : (hOn ? '心动模式' : '我的歌单');
+    var tip = fav ? ('收藏 ' + cnt + ' 首') : (hOn ? ('心动模式 · 根据《' + String((nicoHeart && nicoHeart.seedName) || '').replace(/"/g, '') + '》推荐 ' + cnt + ' 首') : ('歌单共 ' + cnt + ' 首'));
     return '<div class="nico-m-lst-hd"><span class="nico-m-lst-num" title="' + tip + '">' + (fav ? hrt : ico) + cnt + '</span><span class="nico-m-lst-ttl" title="' + tip + '">' + ttl + '</span>' + dots + (fav ? '' : nicoHeartBtnHtml()) + '</div>';
 }
 
