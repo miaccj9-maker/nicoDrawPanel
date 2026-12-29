@@ -7177,6 +7177,7 @@ function nicoEnsureTr(){
     })
     .catch(function(){ nicoTrBusy = 0; });
 }
+var nicoLyrLastKey = '', nicoLyrLastAt = 0;
 function nicoLyrIsPlaceholder(){
     try{ return !!(nicoLyrics && nicoLyrics.length === 1 && nicoLyrics[0] && nicoLyrics[0]._fb); }catch(e){ return false; }
 }
@@ -7186,6 +7187,9 @@ function fetchDanmuLyrics(song, artist, sid, src){
     /* 只有歌名的那种占位行不算「已经拿到歌词」：以前它会让同一首歌以后再点也不重试，
        于是网络抖过一次，这首歌的弹幕就永远是歌名 */
     if(key === nicoLyricKey && nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
+    var nowMs = Date.now();
+    if(key === nicoLyrLastKey && nowMs - nicoLyrLastAt < 30000) return;
+    nicoLyrLastKey = key; nicoLyrLastAt = nowMs;
     nicoLyricKey = key; nicoLyrics = [];
     nicoTl = []; nicoTlKey = ''; nicoLsSong = song; nicoLsArtist = artist || '';
     var q = song + (artist ? ' ' + artist : '');
@@ -7258,11 +7262,6 @@ function fetchDanmuLyrics(song, artist, sid, src){
     tryBySid(sid, src).then(function(ok){ if(ok) return; return bySearchOnce(); }).catch(function(){});
 
     setTimeout(function(){
-        if(found || nicoLyricKey !== key) return;
-        bySearchOnce();
-    }, 5200);
-
-    setTimeout(function(){
         if(nicoLyricKey !== key) return;
         if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
         if(nicoLyrics.length === 0){
@@ -7270,29 +7269,6 @@ function fetchDanmuLyrics(song, artist, sid, src){
         }
     }, 8000);
 
-    /* 占位行还会自己再试两轮，拿到真词就当场换掉，不用重开面板 */
-    var retryN = 0;
-    function retryLater(){
-        if(retryN >= 2) return;
-        retryN++;
-        setTimeout(function(){
-            if(nicoLyricKey !== key) return;
-            if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
-            searchOnce = null;
-            tryBySid(sid, src).then(function(ok){
-                if(ok) return true;
-                return bySearchOnce();
-            }).catch(function(){}).then(function(){
-                if(found){ try{ updLyric(true); }catch(e){} }
-                else retryLater();
-            });
-        }, retryN === 1 ? 6000 : 14000);
-    }
-    setTimeout(function(){
-        if(nicoLyricKey !== key) return;
-        if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
-        retryLater();
-    }, 9500);
 }
 function nicoLyrSrcTest(){
     var sid = '';
@@ -7931,6 +7907,14 @@ function nicoLyrSelfHeal(){
     try{
         if(document.visibilityState === 'hidden') return false;
         if(!danmuEnabled) return false;
+        /* 只允许存在一条歌词条：以前出现过两条叠在一起 */
+        try{
+            var all = document.querySelectorAll('#nico-lyr-tb');
+            for(var bi = 0; bi < all.length; bi++){
+                if(all[bi] !== LBl.band){ try{ all[bi].remove(); }catch(eR){} }
+            }
+            if(!LBl.band && all.length){ LBl.band = all[0]; LBl.vp = LBl.band.querySelector('.nico-lyr-tb-vp'); LBl.list = LBl.band.querySelector('.nico-lyr-tb-list'); }
+        }catch(eQ){}
         if(!LBl.band || !LBl.band.isConnected){
             LBl.band = null; LBl.vp = null; LBl.list = null; LBl.holder = null;
             LBl.els = []; LBl.onEl = null; LBl.idx = -99; LBl.key = '';
@@ -7970,8 +7954,10 @@ try{
     window.nicoLyrDiag = nicoLyrDiag;
     window.nicoLyrSrcTest = nicoLyrSrcTest;
 }catch(e){}
+/* 只在「切回前台」和手动 nicoLyrFix() 时校一次。
+   定时轮询会把歌词行反复重建、把横向滚动打断，看起来就是重叠又不动，还白耗帧。 */
 try{
-    if(!window.__nicoLyrHealT) window.__nicoLyrHealT = setInterval(function(){ try{ nicoLyrSelfHeal(); }catch(e){} }, 5000);
+    if(window.__nicoLyrHealT){ clearInterval(window.__nicoLyrHealT); window.__nicoLyrHealT = 0; }
 }catch(e){}
 try{
     document.addEventListener('visibilitychange', function(){
@@ -7981,7 +7967,7 @@ try{
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.66'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.67'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -9758,8 +9744,12 @@ function nicoPLAddTo(target, song){
 }
 function nicoPLFindIdx(arr, ck){
     if(!arr || !ck) return -1;
-    for(var i = 0; i < arr.length; i++){ if(String(nicoPLSongKey(arr[i])) === String(ck)) return i; }
-    return -1;
+    var hit = -1, n = 0;
+    for(var i = 0; i < arr.length; i++){
+        if(String(nicoPLSongKey(arr[i])) === String(ck)){ n++; if(hit < 0) hit = i; }
+    }
+    /* 身份键撞车（例如都没 url 的两首）时不能猜，退回渲染时的行号 */
+    return n === 1 ? hit : -1;
 }
 function nicoPLRemoveAt(target, idx){
     var arr = target.type==='char' ? nicoPLCharSongs(target.avatar) : nicoFindCustom(target.id).songs;
@@ -12175,7 +12165,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.66",
+    version: "1.88.67",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
