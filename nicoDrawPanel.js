@@ -7863,7 +7863,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.62'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.63'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -12057,7 +12057,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.62",
+    version: "1.88.63",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -12478,6 +12478,69 @@ function nicoCloudTouch(){
     if(nicoCloudTimer) return;
     nicoCloudTimer = setTimeout(function(){ nicoCloudTimer = null; nicoCloudPush(); }, 9000);
 }
+/* 换图、改资料后 9 秒内就把浏览器关了 / 切走，防抖还没到点，那次改动就漏同步。
+   页面一藏起来就把待发的同步立刻打出去。 */
+function nicoCloudFlushNow(){
+    try{
+        if(!(nicoCloudOn && nicoCloudAvail)) return;
+        if(nicoCloudTimer){ clearTimeout(nicoCloudTimer); nicoCloudTimer = null; }
+        nicoCloudPush();
+    }catch(e){}
+}
+try{
+    document.addEventListener('visibilitychange', function(){
+        if(document.visibilityState === 'hidden') nicoCloudFlushNow();
+    });
+}catch(e){}
+try{ window.addEventListener('pagehide', nicoCloudFlushNow); }catch(e){}
+
+/* ===== 站点存储持久化：让浏览器别在磁盘紧张时自动清掉图片库 =====
+   存在 IndexedDB / localStorage 里的头像、背景、相册、歌单，属于「站点数据」，
+   不是能被清掉的 HTTP 缓存。Chrome 在存储吃紧时会把没被标记为 persistent 的站点
+   整体淘汰；申请通过后就不会被自动清，但仍挡不住你自己手动点「清除浏览数据」。 */
+var nicoPersistState = { supported: false, persisted: null, at: 0, asked: false };
+function nicoStorageGuard(){
+    try{
+        if(!(navigator.storage && navigator.storage.persist)) return Promise.resolve(null);
+        nicoPersistState.supported = true;
+        return navigator.storage.persisted().then(function(has){
+            if(has){ nicoPersistState.persisted = true; nicoPersistState.at = Date.now(); return true; }
+            if(nicoPersistState.asked && nicoPersistState.persisted === false) return false;
+            nicoPersistState.asked = true;
+            return navigator.storage.persist().then(function(ok){
+                nicoPersistState.persisted = !!ok;
+                nicoPersistState.at = Date.now();
+                try{
+                    if(ok) console.log('[Nico-Draw-Panel] 站点存储已设为持久化，浏览器不会在存储紧张时自动清掉图片与歌单');
+                    else console.warn('[Nico-Draw-Panel] 浏览器暂未授予持久化存储：把酒馆地址加进书签、多在本站正常使用几次，Chrome 才会授予；在此之前请关掉「关闭浏览器时清除站点数据」');
+                }catch(e){}
+                return !!ok;
+            });
+        }).catch(function(){ return null; });
+    }catch(e){ return Promise.resolve(null); }
+}
+try{
+    window.nicoStorage = {
+        status: function(){
+            var p = nicoPersistState;
+            var o = { supported: p.supported, persisted: p.persisted, checkedAt: p.at ? new Date(p.at).toLocaleString() : '未检查' };
+            console.log('[Nico-Draw-Panel] 存储保护状态', o);
+            return o;
+        },
+        ask: function(){ nicoPersistState.asked = false; nicoPersistState.persisted = null; return nicoStorageGuard(); },
+        usage: function(){
+            try{
+                if(!(navigator.storage && navigator.storage.estimate)) return Promise.resolve(null);
+                return navigator.storage.estimate().then(function(u){
+                    var mb = function(b){ return Math.round((b || 0) / 1048576 * 10) / 10; };
+                    var o = { usedMB: mb(u.usage), totalMB: mb(u.quota), usedBytes: u.usage, quotaBytes: u.quota, persisted: nicoPersistState.persisted };
+                    console.log('[Nico-Draw-Panel] 存储占用', o);
+                    return o;
+                });
+            }catch(e){ return Promise.resolve(null); }
+        }
+    };
+}catch(e){}
 try{
     window.nicoCloud = {
         status: function(){
@@ -12493,6 +12556,7 @@ try{
     };
 }catch(e){}
 setTimeout(function(){ try{ nicoCloudBoot(); }catch(e){} }, 2400);
+setTimeout(function(){ try{ nicoStorageGuard(); }catch(e){} }, 1200);
 
 /* ===== 模块导出：供无刷新热更新（nicoQuickCommands 热更页）调用 ===== */
 export function onActivate(){
