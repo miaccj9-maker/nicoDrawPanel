@@ -7177,113 +7177,151 @@ function nicoEnsureTr(){
     })
     .catch(function(){ nicoTrBusy = 0; });
 }
+function nicoLyrIsPlaceholder(){
+    try{ return !!(nicoLyrics && nicoLyrics.length === 1 && nicoLyrics[0] && nicoLyrics[0]._fb); }catch(e){ return false; }
+}
 function fetchDanmuLyrics(song, artist, sid, src){
     if(!song) return;
     var key = song + '_' + (artist||'') + '_' + (sid||'');
-    if(key === nicoLyricKey && nicoLyrics.length) return;
+    /* 只有歌名的那种占位行不算「已经拿到歌词」：以前它会让同一首歌以后再点也不重试，
+       于是网络抖过一次，这首歌的弹幕就永远是歌名 */
+    if(key === nicoLyricKey && nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
     nicoLyricKey = key; nicoLyrics = [];
     nicoTl = []; nicoTlKey = ''; nicoLsSong = song; nicoLsArtist = artist || '';
     var q = song + (artist ? ' ' + artist : '');
     var found = false;
 
+    function accept(text, tl){
+        if(found || !text || nicoLyricKey !== key) return false;
+        var lines = [];
+        try{ lines = parseLRC(text); }catch(e){ lines = []; }
+        if(!lines.length) return false;
+        found = true; nicoLyrics = lines;
+        if(tl && tl.length && !nicoTl.length){ nicoTl = tl; nicoTlKey = key; }
+        return true;
+    }
+    function applyNcm(lr, origOk){
+        if(!lr || !lr.lyric) return false;
+        var tl = [];
+        if(origOk && lr.tl){ try{ tl = parseLRC(lr.tl); }catch(e){ tl = []; } }
+        return accept(lr.lyric, tl);
+    }
+    function pickFrom(list){
+        var pick = null;
+        for(var i=0;i<list.length;i++){ if(muHitRank(list[i], song, artist||'') === 0){ pick = list[i]; break; } }
+        if(!pick){ for(var j=0;j<list.length;j++){ if(muHitRank(list[j], song, artist||'') <= 1){ pick = list[j]; break; } } }
+        return pick || list[0] || null;
+    }
+    var searchOnce = null;
+    function bySearchOnce(){
+        if(searchOnce) return searchOnce;
+        searchOnce = muNcmSearchList(q, 5000).then(function(list){
+            var pick = (list && list.length) ? pickFrom(list) : null;
+            if(!pick) return false;
+            return nicoNcmLyricById(pick.id, 5000).then(function(lr){ return applyNcm(lr, true); });
+        }).catch(function(){ return false; });
+        return searchOnce;
+    }
     function tryBySid(sidVal, srcVal){
         if(!sidVal) return Promise.resolve(false);
         var srcForGd = (srcVal === 'qijieya' || srcVal === 'netease') ? 'netease' : (srcVal || 'netease');
         var tlHere = [];
-        var jobs = [
+        /* 顺序就是优先级：网易云代理最稳（自带 ncm 直链代理），qijieya 次之，
+           gdstudio 放最后（它 2026-12 起整站 521，留着只是等它自己恢复） */
+        var jNcm = nicoNcmLyricById(sidVal, 5000).then(function(lr){
+            if(lr && lr.tl){ try{ tlHere = parseLRC(lr.tl); }catch(e){ tlHere = []; } }
+            return (lr && lr.lyric) ? lr.lyric : '';
+        }).catch(function(){ return ''; });
 
-            muFetch(DANMU_API + '?types=lyric&id=' + encodeURIComponent(sidVal) + '&source=' + srcForGd, 6000)
+        var jQijieya = muFetch('https://api.qijieya.cn/meting/?server=netease&type=lrc&id=' + encodeURIComponent(sidVal), 6000)
+            .then(function(r){ return r.json(); })
+            .then(function(lr){ return (lr && lr.lrc) ? lr.lrc : ''; })
+            .catch(function(){ return ''; });
+
+        var jGd = muFetch(DANMU_API + '?types=lyric&id=' + encodeURIComponent(sidVal) + '&source=' + srcForGd, 6000)
             .then(function(r){ return r.json(); })
             .then(function(lr){
                 if(lr && lr.tlyric){ try{ tlHere = parseLRC(lr.tlyric); }catch(e){ tlHere = []; } }
                 return (lr && lr.lyric) ? lr.lyric : '';
             })
-            .catch(function(){ return ''; }),
+            .catch(function(){ return ''; });
 
-            muFetch('https://api.qijieya.cn/meting/?server=netease&type=lrc&id=' + encodeURIComponent(sidVal), 6000)
-            .then(function(r){ return r.json(); })
-            .then(function(lr){ return (lr && lr.lrc) ? lr.lrc : ''; })
-            .catch(function(){ return ''; })
-        ];
-        return Promise.all(jobs).then(function(rs){
+        return Promise.all([jNcm, jQijieya, jGd]).then(function(rs){
             for(var i=0; i<rs.length; i++){
-                if(rs[i] && !found){
-                    found = true; nicoLyrics = parseLRC(rs[i]);
-                    if(i === 0 && tlHere.length){ nicoTl = tlHere; nicoTlKey = key; }
-                    return true;
-                }
+                if(rs[i]){ return accept(rs[i], tlHere); }
             }
             return false;
         });
     }
-    tryBySid(sid, src).then(function(ok){
-        if(ok) return;
 
-        ['netease','tencent','kugou'].forEach(function(src2){
-            muFetch(DANMU_API + '?types=search&count=3&source=' + src2 + '&name=' + encodeURIComponent(q), 6000)
-            .then(function(r){ return r.json(); })
-            .then(function(sr){
-
-                if(src2 === 'netease'){ try{ nicoTrTried[key] = 1; }catch(e){} }
-                if(found || !sr || !sr.length) return;
-
-                var item = null, origOk = false;
-                for(var ci=0; ci<sr.length; ci++){
-                    if(muHitRank(sr[ci], song, artist || '') === 0){ item = sr[ci]; origOk = true; break; }
-                }
-                if(!item){
-                    for(var cj=0; cj<sr.length; cj++){
-                        if(muHitRank(sr[cj], song, artist || '') <= 1){ item = sr[cj]; origOk = true; break; }
-                    }
-                }
-                if(!item) item = sr[0];
-                if(!item) return;
-                return muFetch(DANMU_API + '?types=lyric&id=' + item.id + '&source=' + src2, 6000)
-                .then(function(r){ return r.json(); })
-                .then(function(lr){
-                    if(!found && lr && lr.lyric){
-                        found = true; nicoLyrics = parseLRC(lr.lyric);
-                        if(origOk && lr.tlyric && !nicoTl.length){ try{ nicoTl = parseLRC(lr.tlyric); nicoTlKey = key; }catch(e){} }
-                    }
-                });
-            }).catch(function(){});
-        });
-    });
+    /* 两路一起上：sid 要是网易云 id 就走约 1 路，不是（多源解析后常见）就靠按歌名搜 */
+    tryBySid(sid, src).then(function(ok){ if(ok) return; return bySearchOnce(); }).catch(function(){});
 
     setTimeout(function(){
-        if(found || nicoLyrics.length || nicoLyricKey !== key) return;
-        function applyNcm(lr, origOk){
-            if(!lr || !lr.lyric || found || nicoLyricKey !== key) return false;
-            var lines = parseLRC(lr.lyric);
-            if(!lines.length) return false;
-            found = true; nicoLyrics = lines;
-            if(origOk && lr.tl && !nicoTl.length){ try{ nicoTl = parseLRC(lr.tl); nicoTlKey = key; }catch(e){} }
-            return true;
-        }
-        function pickFrom(list){
-            var pick = null;
-            for(var i=0;i<list.length;i++){ if(muHitRank(list[i], song, artist||'') === 0){ pick = list[i]; break; } }
-            if(!pick){ for(var j=0;j<list.length;j++){ if(muHitRank(list[j], song, artist||'') <= 1){ pick = list[j]; break; } } }
-            return pick || list[0] || null;
-        }
-        function bySearch(){
-            return muNcmSearchList(q, 5000).then(function(list){
-                var pick = (list && list.length) ? pickFrom(list) : null;
-                if(!pick) return false;
-                return nicoNcmLyricById(pick.id, 5000).then(function(lr){ return applyNcm(lr, true); });
-            }).catch(function(){ return false; });
-        }
-        var first = sid ? nicoNcmLyricById(sid, 5000).then(function(lr){ return applyNcm(lr, true); }) : Promise.resolve(false);
-        first.then(function(ok){ if(!ok) return bySearch(); }).catch(function(){});
-    }, 2500);
+        if(found || nicoLyricKey !== key) return;
+        bySearchOnce();
+    }, 5200);
 
     setTimeout(function(){
-        if(nicoLyrics.length === 0 && !found){
-            nicoLyrics = [{time:0, text:song + (artist ? ' - ' + artist : '')}];
+        if(nicoLyricKey !== key) return;
+        if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
+        if(nicoLyrics.length === 0){
+            nicoLyrics = [{ time:0, text: song + (artist ? ' - ' + artist : ''), _fb:1 }];
         }
     }, 8000);
-}
 
+    /* 占位行还会自己再试两轮，拿到真词就当场换掉，不用重开面板 */
+    var retryN = 0;
+    function retryLater(){
+        if(retryN >= 2) return;
+        retryN++;
+        setTimeout(function(){
+            if(nicoLyricKey !== key) return;
+            if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
+            searchOnce = null;
+            tryBySid(sid, src).then(function(ok){
+                if(ok) return true;
+                return bySearchOnce();
+            }).catch(function(){}).then(function(){
+                if(found){ try{ updLyric(true); }catch(e){} }
+                else retryLater();
+            });
+        }, retryN === 1 ? 6000 : 14000);
+    }
+    setTimeout(function(){
+        if(nicoLyricKey !== key) return;
+        if(nicoLyrics.length && !nicoLyrIsPlaceholder()) return;
+        retryLater();
+    }, 9500);
+}
+function nicoLyrSrcTest(){
+    var sid = '';
+    try{ var c = playlist[cIdx]; sid = c ? String(c.sid || '') : ''; }catch(e){}
+    var name = '';
+    try{ var c2 = playlist[cIdx]; name = c2 ? (String(c2.name||'') + ' ' + String(c2.artist||'')).trim() : ''; }catch(e){}
+    var jobs = [
+        { k: 'gdstudio', u: DANMU_API + '?types=lyric&id=' + encodeURIComponent(sid || '186016') + '&source=netease' },
+        { k: 'qijieya', u: 'https://api.qijieya.cn/meting/?server=netease&type=lrc&id=' + encodeURIComponent(sid || '186016') },
+        { k: 'ncm代理-lyric', u: NICO_NCM_API + 'lyric?id=' + encodeURIComponent(sid || '186016') },
+        { k: 'ncm代理-搜索', u: NICO_NCM_API + 'cloudsearch?type=1&limit=1&keywords=' + encodeURIComponent(name || '晴天') }
+    ];
+    var out = [];
+    return Promise.all(jobs.map(function(j){
+        var t0 = Date.now();
+        return muFetch(j.u, 6000).then(function(r){
+            return r.text().then(function(txt){
+                var has = false;
+                try{ var jj = JSON.parse(txt); has = !!(jj.lyric || jj.lrc || jj.result || jj.songs || jj.code); }catch(e){}
+                out.push({ 源: j.k, 状态: r.status, 拿到数据: has, 耗时ms: Date.now() - t0, 预览: String(txt || '').slice(0, 60) });
+            });
+        }).catch(function(e){
+            out.push({ 源: j.k, 状态: '请求失败', 拿到数据: false, 耗时ms: Date.now() - t0, 预览: String((e && e.message) || e).slice(0, 60) });
+        });
+    })).then(function(){
+        try{ console.table(out); console.log('[Nico-Draw-Panel] 歌词源自测', out); }catch(e){}
+        return out;
+    });
+}
 function nicoTbHolder(){
     try{ return document.getElementById('top-settings-holder'); }catch(e){ return null; }
 }
@@ -7930,6 +7968,7 @@ function nicoLyrSelfHeal(){
 try{
     window.nicoLyrFix = function(){ var r = nicoLyrSelfHeal(); try{ console.log('[Nico-Draw-Panel] 弹幕自愈', r ? '已重挂' : '当前正常，无需处理'); }catch(e){} return nicoLyrDiag(); };
     window.nicoLyrDiag = nicoLyrDiag;
+    window.nicoLyrSrcTest = nicoLyrSrcTest;
 }catch(e){}
 try{
     if(!window.__nicoLyrHealT) window.__nicoLyrHealT = setInterval(function(){ try{ nicoLyrSelfHeal(); }catch(e){} }, 5000);
@@ -7942,7 +7981,7 @@ try{
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.64'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.66'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -12136,7 +12175,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.64",
+    version: "1.88.66",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
