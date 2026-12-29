@@ -2465,7 +2465,8 @@ function nicoFavSave(){
             var _old = localStorage.getItem('nico-favs');
             if(_old && _old !== '[]'){ try{ localStorage.setItem('nico-favs-bak', _old); }catch(e){} }
         }
-        localStorage.setItem('nico-favs', JSON.stringify(nicoFavs));
+        var _fvNext = nicoKeepFuller(nicoFavs, 'nico-favs', function(x){ return String(x.sid||x.id||'') + '|' + String(x.name||''); });
+        localStorage.setItem('nico-favs', JSON.stringify(_fvNext));
     }catch(e){}
     try{ nicoCloudTouch(); }catch(e){}
 }
@@ -2484,6 +2485,7 @@ function nicoFavHas(s){
 }
 function nicoFavToggle(s){
     if(!s) return;
+    try{ window.__nicoUserEdit = Date.now(); }catch(e){}
     if(!nicoFavs) nicoFavs = [];
     var i = nicoFavHas(s);
     if(i >= 0){
@@ -2555,6 +2557,33 @@ if(savedPl && savedPl.length){
 } else {
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
+/* 刚启动的 20 秒是热更新 / 重建实例的竞态窗口：这时内存里的 playlist 可能还没恢复完整，
+   一旦有回调顺手写盘，就把盘上完好的歌单覆盖成残缺的一份，表现为「更新后少了几首歌」。
+   这段时间里只允许「盘上更全」—— 内存缺的歌按盘上补回来，绝不反向删。 */
+var nicoBootAt = Date.now();
+function nicoKeepFuller(nextArr, lsKey, keyOf){
+    try{
+        if(Date.now() - nicoBootAt > 20000) return nextArr;
+        if(!Array.isArray(nextArr)) return nextArr;
+        /* 用户刚手动删过歌 / 取消过收藏：5 秒内不补，尊重他的操作 */
+        if(Date.now() - (window.__nicoUserEdit || 0) < 5000) return nextArr;
+        var raw2 = localStorage.getItem(lsKey);
+        if(!raw2 || raw2 === '[]') return nextArr;
+        var old = JSON.parse(raw2);
+        if(!Array.isArray(old) || old.length <= nextArr.length) return nextArr;
+        var have = {}, i, o, k, out;
+        for(i = 0; i < nextArr.length; i++){ have[keyOf(nextArr[i])] = 1; }
+        out = nextArr.slice();
+        for(i = 0; i < old.length; i++){
+            o = old[i]; if(!o) continue;
+            k = keyOf(o);
+            if(have[k]) continue;
+            have[k] = 1; out.push(o);
+        }
+        try{ console.warn('[Nico-Draw-Panel] 启动保护：' + lsKey + ' 内存里少了 ' + (old.length - nextArr.length) + ' 首，已按盘上补回'); }catch(e){}
+        return out;
+    }catch(e){ return nextArr; }
+}
 function nicoSavePlaylist(){
     /* 心动模式：推荐队列本身不落盘，但用户从搜索 / 歌单点进来的新歌必须并回原歌单，
        否则退出心动时 playlist 被还原，刚加进去的歌凭空消失 */
@@ -2583,12 +2612,15 @@ function nicoSavePlaylist(){
             var _oldP = localStorage.getItem('nico-playlist');
             if(_oldP && _oldP !== '[]'){ try{ localStorage.setItem('nico-playlist-bak', _oldP); }catch(e){} }
         }
-        localStorage.setItem('nico-playlist', JSON.stringify(playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
+        var _plNext = playlist.map(function(s){ return {name:s.name, artist:s.artist||'', url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; });
+        _plNext = nicoKeepFuller(_plNext, 'nico-playlist', function(x){ return String(x.sid||'') + '|' + String(x.url||'') + '|' + String(x.name||''); });
+        localStorage.setItem('nico-playlist', JSON.stringify(_plNext));
     }catch(e){}
     try{ nicoCloudTouch(); }catch(e){}
 }
 function removeTrack(idx){
     if(idx < 0 || idx >= playlist.length) return;
+    try{ window.__nicoUserEdit = Date.now(); }catch(e){}
     var wasPlaying = !au.paused;
     var wasCur = (idx === cIdx);
     playlist.splice(idx, 1);
@@ -7058,7 +7090,7 @@ function nicoLooksForeign(){
     return false;
 }
 
-function nicoLyrLead(){ return 0.06 + (isNaN(danmuSettings.off) ? 0 : danmuSettings.off); }
+function nicoLyrLead(){ return 0.16 + (isNaN(danmuSettings.off) ? 0 : danmuSettings.off); }
 
 /* v1.88.41 音画同步：按时间二分找「当前该显示第几行」。
    以前是每帧从头 for 一遍整首歌词（几千行 x 60fps，翻译行还要再来一遍），
@@ -7967,7 +7999,7 @@ try{
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.67'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.68'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -12165,7 +12197,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.67",
+    version: "1.88.68",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
@@ -12232,6 +12264,20 @@ function nicoDestroy(){
     try{ document.documentElement.classList.remove("nico-panel-open"); }catch(e){}
     try{ if(window.__nicoPanelHost === nicoAPI){ window.__nicoPanelHost = null; } }catch(e){}
     try{ if(window.nicoDrawPanel === nicoAPI){ window.nicoDrawPanel = null; } }catch(e){}
+    try{ if(window.__nicoLyrTick){ clearTimeout(window.__nicoLyrTick); window.__nicoLyrTick = 0; } }catch(e){}
+    try{ if(window.__nicoLyrHealT){ clearInterval(window.__nicoLyrHealT); window.__nicoLyrHealT = 0; } }catch(e){}
+    try{ if(typeof nicoGuardT !== "undefined" && nicoGuardT){ clearTimeout(nicoGuardT); nicoGuardT = 0; } }catch(e){}
+    try{ if(typeof nicoPlayRetryT !== "undefined" && nicoPlayRetryT){ clearTimeout(nicoPlayRetryT); nicoPlayRetryT = null; } }catch(e){}
+    try{ if(typeof nicoCloudTimer !== "undefined" && nicoCloudTimer){ clearTimeout(nicoCloudTimer); nicoCloudTimer = null; } }catch(e){}
+    try{ nicoLyrRafTok++; nicoLyrRafOn = false; }catch(e){}
+    try{ if(typeof nicoStopMarq === "function") nicoStopMarq(); }catch(e){}
+    try{
+        var _tb = document.getElementById("nico-lyr-tb");
+        if(_tb && _tb.parentNode) _tb.parentNode.removeChild(_tb);
+        var _th = document.getElementById("top-settings-holder");
+        if(_th){ _th.classList.remove("nico-lyr-tb-on"); _th.classList.remove("nico-lyr-tb-icons-off"); }
+        _th = null;
+    }catch(e){}
     try{ console.log("[Nico-Draw-Panel] 旧实例已销毁，可安全重建"); }catch(e){}
     return true;
 }
