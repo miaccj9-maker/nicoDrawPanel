@@ -291,6 +291,10 @@ var CSS = `
 #Nico-Draw-Panel .nico-s-rf:hover{opacity:.95!important;}
 #Nico-Draw-Panel .nico-s-rf:active{transform:scale(.88)!important;opacity:1!important;}
 #Nico-Draw-Panel .nico-s-fav:active{transform:scale(.88)!important;}
+#Nico-Draw-Panel .nico-s-add{flex-shrink:0!important;width:24px!important;height:24px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:14px!important;line-height:1!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Symbol","Apple Symbols",sans-serif!important;color:var(--m-fg,#0b0b0c)!important;opacity:.66!important;background:none!important;border:0!important;border-radius:7px!important;cursor:pointer!important;padding:0!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important;transition:color .14s,transform .12s,opacity .14s!important;}
+#Nico-Draw-Panel .nico-s-add:hover{opacity:.95!important;}
+#Nico-Draw-Panel .nico-s-add:active{transform:scale(.88)!important;opacity:1!important;}
+#Nico-Draw-Panel .nico-s-add.done{opacity:1!important;color:var(--m-sub,#8e8e93)!important;cursor:default!important;}
 #Nico-Draw-Panel .nico-ne-top-pill{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;border-radius:0!important;gap:6px!important;max-width:100%!important;}
 #Nico-Draw-Panel:has(#nico-mu-lst.show) .nico-m-lst-hd{display:flex!important;}
 #Nico-Draw-Panel .nico-m-lst-hd{width:100%!important;box-sizing:border-box!important;}
@@ -2567,15 +2571,7 @@ function nicoSavePlaylist(){
                     for(_j = 0; _j < _sv.length; _j++){ if(nicoSongKey(_sv[_j]) === _k){ _has = true; break; } }
                     if(!_has) _add.push(_p);
                 }
-                if(_add.length){
-                    for(_i = _add.length - 1; _i >= 0; _i--){ _sv.unshift(_add[_i]); }
-                    try{
-                        var _oldH = localStorage.getItem('nico-playlist');
-                        if(_oldH && _oldH !== '[]'){ try{ localStorage.setItem('nico-playlist-bak', _oldH); }catch(eS0){} }
-                        localStorage.setItem('nico-playlist', JSON.stringify(_sv.map(function(s){ return {name:s.name||'', artist:s.artist||'', url:s.url||'', sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
-                    }catch(eS1){}
-                    try{ nicoCloudTouch(); }catch(eS2){}
-                }
+                for(_i = _add.length - 1; _i >= 0; _i--){ try{ nicoHeartAdoptSong(_add[_i]); }catch(eA){} }
             }
             return;
         }
@@ -2626,6 +2622,24 @@ function nicoHeartBtnHtml(){
     var ico = '<svg viewBox="0 0 24 24"><path d="M20.4 5.7a5 5 0 0 0-7.1 0L12 7l-1.3-1.3a5 5 0 1 0-7.1 7.1L12 21l8.4-8.2a5 5 0 0 0 0-7.1Z"></path></svg>';
     var on = !!(nicoHeart && nicoHeart.on), ld = !!(nicoHeart && nicoHeart.loading);
     return '<button type="button" class="nico-m-lst-heart' + (on ? ' on' : '') + (ld ? ' busy' : '') + '" data-heart="1" title="' + (on ? '退出心动模式' : '心动模式：按当前这首歌推荐') + '">' + ico + '<span>' + (ld ? '挑歌中' : (on ? '心动中' : '心动')) + '</span></button>';
+}
+function nicoHeartAdoptSong(s){
+    /* 心动模式里听到的歌想留住：并进「退出后会还原的那份原歌单」，并立刻写盘 */
+    try{
+        if(!s) return false;
+        var sv = (nicoHeart && nicoHeart.saved);
+        if(!Array.isArray(sv)) return false;
+        var k = nicoSongKey(s), i;
+        for(i = 0; i < sv.length; i++){ if(nicoSongKey(sv[i]) === k) return false; }
+        sv.unshift({ name: s.name || '', artist: s.artist || '', url: s.url || '', sid: s.sid || '', src: s.src || '', dur: s.dur || 0, pic: s.pic || '' });
+        try{
+            var _old = localStorage.getItem('nico-playlist');
+            if(_old && _old !== '[]'){ try{ localStorage.setItem('nico-playlist-bak', _old); }catch(e0){} }
+            localStorage.setItem('nico-playlist', JSON.stringify(sv.map(function(x){ return {name:x.name||'', artist:x.artist||'', url:x.url||'', sid:x.sid||'', src:x.src||'', dur:x.dur||0, pic:x.pic||''}; })));
+        }catch(e1){}
+        try{ nicoCloudTouch(); }catch(e2){}
+        return true;
+    }catch(e){ return false; }
 }
 function nicoHeartClone(s){
     var o = {}, k;
@@ -3042,6 +3056,28 @@ function buildList(){
             });
         })(s, fav);
         d.appendChild(fav);
+        if(nicoHeart && nicoHeart.on){
+            var addB = document.createElement('button'); addB.type = 'button';
+            var inSv = false;
+            try{
+                var _svL = nicoHeart.saved || [];
+                var _kL = nicoSongKey(s);
+                for(var _q = 0; _q < _svL.length; _q++){ if(nicoSongKey(_svL[_q]) === _kL){ inSv = true; break; } }
+            }catch(e0){}
+            addB.className = 'nico-s-add' + (inSv ? ' done' : '');
+            addB.textContent = inSv ? '\u2713' : '\uFF0B';
+            addB.title = inSv ? '已在歌单里' : '加入我的歌单（退出心动后仍在）';
+            (function(song, btn){
+                btn.addEventListener('click', function(e){
+                    e.stopPropagation();
+                    var ok = false;
+                    try{ ok = nicoHeartAdoptSong(song); }catch(e1){ ok = false; }
+                    btn.textContent = '\u2713'; btn.className = 'nico-s-add done'; btn.title = '已在歌单里';
+                    try{ nicoShowToast(ok ? '已加入我的歌单' : '这首歌已在你的歌单里'); }catch(e2){}
+                });
+            })(s, addB);
+            d.appendChild(addB);
+        }
         var rf = document.createElement('button'); rf.type = 'button';
         rf.className = 'nico-s-rf'; rf.textContent = '↻';
         rf.title = '重新搜索这首歌的原唱音源（失效时一键更新，不换翻唱/试听版）';
@@ -7827,7 +7863,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.61'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.62'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -12021,7 +12057,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.61",
+    version: "1.88.62",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
