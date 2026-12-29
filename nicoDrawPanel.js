@@ -7861,9 +7861,88 @@ updDanmuUI();
 try{ createLyricBand(); }catch(e){}
 try{ applyLyricMode(danmuEnabled); }catch(e){}
 
+/* ===== 弹幕自愈 =====
+   主题改顶栏、酒馆换版本重绘顶栏、抽屉结构变化，都可能把歌词条挤掉；
+   抽屉判定卡在「开」上也会让整条一直透明。这里定期 + 回到前台时校一次，
+   发现不在位就原地重挂，不刷新页面、不动播放。 */
+function nicoLyrDiag(){
+    var o = { at: new Date().toLocaleTimeString() };
+    try{
+        o.enabled = !!danmuEnabled;
+        o.bandExists = !!LBl.band;
+        o.bandConnected = !!(LBl.band && LBl.band.isConnected);
+        o.display = LBl.band ? (LBl.band.style.display || getComputedStyle(LBl.band).display) : '';
+        o.opacity = LBl.band ? getComputedStyle(LBl.band).opacity : '';
+        o.suspendClass = !!(LBl.band && LBl.band.classList.contains('suspend'));
+        o.suspended = !!LBl.suspended;
+        o.float = !!LBl.float;
+        o.holderFound = !!nicoTbHolder();
+        o.holderConnected = !!(LBl.holder && LBl.holder.isConnected);
+        o.openDrawer = nicoHasOpenDrawer();
+        o.bandHeight = LBl.band ? Math.round(LBl.band.getBoundingClientRect().height) : 0;
+        o.lines = (LBl.els || []).length;
+        o.lyricLines = (typeof nicoLyrics !== 'undefined' && nicoLyrics) ? nicoLyrics.length : -1;
+        o.curIdx = LBl.idx;
+        o.text = LBl.onEl ? String(LBl.onEl.textContent || '').slice(0, 40) : '';
+        o.rafOn = (typeof nicoLyrRafOn !== 'undefined') ? !!nicoLyrRafOn : null;
+    }catch(e){ o.err = String((e && e.message) || e); }
+    try{ console.log('[Nico-Draw-Panel] 弹幕诊断', o); }catch(e){}
+    return o;
+}
+function nicoLyrSelfHeal(){
+    try{
+        if(document.visibilityState === 'hidden') return false;
+        if(!danmuEnabled) return false;
+        if(!LBl.band || !LBl.band.isConnected){
+            LBl.band = null; LBl.vp = null; LBl.list = null; LBl.holder = null;
+            LBl.els = []; LBl.onEl = null; LBl.idx = -99; LBl.key = '';
+            try{ createLyricBand(); }catch(e){}
+            try{ applyLyricMode(true); }catch(e){}
+            return true;
+        }
+        var h = nicoTbHolder();
+        if(h && LBl.holder !== h){
+            try{ h.appendChild(LBl.band); }catch(e){}
+            try{ LBl.band.classList.remove('is-float'); }catch(e){}
+            LBl.holder = h; LBl.float = false;
+            try{ applyLyricMode(true); }catch(e){}
+            return true;
+        }
+        if(LBl.holder && !LBl.holder.isConnected && h){
+            try{ h.appendChild(LBl.band); }catch(e){}
+            LBl.holder = h;
+            try{ applyLyricMode(true); }catch(e){}
+            return true;
+        }
+        if(LBl.suspended && !nicoHasOpenDrawer() && Date.now() >= (LBl.suspendUntil || 0)){
+            setSuspend(false);
+            return true;
+        }
+        if(LBl.band.style.display === 'none'){
+            LBl.band.style.display = 'flex';
+            try{ updLyric(true); }catch(e){}
+            try{ nicoLyrRafKick(); }catch(e){}
+            return true;
+        }
+    }catch(e){}
+    return false;
+}
+try{
+    window.nicoLyrFix = function(){ var r = nicoLyrSelfHeal(); try{ console.log('[Nico-Draw-Panel] 弹幕自愈', r ? '已重挂' : '当前正常，无需处理'); }catch(e){} return nicoLyrDiag(); };
+    window.nicoLyrDiag = nicoLyrDiag;
+}catch(e){}
+try{
+    if(!window.__nicoLyrHealT) window.__nicoLyrHealT = setInterval(function(){ try{ nicoLyrSelfHeal(); }catch(e){} }, 5000);
+}catch(e){}
+try{
+    document.addEventListener('visibilitychange', function(){
+        if(document.visibilityState === 'visible'){ try{ nicoLyrSelfHeal(); }catch(e){} }
+    });
+}catch(e){}
+
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.63'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.64'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -12057,7 +12136,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.63",
+    version: "1.88.64",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
