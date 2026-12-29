@@ -2552,7 +2552,34 @@ if(savedPl && savedPl.length){
     for(var _pi=0; _pi<pl.length; _pi++){ playlist.push({name: pl[_pi].name, artist: '', url: pl[_pi].url}); }
 }
 function nicoSavePlaylist(){
-    try{ if(nicoHeart && nicoHeart.on) return; }catch(e){}
+    /* 心动模式：推荐队列本身不落盘，但用户从搜索 / 歌单点进来的新歌必须并回原歌单，
+       否则退出心动时 playlist 被还原，刚加进去的歌凭空消失 */
+    try{
+        if(nicoHeart && nicoHeart.on){
+            var _sv = nicoHeart.saved;
+            if(Array.isArray(_sv)){
+                var _add = [], _i, _j, _k;
+                for(_i = 0; _i < playlist.length; _i++){
+                    var _p = playlist[_i];
+                    if(!_p || _p._heart) continue;
+                    _k = nicoSongKey(_p);
+                    var _has = false;
+                    for(_j = 0; _j < _sv.length; _j++){ if(nicoSongKey(_sv[_j]) === _k){ _has = true; break; } }
+                    if(!_has) _add.push(_p);
+                }
+                if(_add.length){
+                    for(_i = _add.length - 1; _i >= 0; _i--){ _sv.unshift(_add[_i]); }
+                    try{
+                        var _oldH = localStorage.getItem('nico-playlist');
+                        if(_oldH && _oldH !== '[]'){ try{ localStorage.setItem('nico-playlist-bak', _oldH); }catch(eS0){} }
+                        localStorage.setItem('nico-playlist', JSON.stringify(_sv.map(function(s){ return {name:s.name||'', artist:s.artist||'', url:s.url||'', sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''}; })));
+                    }catch(eS1){}
+                    try{ nicoCloudTouch(); }catch(eS2){}
+                }
+            }
+            return;
+        }
+    }catch(e){}
     try{
         if(!playlist || !playlist.length){
             try{ localStorage.removeItem('nico-playlist-bak'); }catch(e){}
@@ -2611,7 +2638,7 @@ function nicoHeartTracks(list){
     for(i = 0; i < (list || []).length; i++){
         s = list[i];
         if(!s || !s.name) continue;
-        out.push({ name: s.name, artist: s.artist || '', url: '', sid: String(s.id || ''), src: 'netease', dur: s.dur || 0, pic: s.pic || '', vip: s.vip ? 1 : 0, cov: s.cov || 0 });
+        out.push({ name: s.name, artist: s.artist || '', url: '', sid: String(s.id || ''), src: 'netease', dur: s.dur || 0, pic: s.pic || '', vip: s.vip ? 1 : 0, cov: s.cov || 0, _heart: 1 });
     }
     return out;
 }
@@ -7800,7 +7827,7 @@ try{ applyLyricMode(danmuEnabled); }catch(e){}
 
 var nicoLyrRafOn = false;
 var nicoLyrRafTok = 0;
-try{ window.__nicoLyrSyncV = '1.88.60'; }catch(e){}
+try{ window.__nicoLyrSyncV = '1.88.61'; }catch(e){}
 /* 只要「在放歌 + 弹幕开着 + 歌词条真的可见」就逐帧跟时间轴，而且只在行变了才碰 DOM。
    以前这里还要求面板处于打开状态，手机端收起面板后就只剩 900ms 的兜底轮询，
    歌词最多晚将近一秒才换行，听起来就是音画不同频。 */
@@ -9575,6 +9602,11 @@ function nicoPLAddTo(target, song){
     nicoPLSchedule(target);
     return true;
 }
+function nicoPLFindIdx(arr, ck){
+    if(!arr || !ck) return -1;
+    for(var i = 0; i < arr.length; i++){ if(String(nicoPLSongKey(arr[i])) === String(ck)) return i; }
+    return -1;
+}
 function nicoPLRemoveAt(target, idx){
     var arr = target.type==='char' ? nicoPLCharSongs(target.avatar) : nicoFindCustom(target.id).songs;
     if(idx<0 || idx>=arr.length) return false;
@@ -9677,10 +9709,11 @@ function nicoOpenDetail(target){
     for(var i=0;i<songs.length;i++){
         var s = songs[i];
         var label = s.name + (s.artist ? ' - '+s.artist : '');
-        h += '<div class="nico-pl-song" data-i="'+i+'"><span class="nico-pl-song-i">'+(i+1)+'</span>'
+        var ck = muEsc(String(nicoPLSongKey(s) || ''));
+        h += '<div class="nico-pl-song" data-i="'+i+'" data-ck="'+ck+'"><span class="nico-pl-song-i">'+(i+1)+'</span>'
            + '<span class="nico-pl-song-m" title="'+muEsc(label)+'">'+muEsc(label)+'</span>'
-           + '<button class="nico-pl-song-r" type="button" data-r="'+i+'" title="重新搜索音源">↻</button>'
-           + '<button class="nico-pl-song-x" type="button" data-x="'+i+'" title="移除">×</button></div>';
+           + '<button class="nico-pl-song-r" type="button" data-r="'+i+'" data-ck="'+ck+'" title="重新搜索音源">↻</button>'
+           + '<button class="nico-pl-song-x" type="button" data-x="'+i+'" data-ck="'+ck+'" title="移除">×</button></div>';
     }
     nicoPlDetailList.innerHTML = h;
     nicoPlOv.dataset.view = 'detail';
@@ -9692,7 +9725,7 @@ function nicoPlayTarget(target, start){
     else { var c = nicoFindCustom(target.id); songs = c ? c.songs : []; }
     if(!songs.length){ nicoShowToast('歌单是空的'); return; }
     playlist = songs.map(function(s){
-        return {name:s.name, artist:s.artist, url:s.url, sid:s.sid||'', src:s.src||''};
+        return {name:s.name, artist:s.artist, url:s.url, sid:s.sid||'', src:s.src||'', dur:s.dur||0, pic:s.pic||''};
     });
     cIdx = Math.max(0, Math.min(start||0, playlist.length-1));
     nicoSavePlaylist(); buildList(); loadP();
@@ -9852,6 +9885,10 @@ nicoPlDetailList.addEventListener('click', function(e){
             if(nicoPlDetailTarget && nicoPlDetailTarget.type === 'char') rsongs = nicoPLCharSongs(nicoPlDetailTarget.avatar);
             else { var rc = nicoPlDetailTarget ? nicoFindCustom(nicoPlDetailTarget.id) : null; rsongs = rc ? rc.songs : []; }
         }catch(err){}
+        try{
+            var _ri = nicoPLFindIdx(rsongs, rr.getAttribute('data-ck') || '');
+            if(_ri >= 0) ridx = _ri;
+        }catch(errR){}
         var rs = rsongs[ridx];
         if(!rs){ nicoShowToast('这首歌已不在列表里'); return; }
         if(rs._reResolving) return;
@@ -9888,9 +9925,30 @@ nicoPlDetailList.addEventListener('click', function(e){
         return;
     }
     var x = e.target.closest ? e.target.closest('.nico-pl-song-x') : null;
-    if(x){ e.stopPropagation(); nicoPLRemoveAt(nicoPlDetailTarget, parseInt(x.dataset.x,10)); nicoOpenDetail(nicoPlDetailTarget); return; }
+    if(x){
+        e.stopPropagation();
+        var xi = parseInt(x.dataset.x, 10);
+        try{
+            var xsongs = [];
+            if(nicoPlDetailTarget && nicoPlDetailTarget.type === 'char') xsongs = nicoPLCharSongs(nicoPlDetailTarget.avatar);
+            else { var xc = nicoPlDetailTarget ? nicoFindCustom(nicoPlDetailTarget.id) : null; xsongs = xc ? xc.songs : []; }
+            var _xi = nicoPLFindIdx(xsongs, x.getAttribute('data-ck') || '');
+            if(_xi >= 0) xi = _xi;
+        }catch(errX){}
+        nicoPLRemoveAt(nicoPlDetailTarget, xi); nicoOpenDetail(nicoPlDetailTarget); return;
+    }
     var row = e.target.closest ? e.target.closest('.nico-pl-song') : null;
-    if(row) nicoPlayTarget(nicoPlDetailTarget, parseInt(row.dataset.i,10));
+    if(row){
+        var pi = parseInt(row.dataset.i, 10);
+        try{
+            var psongs = [];
+            if(nicoPlDetailTarget && nicoPlDetailTarget.type === 'char') psongs = nicoPLCharSongs(nicoPlDetailTarget.avatar);
+            else { var pc = nicoPlDetailTarget ? nicoFindCustom(nicoPlDetailTarget.id) : null; psongs = pc ? pc.songs : []; }
+            var _pi = nicoPLFindIdx(psongs, row.getAttribute('data-ck') || '');
+            if(_pi >= 0) pi = _pi;
+        }catch(errP){}
+        nicoPlayTarget(nicoPlDetailTarget, pi);
+    }
 });
 nicoPlPickList.addEventListener('click', function(e){
     var nu = e.target.closest ? e.target.closest('[data-pick="new"]') : null;
@@ -11963,7 +12021,7 @@ function nicoOnTeardown(fn){ if(typeof fn === "function") nicoTeardown.push(fn);
 var nicoDestroyed = false;
 var nicoHookMap = {};
 var nicoAPI = {
-    version: "1.88.60",
+    version: "1.88.61",
     panelId: PANEL_ID,
     cssId: CSS_ID,
     panel: panel,
